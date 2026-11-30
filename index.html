@@ -371,12 +371,24 @@ html[data-theme=dark] .hero-mark .trw{stroke:var(--bg)}
 html[data-theme=dark] footer .lg-light{display:none}
 html[data-theme=dark] footer .lg-dark{display:inline}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
+/* WhatsApp-knop rechtsonder; naar-boven-knop schuift erboven */
+.wa-fab{position:fixed;right:22px;bottom:22px;z-index:61;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;display:grid;place-items:center;box-shadow:0 10px 28px -10px rgba(18,140,70,.6);transition:transform .35s var(--ease),box-shadow .35s var(--ease),opacity .3s}
+.wa-fab svg{width:26px;height:26px}
+.wa-fab:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 14px 34px -10px rgba(18,140,70,.7)}
+.wa-fab:focus-visible{outline:2px solid var(--sky);outline-offset:3px}
+.wa-tip{position:absolute;right:68px;top:50%;transform:translateY(-50%) translateX(6px);white-space:nowrap;background:var(--ink);color:var(--bg);font-size:13px;font-weight:500;padding:6px 10px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--ease)}
+.wa-fab:hover .wa-tip,.wa-fab:focus-visible .wa-tip{opacity:1;transform:translateY(-50%)}
+.totop{bottom:90px}
+body.consent-open .wa-fab{opacity:0;pointer-events:none}
+@media (max-width:760px){.wa-fab{right:16px;bottom:16px;width:52px;height:52px}.totop{right:14px;bottom:80px}.wa-tip{display:none}}
+html[data-theme=dark] .wa-fab{box-shadow:0 10px 28px -10px rgba(0,0,0,.8)}
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "ProfessionalService", "@id": "https://verstappe.com/#bedrijf", "name": "Verstappe Interim & Consultancy", "url": "https://verstappe.com/", "logo": "https://verstappe.com/img/logo.svg", "image": "https://verstappe.com/img/og.png?v=2", "description": "Interim leiderschap voor het MKB, versterkt met slimme automatisering: strategie, operations, finance en data.", "email": "joep@verstappe.com", "areaServed": {"@type": "Country", "name": "Nederland"}, "founder": {"@id": "https://verstappe.com/#joep"}, "identifier": {"@type": "PropertyValue", "propertyID": "KvK", "value": "89596447"}, "sameAs": ["https://www.linkedin.com/in/verstappejoep/"], "knowsAbout": ["Interim management", "Operations", "Order-to-Cash", "Financiële analyse", "Procesautomatisering", "Power Automate", "Google Apps Script", "AI-integraties"]}, {"@type": "Person", "@id": "https://verstappe.com/#joep", "name": "Joep Verstappe", "jobTitle": "Interim manager", "url": "https://verstappe.com/", "image": "https://verstappe.com/img/joep.webp", "worksFor": {"@id": "https://verstappe.com/#bedrijf"}, "sameAs": ["https://www.linkedin.com/in/verstappejoep/"]}]}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="mark" viewBox="0 0 150 140"><g fill="none" stroke-linecap="round" stroke-width="10"><path class="m1" d="M14 34 C 48 34, 54 70, 82 70" stroke="#38BDF8"/><path class="m2" d="M14 70 L 82 70" stroke="#0284C7"/><path class="m3" d="M14 106 C 48 106, 54 70, 82 70" style="stroke:var(--mk)"/><path d="M82 70 L 108 70" style="stroke:var(--mk)"/></g><path d="M104 52 L 130 70 L 104 88 Z" style="fill:var(--mk)"/></symbol></defs></svg>
 <div class="cur" id="cur"></div><div class="ring" id="ring"></div>
+<a href="https://wa.me/31619610546?text=Hallo%20Joep%2C%20ik%20kwam%20via%20verstappe.com%20en%20wil%20graag%20kennismaken." class="wa-fab" target="_blank" rel="noopener" aria-label="Stuur een WhatsApp-bericht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke-width="2.6"/></svg><span class="wa-tip">WhatsApp</span></a>
 <a href="#top" class="totop" id="totop" aria-label="Naar boven"><svg class="prog-ring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="27"/><circle id="pring" cx="30" cy="30" r="27"/></svg><svg class="upmark" viewBox="0 0 150 140"><use href="#mark"/></svg></a>
 
 <header id="hdr">
@@ -505,7 +517,7 @@ html[data-theme=dark] footer .lg-dark{display:inline}
       <div id="cal-inline" data-lenis-prevent></div>
       <noscript><a href="https://cal.com/joep-verstappe-oqfhpw/30min">Plan een kennismaking via Cal.com</a></noscript>
     </div>
-    <div class="alt-contact rv"><span>Liever eerst mailen?</span><a href="mailto:joep@verstappe.com">joep@verstappe.com</a></div>
+    <div class="alt-contact rv"><span>Liever eerst mailen of appen?</span><a href="mailto:joep@verstappe.com">joep@verstappe.com</a><span class="dot">·</span><a href="https://wa.me/31619610546?text=Hallo%20Joep%2C%20ik%20kwam%20via%20verstappe.com%20en%20wil%20graag%20kennismaken." target="_blank" rel="noopener">WhatsApp</a></div>
   </div>
 </section>
 
