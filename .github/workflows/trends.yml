@@ -1,0 +1,28 @@
+name: Google Trends ophalen (TPI marktanalyse)
+on:
+  schedule:
+    - cron: '0 5 * * 1'   # elke maandag 06:00 Nederlandse wintertijd
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  ophalen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Trends ophalen
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        run: python _tools/trends_ophalen.py
+      - name: Opslaan als er iets veranderd is
+        run: |
+          if [ -n "$(git status --porcelain TPI/marktanalyse/trends.json)" ]; then
+            git config user.name "trends-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add TPI/marktanalyse/trends.json
+            git commit -m "TPI marktanalyse: Google Trends bijgewerkt"
+            git push
+          fi

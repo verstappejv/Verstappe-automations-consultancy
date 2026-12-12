@@ -1,0 +1,12 @@
+{
+  "uitleg": "Termen voor Google Trends. Pas deze lijst aan om andere termen te volgen. Het anker zit in elke vergelijking, zodat alle termen op dezelfde schaal komen.",
+  "anker": "ai training",
+  "geo": "NL",
+  "periode": "today 5-y",
+  "groepen": [
+    {"naam": "AI-training algemeen", "termen": ["ai training", "ai cursus", "ai training bedrijven", "ai cursus mkb"]},
+    {"naam": "Per AI-tool", "termen": ["chatgpt cursus", "copilot training", "claude training", "prompt engineering cursus"]},
+    {"naam": "AI-wet en geletterdheid", "termen": ["ai geletterdheid training", "ai act training"]},
+    {"naam": "Lean en Lean + AI", "termen": ["lean six sigma", "lean six sigma ai"]}
+  ]
+}
