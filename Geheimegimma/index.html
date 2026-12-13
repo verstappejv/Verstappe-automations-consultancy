@@ -237,6 +237,17 @@ body.building #toasts{bottom:180px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+// Als er iets misgaat: laat de fout op het scherm zien, zodat je hem kunt doorsturen
+addEventListener('error', e => {
+  let el = document.getElementById('oops');
+  if(!el){ el = document.createElement('div'); el.id = 'oops';
+    el.style.cssText = 'position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:999;max-width:90vw;background:#fff1b8;border:3px solid #2b1d0e;border-radius:14px;padding:10px 16px;font:700 15px Nunito,sans-serif;color:#2b1d0e;box-shadow:0 5px 0 #2b1d0e';
+    document.body.appendChild(el); }
+  el.innerHTML = '<b>Oeps, er ging iets mis.</b> Maak een screenshot en stuur hem naar Claude:<br><code>' + String(e.message).replace(/</g,'&lt;') + ' (regel ' + e.lineno + ')</code>' +
+    '<br><button onclick="localStorage.removeItem(\'hooibergHoeve.v1\');location.reload()" style="margin-top:8px">Opnieuw beginnen (wist je spel)</button>';
+});
+</script>
+<script>
 {
 // =====================================================================
 //  HOOIBERG HOEVE  - een 3D tycoon-spel
