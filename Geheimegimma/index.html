@@ -123,6 +123,13 @@ h2{font:26px/1.1 'Lilita One',sans-serif;margin:16px 0 8px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* ===== v4: praten, onderdelen, kompas, bouwen ===== */
+.crew{display:flex;flex-direction:column;gap:8px}
+.crewrow{display:grid;grid-template-columns:22px 90px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 10px}
+.crewrow i{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink)}
+.crewrow small{font-weight:700;color:#6b5a3e}
+.crewrow button,.crewall button{min-height:36px;padding:4px 10px;font-size:14px}
+.crewall{display:flex;gap:8px;align-items:center;margin-bottom:10px;font-weight:800}
+@media (max-width:700px){.crewrow{grid-template-columns:22px minmax(0,1fr)}.crewrow small{grid-column:1/-1}}
 .say{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
 .face{flex:none;width:70px;height:70px;border:3px solid var(--ink);border-radius:50%;background:#bfe6ff;display:grid;place-items:center;overflow:hidden}
 .bubble{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 14px;font-weight:700;font-size:16px}
@@ -142,7 +149,7 @@ h2{font:26px/1.1 'Lilita One',sans-serif;margin:16px 0 8px}
 .bslot.sel{background:#fff1b8;transform:translateY(-5px)}.bslot.poor span{color:#b8322a}
 #bhelp{color:#fff;font-weight:800;text-shadow:0 1px 0 #000,0 0 4px #000;max-width:720px;text-align:center}
 @media (max-width:900px){.bslot{min-width:0}.bslot b{display:none}}
-body.building #toasts{bottom:150px}
+body.building #toasts{bottom:180px}
 </style>
 </head>
 <body>
@@ -166,7 +173,7 @@ body.building #toasts{bottom:150px}
   <div id="build" class="hidden"><div id="bslots"></div><div id="bhelp"></div></div>
   <div id="prompt"><span id="ptxt"></span><div id="bar"><i id="barfill"></i></div></div>
   <div id="toasts"></div>
-  <div id="keys"><kbd>WASD</kbd> lopen · <kbd>E</kbd> zoeken / praten · <kbd>F</kbd> trekker · <kbd>B</kbd> bouwen · <kbd>I</kbd> rugzak · <kbd>V</kbd> camera · <kbd>M</kbd> muziek</div>
+  <div id="keys"><kbd>WASD</kbd> lopen · <kbd>E</kbd> zoeken / praten / plunderen · <kbd>F</kbd> trekker · <kbd>B</kbd> bouwen · <kbd>I</kbd> rugzak · <kbd>K</kbd> knechten · <kbd>V</kbd> camera · <kbd>M</kbd> muziek</div>
 </div>
 
 <!-- ===== Startscherm ===== -->
@@ -183,8 +190,9 @@ body.building #toasts{bottom:150px}
       <kbd>I</kbd><span>rugzak bekijken</span>
       <kbd>V</kbd><span>wissel tussen eigen ogen en van achteren</span>
       <kbd>F</kbd><span>in en uit je trekker stappen</span>
-      <kbd>B</kbd><span>bouwen in je fabriek (<kbd>R</kbd> draaien, <kbd>1</kbd>-<kbd>7</kbd> kiezen)</span>
+      <kbd>B</kbd><span>bouwen in je fabriek (<kbd>R</kbd> draaien, <kbd>1</kbd>-<kbd>8</kbd> kiezen, slepen voor een rij banden)</span>
       <kbd>Klik</kbd><span>schieten, als Smid Henk je een kurkgeweer heeft gemaakt</span>
+      <kbd>K</kbd><span>knechten indelen: welk veld, en markt of fabriek</span>
       <kbd>M</kbd><span>muziek aan of uit</span>
     </div>
     <button id="playBtn">Spelen</button>
@@ -298,11 +306,11 @@ const UPG = [
   {k:'luck',    t:'me',   bg:'#b8e6a0', n:'Klavertje vier',  base:300,  f:2,  max:15, d:l=>`geluk <b>${l}</b>: zeldzame schatten vaker`},
   {k:'boots',   t:'me',   bg:'#d7b48a', n:'Snelle laarzen',  base:150,   f:2,  max:8,  d:l=>`<b>${100+l*12}%</b> loopsnelheid`},
   // Automatisering
-  {k:'helpers', t:'auto', bg:'#a8e0b8', n:'Knecht inhuren',  base:400,  f:1.75,  max:20, d:l=>`<b>${l}</b> knecht${l==1?'':'en'} die zoeken en hun vondsten naar de markt brengen`},
+  {k:'helpers', t:'auto', bg:'#a8e0b8', n:'Knecht inhuren',  base:400,  f:1.75,  max:20, d:l=>`<b>${l}</b> knecht${l==1?'':'en'} die zoeken en hun oogst wegbrengen (naar de markt of je fabriek)`},
   {k:'train',   t:'auto', bg:'#fff1b8', n:'Knecht-training', base:1200,  f:1.9,  max:20, d:l=>`knechten zoeken <b>${Math.round((1+.3*l)*100)}%</b> zo snel en lopen <b>${Math.round((1+.08*l)*100)}%</b> zo hard`},
   {k:'hbag',    t:'auto', bg:'#e0b47a', n:'Knecht-mand',     base:800,  f:2,  max:12, d:l=>`knechten dragen <b>${hcap(l)}</b> schatten voor ze naar de markt lopen`},
   {k:'cart',    t:'auto', bg:'#f5c49a', n:'Verkoopkar',      base:1500,  f:2.6,  max:5,  d:l=>l ? `jouw volle rugzak wordt vanzelf verkocht voor <b>${cartPct(l)}%</b>` : `nog niet: volle rugzak = naar de markt lopen`},
-  {k:'machines',t:'auto', bg:'#bfe6ff', n:'Hooimachine',     base:20000, f:4,  max:5,  d:l=>`<b>${l}</b> machine${l==1?'':'s'} naast de schuur die op afstand je beste velden oogsten (met een stortbak gaat de oogst naar je fabriek)`},
+  {k:'machines',t:'auto', bg:'#bfe6ff', n:'Hooimachine',     base:20000, f:4,  max:5,  d:l=>`<b>${l}</b> machine${l==1?'':'s'} op je eigen trekkerveld die net zoveel oogsten als op je beste veld (met een stortbak gaat de oogst naar je fabriek)`},
   {k:'turbo',   t:'auto', bg:'#ffe680', n:'Turbomotor',      base:30000, f:2.1,    max:15, d:l=>`machines <b>${Math.round((1+.35*l)*100)}%</b> zo snel`},
   {k:'fert',    t:'auto', bg:'#c9f0a8', n:'Kunstmest',       base:3000,  f:2,  max:10, d:l=>`hooi groeit terug in <b>${(12/(1+.3*l)).toFixed(1)}</b> sec`},
   {k:'gold',    t:'auto', bg:'#ffe9a0', n:'Goudzoeker',      base:8000, f:2.4,  max:8,  d:l=>`gouden hooibergen elke ~<b>${Math.round(65/(1+.2*l))}</b> sec, <b>${5+l}x</b> waard`},
@@ -317,7 +325,7 @@ const starMult = () => 1 + .25*S.stars;
 const SAVE_KEY = 'hooibergHoeve.v1';
 const fresh = () => ({money:0, bag:[], upg:Object.fromEntries(UPG.map(u => [u.k,0])), fields:FIELDS.map((f,i) => i===0),
   found:{}, earned:0, run:0, stars:0, autoRate:0, last:0, goal:0,
-  parts:{}, crafted:{}, stats:{crows:0, plough:0, drive:0, facSold:0, packed:0}, q:{fenna:0, truus:0}, talked:{}, music:true, fac:{own:false, cells:[]}});
+  parts:{}, crafted:{}, stats:{crows:0, plough:0, drive:0, facSold:0, packed:0}, q:{fenna:0, truus:0}, talked:{}, music:true, fac:{own:false, cells:[]}, gun:{}, raidAt:{}, crew:[]});
 function load(){
   try{
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -364,7 +372,7 @@ function beep(freq, dur=.12, type='square', vol=.06, delay=0){
 //  3D-WERELD
 // =====================================================================
 const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
@@ -496,7 +504,9 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(700,700), tmat(0xffffff,'g
 ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
 const yard = new THREE.Mesh(new THREE.CircleGeometry(15, 32), tmat(0xffffff,'dirt',5,5));
 yard.rotation.x = -Math.PI/2; yard.position.y = .02; yard.receiveShadow = true; scene.add(yard);
+const PATHS = [];
 function path(x1,z1,x2,z2){
+  PATHS.push([x1,z1,x2,z2]);
   const len = Math.hypot(x2-x1, z2-z1), m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, len), tmat(0xffffff,'dirt',1,Math.round(len/3)));
   m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI/2, Math.atan2(x2-x1, z2-z1), 0);
   m.position.set((x1+x2)/2, .015, (z1+z2)/2); m.receiveShadow = true; scene.add(m);
@@ -627,10 +637,10 @@ function updateStations(){
   station('Landkaart',    bx+1.3, bz-6.72, null,       B.map,    {tab:'fields', col:0, h:3.55});
   station('Goudzeef',     bx+4.4, bz-6,   ['gold'],    B.gold,   {intro:'Gouden hooibergen: vaker en meer waard.'});
   station('Verhuiskist',  bx+7.4, bz-6,   null,        B.star,   {tab:'star', h:2.6});
-  station('Prikbord',     bx+8.6, bz+4,   ['helpers'], B.board,  {rot:-L, intro:'Huur knechten. Ze zoeken zelf en brengen hun vondsten naar de markt.'});
+  station('Prikbord',     bx+8.6, bz+4,   ['helpers'], B.board,  {rot:-L, crew:true, intro:'Huur knechten en geef ze een taak: op welk veld ze werken en waar ze hun oogst heen brengen.'});
   station('Oefenpop',     bx+7.8, bz+.6,  ['train'],   B.dummy,  {rot:-L, intro:'Training: knechten zoeken en lopen sneller.'});
   station('Mandenstapel', bx+8.4, bz-2.8, ['hbag'],    B.baskets,{rot:-L, intro:'Grotere manden: knechten dragen meer per keer naar de markt.'});
-  station('Trekker',      bx-3.6, bz+.2,  ['machines','turbo'], B.tractor, {rot:Math.PI, col:1.7, h:3.7, at:[0,2.5], intro:'Hooimachines staan naast de schuur en oogsten op afstand je beste velden. Heb je een stortbak in je fabriek, dan gaat hun oogst daarheen.'});
+  station('Trekker',      bx-3.6, bz+.2,  ['machines','turbo'], B.tractor, {rot:Math.PI, col:1.7, h:3.7, at:[0,2.5], intro:'Hooimachines rijden op hun eigen trekkerveld achter de Weide, dus ze lopen je knechten niet in de weg. Ze verdienen geld alsof ze je beste veld oogsten. Heb je een stortbak in je fabriek, dan gaat hun oogst daarheen.'});
   station('Verkoopkar',   bx+3.6, bz+.2,  ['cart'],    B.cart,   {col:1.2, at:[0,2], intro:'De verkoopkar verkoopt je volle rugzak vanzelf, waar je ook bent.'});
 }
 
@@ -650,18 +660,22 @@ sign(['MARKT','verkoop hier'], MARKET.x-3.2, MARKET.z+3.2, 0, 0, '#fff8e7', '#2b
 const inField = (x,z,pad) => FIELDS.some(f => Math.abs(x-f.x) < f.w/2+pad && Math.abs(z-f.z) < f.d/2+pad);
 const leafMats = [0x4f9a3a,0x5fae44,0x3f8a32].map(c => tmat(c,'leaf',2,2));
 const bark = tmat(0x7a5232,'plankV',1,1);
+const trees = [], leafGeo = [1.6,1.1,1.2,1.1].map(r => new THREE.IcosahedronGeometry(r,1));
 function tree(x,z){
-  const s = rnd(.8,1.5);
-  cyl(.25*s,.35*s,2.2*s,bark,x,1.1*s,z,7);
+  const s = rnd(.8,1.5), t = {x, z, m:[], col:{c:[x,z,.5*s]}};
+  t.m.push(cyl(.25*s,.35*s,2.2*s,bark,x,1.1*s,z,7));
   const lm = leafMats[Math.floor(R()*3)];
-  [[0,2.8,0,1.6],[.6,2.3,.3,1.1],[-.5,2.4,-.4,1.2],[0,3.6,0,1.1]].forEach(([dx,dy,dz,r]) => {
-    const top = new THREE.Mesh(new THREE.IcosahedronGeometry(r*s,1), lm); top.position.set(x+dx*s,dy*s,z+dz*s); top.castShadow = true; scene.add(top); });
-  colliders.push({c:[x,z,.5*s]});
+  [[0,2.8,0],[.6,2.3,.3],[-.5,2.4,-.4],[0,3.6,0]].forEach(([dx,dy,dz],k) => {
+    const top = new THREE.Mesh(leafGeo[k], lm); top.scale.setScalar(s); top.position.set(x+dx*s,dy*s,z+dz*s); top.castShadow = true; scene.add(top); t.m.push(top); });
+  colliders.push(t.col); trees.push(t);
 }
+const segDist = (x,z,[x1,z1,x2,z2]) => { const vx = x2-x1, vz = z2-z1, l = vx*vx + vz*vz, k = Math.max(0, Math.min(1, ((x-x1)*vx + (z-z1)*vz)/l)); return Math.hypot(x - x1 - vx*k, z - z1 - vz*k); };
+const nearPath = (x,z,pad) => PATHS.some(p => segDist(x,z,p) < pad);
 for(let i=0;i<300;i++){
   const a = rnd(0, Math.PI*2), r = rnd(24, 235), x = Math.cos(a)*r, z = Math.sin(a)*r;
   if(!inField(x,z,5) && !blocked(x,z) && Math.hypot(x-MARKET.x, z-MARKET.z) > 6 && Math.hypot(x-BARN.x-4, z-BARN.z) > 19) tree(x,z);
 }
+let TUFTS = null;
 { // grasplukjes en bloemen (instanced = snel)
   const tuftGeo = new THREE.ConeGeometry(.07,.55,3); tuftGeo.translate(0,.27,0);
   const tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({color:0xffffff, roughness:1}), 9000);
@@ -677,7 +691,7 @@ for(let i=0;i<300;i++){
     if(fN < 1200 && R() < .14){ m.compose(new THREE.Vector3(x+.2,.45,z), q, new THREE.Vector3(1,1,1)); flowers.setMatrixAt(fN, m);
       flowers.setColorAt(fN, col.set([0xffffff,0xffe14a,0xff8ab8,0xb48aff][Math.floor(R()*4)])); fN++; }
   }
-  flowers.count = fN;
+  flowers.count = fN; TUFTS = {tufts, flowers, n, fN};
   tufts.receiveShadow = true; scene.add(tufts); scene.add(flowers);
 }
 for(let i=0;i<16;i++){
@@ -799,10 +813,11 @@ let downAt = null;
 canvas.addEventListener('mousedown', e => {
   if(!started || paused()) return;
   if(!locked){ lock(); dragging = true; }
-  if(build){ downAt = {x:e.clientX, y:e.clientY, b:e.button, m:0}; return; }
+  if(build){ downAt = {x:e.clientX, y:e.clientY, b:e.button, m:0}; if(e.button === 0 && startDrag()) downAt.drag = true; return; }
   if(e.button === 0){ if(S.crafted.gun && !TR.on) shoot(); else keys.Mouse = true; }
 });
 canvas.addEventListener('mouseup', e => {
+  if(dragBelt){ dragBelt = null; downAt = null; return; }
   if(!downAt || !build || paused()){ downAt = null; return; }
   if(Math.hypot(e.clientX-downAt.x, e.clientY-downAt.y) + downAt.m < 8){ if(downAt.b === 0) placePiece(); else if(downAt.b === 2) removeAt(); }
   downAt = null;
@@ -815,6 +830,7 @@ addEventListener('keydown', e => {
   if(e.code === 'KeyI' || e.code === 'Tab'){ if(talkOpen) closeTalk(); invOpen ? closeInv() : openInv(); return; }
   if(e.code === 'Escape'){ if(menuOpen) closeMenu(); if(invOpen) closeInv(); if(talkOpen) closeTalk(); if(build) setBuild(false); return; }
   if(e.code === 'KeyM'){ toggleMusic(); return; }
+  if(e.code === 'KeyK' && !paused()){ openMenu(STATIONS.find(st => st.crew)); return; }
   if(paused()) return;
   keys[e.code] = true;
   if(e.code === 'KeyF' && !e.repeat){
@@ -823,7 +839,7 @@ addEventListener('keydown', e => {
     else toast('Loop eerst naar je trekker', '#fff'); }
   if(e.code === 'KeyB' && !e.repeat && !TR.on){
     if(build) setBuild(false); else if(nearFactory(10)) setBuild(true); else toast('Loop naar je fabrieksterrein achter de schuur om te bouwen', '#fff'); }
-  if(build){ if(e.code === 'KeyR'){ buildDir = (buildDir+1) % 4; } const d = +e.key; if(d >= 1 && d <= PIECES.length){ buildSel = d-1; makeGhost(); renderBuildBar(); } }
+  if(build){ if(e.code === 'KeyR') rotateAim(); const d = +e.key; if(d >= 1 && d <= PIECES.length){ buildSel = d-1; makeGhost(); renderBuildBar(); } }
   if(e.code === 'KeyE' && !e.repeat && !TR.on) interact();
   if(e.code === 'KeyV') toggleCam();
   if(e.code === 'Space') e.preventDefault();
@@ -881,7 +897,7 @@ function finishStack(s, who, w){
   for(let k=0;k<n;k++){
     const it = [rollItem(s.f), s.f, g];
     S.found[it[0]] = (S.found[it[0]]||0) + 1;
-    if(who === 'helper'){ w.load.push(it); continue; }        // knecht stopt het in zijn mand
+    if(who === 'helper'){ if(toFactory(w)){ (w.cur = w.cur || []).push(it); } else w.load.push(it); continue; }        // knecht stopt het in zijn mand (of maakt er een baal van)
     if(who === 'machine'){ total += value(it); continue; }   // machine: lopende band, direct verkocht
     if(S.bag.length >= cap(S.upg.bag)) autoSell();
     if(S.bag.length < cap(S.upg.bag)){
@@ -892,7 +908,8 @@ function finishStack(s, who, w){
       beep(440 + it[0]*110, .12, 'triangle', .07); if(it[0] >= 4){ beep(880,.2,'triangle',.07,.12); beep(1175,.35,'triangle',.07,.25); }
     }
   }
-  if(who === 'helper'){ const best = w.load[w.load.length-1]; floater(ITEMS[best[0]].n, s.x, 3, s.z, ITEMS[best[0]].c, true); }
+  if(who === 'helper' && w.cur){ w.load.push({bale:w.cur, f:s.f}); w.cur = null; floater('Hooibaal', s.x, 3, s.z, '#f2d27a', true); }
+  else if(who === 'helper'){ const best = w.load[w.load.length-1]; floater(ITEMS[best[0]].n, s.x, 3, s.z, ITEMS[best[0]].c, true); }
   if(who === 'player' && S.bag.length >= cap(S.upg.bag)) autoSell();
   if(total > 0){ addMoney(total, true); floater('+' + eur(total), s.x, 3.2, s.z, g>1 ? '#ffd700' : '#f2c14e', true); popMoney(); }
   updateHUD();
@@ -930,7 +947,8 @@ function findTarget(){
   if(!TR.on) consider({type:'tractor'}, TR.g.position.x, TR.g.position.z, 3.8);
   NPCS.forEach(n => consider({type:'npc', n}, n.g.position.x, n.g.position.z, 3.2));
   if(!S.fac.own) consider({type:'facbuy'}, facSignPos.x, facSignPos.z, 3.8);
-  if(hopper) consider({type:'hopper'}, hopper.g.position.x, hopper.g.position.z, 2.8);
+  hoppers.forEach(h => consider({type:'hopper', h}, h.g.position.x, h.g.position.z, 2.8));
+  RIVALS.forEach(r => consider({type:'chest', r}, r.cx, r.cz, 2.8));
   fieldObjs.forEach((o,i) => { if(!S.fields[i] && o.sign) consider({type:'field', i}, o.sign.pos.x, o.sign.pos.z, 3.8); });
   return best;
 }
@@ -942,7 +960,7 @@ function interact(){
   else if(target.type === 'npc') openTalk(target.n);
   else if(target.type === 'tractor') enterTractor();
   else if(target.type === 'facbuy'){ if(!buyFactory()) toast(`Je hebt ${eur(FAC.cost)} nodig`, '#fff'); }
-  else if(target.type === 'hopper') dumpBag();
+  else if(target.type === 'hopper') dumpBag(target.h);
   else if(target.type === 'stack' && target.s.crow) scareCrow(target.s.crow, false);
 }
 
@@ -969,18 +987,34 @@ function syncWorkers(){
     const g = new THREE.Group(), limbs = farmer(shirts[i % shirts.length], g);
     const sack = box(.55,.6,.35,sackMat,0,1.5,.35,g); sack.visible = false;   // mand op de rug
     g.position.set(BARN.x + rnd(-4,4), 0, BARN.z + 10); scene.add(g);
-    workers.push({kind:'helper', g, limbs, sack, t:null, walk:0, load:[], mode:'work'});
+    const bale = box(.75,.5,.55,tmat(0xf2d27a,'hay',1,1),0,2.05,.1,g); bale.visible = false;     // of een hooibaal op het hoofd
+    workers.push({kind:'helper', g, limbs, sack, bale, t:null, walk:0, load:[], mode:'work', idx:i});
   }
   for(let i=nM;i<S.upg.machines;i++){
-    const m = makeMachine(), mx = BARN.x - 14 - i*3.4, mz = BARN.z - 1; m.g.position.set(mx, 0, mz); scene.add(m.g);
-    colliders.push({c:[mx, mz, 1.6]});
-    workers.push(Object.assign({kind:'machine', t:null, idx:i, acc:Math.random()*.5}, m));
+    const m = makeMachine(), lz = TRF.z - TRF.d/2 + 2.4 + i*4.2; m.g.position.set(TRF.x + rnd(-12,12), 0, lz); scene.add(m.g);
+    workers.push(Object.assign({kind:'machine', t:null, idx:i, acc:Math.random()*.5, lz, vx:i%2 ? -1 : 1}, m));
   }
   const owned = FIELDS.map((f,i) => i).filter(i => S.fields[i]).reverse();
   workers.filter(w => w.kind === 'machine').forEach(w => { w.field = owned[w.idx % owned.length]; });
 }
+// Trekkerveld: hier rijden je hooimachines, zodat ze je knechten niet in de weg zitten
+const TRF = {x:0, z:68, w:46, d:24};
+{ const patch = new THREE.Mesh(new THREE.PlaneGeometry(TRF.w, TRF.d), tmat(0xd8c070,'soil',TRF.w/4,TRF.d/4)); patch.rotation.x = -Math.PI/2; patch.position.set(TRF.x,.03,TRF.z); patch.receiveShadow = true; scene.add(patch);
+  for(let i=0;i<6;i++){ const strip = new THREE.Mesh(new THREE.PlaneGeometry(TRF.w-4, .7), tmat(0xc9a84a,'hay',8,1)); strip.rotation.x = -Math.PI/2; strip.position.set(TRF.x,.05,TRF.z - TRF.d/2 + 4.5 + i*4.2 - 2.1); scene.add(strip); }
+  const post = tmat(0x8b6a43,'plankV',.3,1), rail = tmat(0xb08a5a,'plankH',4,.2), L = TRF.x-TRF.w/2, Rr = TRF.x+TRF.w/2, T = TRF.z-TRF.d/2, B = TRF.z+TRF.d/2;
+  const fence = (x1,z1,x2,z2) => { const len = Math.hypot(x2-x1,z2-z1), n = Math.max(1,Math.round(len/2.5)), horiz = Math.abs(x2-x1) > 1;
+    for(let i=0;i<=n;i++) box(.24,1.35,.24,post,x1+(x2-x1)*i/n,.67,z1+(z2-z1)*i/n);
+    [.5,1.05].forEach(y => box(horiz?len:.1,.16,horiz?.1:len,rail,(x1+x2)/2,y,(z1+z2)/2));
+    colliders.push({b:[Math.min(x1,x2)-.15, Math.max(x1,x2)+.15, Math.min(z1,z2)-.15, Math.max(z1,z2)+.15]}); };
+  fence(L,T,TRF.x-3,T); fence(TRF.x+3,T,Rr,T); fence(Rr,T,Rr,B); fence(Rr,B,L,B); fence(L,B,L,T);
+  sign(['TREKKERVELD','voor je hooimachines'], TRF.x + 6, T - 1.5, TRF.x + 6, T - 8, '#2f8f3a', '#fff8e7');
+  path(0,48.5,0,T); }
+const crewOf = w => { const c = (S.crew = S.crew || [])[w.idx] || (S.crew[w.idx] = {f:-1, to:'market'}); return c; };
+const toFactory = w => w.kind === 'helper' && crewOf(w).to === 'factory' && hoppers.length;
+const nearHopper = (x,z) => { let b = null, bd = 1e9; hoppers.forEach(h => { const d = Math.hypot(h.g.position.x-x, h.g.position.z-z) + h.inq.length*.5; if(h.inq.length < 40 && d < bd){ bd = d; b = h; } }); return b; };
 function pickStack(w){
-  const free = stacks.filter(s => s.g.visible && s.grow >= 1 && !s.busy && !s.crow && S.fields[s.f]);
+  const cf = w.kind === 'helper' ? crewOf(w).f : -1, only = cf >= 0 && S.fields[cf] ? cf : -1;
+  const free = stacks.filter(s => s.g.visible && s.grow >= 1 && !s.busy && !s.crow && S.fields[s.f] && (only < 0 || s.f === only));
   if(!free.length) return null;
   const px = w.g.position.x, pz = w.g.position.z;
   free.sort((a,b) => (b.gold>0) - (a.gold>0) || (b.f - a.f) || (Math.hypot(a.x-px,a.z-pz) - Math.hypot(b.x-px,b.z-pz)));
@@ -988,18 +1022,37 @@ function pickStack(w){
 }
 // Velden hebben een hek: knechten lopen via de poort naar binnen en naar buiten
 const fieldAt = (x,z) => FIELDS.findIndex(f => Math.abs(x-f.x) < f.w/2 && Math.abs(z-f.z) < f.d/2);
+// De schuur is een gebouw met maar een deur: knechten lopen er via de hoeken omheen
+const BARN_BOX = [-11.6, 16.9, -29.6, -12.4], BARN_IN = [-10, 10, -28, -14];      // schuur + silo
+const BARN_CORNERS = [{x:-13.5,z:-31.5},{x:18.8,z:-31.5},{x:-13.5,z:-10.5},{x:18.8,z:-10.5}];
+const inBox = (x,z,[x0,x1,z0,z1]) => x > x0 && x < x1 && z > z0 && z < z1;
+function hitsBarn(x1,z1,x2,z2){ const d = Math.hypot(x2-x1,z2-z1), n = Math.ceil(d/.6);
+  for(let i=1;i<n;i++){ const k = i/n; if(inBox(x1+(x2-x1)*k, z1+(z2-z1)*k, BARN_BOX)) return true; } return false; }
+function barnWay(p, x, z, w){
+  if(inBox(p.x, p.z, BARN_IN)) return Math.abs(p.x) > 1.5 && p.z < -15 ? {x:0, z:p.z} : {x:0, z:-10};   // eerst naar de deur
+  if(inBox(p.x, p.z, BARN_BOX)){ let c0 = null, d0 = 1e9; BARN_CORNERS.forEach(c => { const d = Math.hypot(c.x-p.x, c.z-p.z); if(d < d0){ d0 = d; c0 = c; } }); return c0; }
+  if(!hitsBarn(p.x, p.z, x, z)) return null;
+  let best = null, bd = 1e9;
+  BARN_CORNERS.forEach(c => { if(Math.hypot(c.x-p.x, c.z-p.z) < 1) w.skip = c; });
+  BARN_CORNERS.forEach(c => { if(c === w.skip || hitsBarn(p.x, p.z, c.x, c.z)) return;
+    const d = Math.hypot(c.x-p.x, c.z-p.z) + Math.hypot(x-c.x, z-c.z); if(d < bd){ bd = d; best = c; } });
+  return best;
+}
 function route(w, x, z){
   const p = w.g.position, a = fieldAt(p.x,p.z), b = fieldAt(x,z);
-  if(a === b) return null;
-  const o = fieldObjs[a >= 0 ? a : b], span = Math.hypot(o.gateIn.x-o.gatePos.x, o.gateIn.z-o.gatePos.z) + .3;
-  if(a >= 0) return Math.hypot(p.x-o.gatePos.x, p.z-o.gatePos.z) < span ? o.gatePos : o.gateIn;   // naar buiten
-  return Math.hypot(p.x-o.gateIn.x, p.z-o.gateIn.z) < span ? o.gateIn : o.gatePos;                // naar binnen
+  if(a >= 0 && a !== b){ const o = fieldObjs[a], span = Math.hypot(o.gateIn.x-o.gatePos.x, o.gateIn.z-o.gatePos.z) + .3;
+    return Math.hypot(p.x-o.gatePos.x, p.z-o.gatePos.z) < span ? o.gatePos : o.gateIn; }              // naar buiten via de poort
+  const goal = b >= 0 && a !== b ? fieldObjs[b].gatePos : {x, z};
+  const bw = barnWay(p, goal.x, goal.z, w); if(bw) return bw; w.skip = null;
+  if(b >= 0 && a !== b){ const o = fieldObjs[b], span = Math.hypot(o.gateIn.x-o.gatePos.x, o.gateIn.z-o.gatePos.z) + .3;
+    return Math.hypot(p.x-o.gateIn.x, p.z-o.gateIn.z) < span ? o.gateIn : o.gatePos; }                // naar binnen via de poort
+  return null;
 }
 // Loop naar (x,z). Geeft true als je er bent.
 function walkTo(w, x, z, reach, speed, dt, now, direct){
   if(w.limbs && !direct){ const wp = route(w, x, z); if(wp){ walkTo(w, wp.x, wp.z, .3, speed, dt, now, true); return false; } }
   const dx = x - w.g.position.x, dz = z - w.g.position.z, d = Math.hypot(dx,dz);
-  w.g.rotation.y = Math.atan2(dx, dz) + Math.PI;
+  if(!w.limbs || d <= reach) w.g.rotation.y += angDiff(Math.atan2(dx, dz) + Math.PI, w.g.rotation.y) * (w.limbs ? Math.min(1, dt*9) : 1);
   if(d <= reach) return true;
   const sp = Math.min(speed*dt, d - reach + .01), pos = w.g.position;
   let ux = dx/d, uz = dz/d;
@@ -1008,7 +1061,7 @@ function walkTo(w, x, z, reach, speed, dt, now, direct){
     const ox = pos.x, oz = pos.z; pos.x += ux*sp; pos.z += uz*sp; collide(pos, .4, null, true);
     const got = ((pos.x-ox)*ux + (pos.z-oz)*uz);
     if(got < sp*.35 && !(w.detour > 0)){ w.detour = .9; if(Math.random() < .25) w.side = -(w.side||1); }
-    w.g.rotation.y = Math.atan2(pos.x-ox, pos.z-oz) + Math.PI;
+    if(Math.hypot(pos.x-ox, pos.z-oz) > .001){ const want = Math.atan2(pos.x-ox, pos.z-oz) + Math.PI; w.g.rotation.y += angDiff(want, w.g.rotation.y) * Math.min(1, dt*9); }
   } else { pos.x += ux*sp; pos.z += uz*sp; }
   if(w.limbs){ w.walk += dt*10; animLimbs(w.limbs, Math.sin(w.walk)*.7); w.g.position.y = Math.abs(Math.sin(w.walk))*.08; }
   else { w.wheels.forEach(wh => wh.rotation.x += dt*8); w.g.position.y = Math.sin(now*20)*.03; }
@@ -1027,14 +1080,21 @@ function updateWorkers(dt, now){
     // --- hooimachine: blijft staan en oogst op afstand ---
     if(w.kind === 'machine'){
       w.acc += machineSpeed({f:w.field}) * dt * .85;
-      w.drum.rotation.x += dt*12; w.wheels.forEach(wh => wh.rotation.x += dt*.0); w.g.position.y = Math.abs(Math.sin(now*24))*.025;
-      if(Math.random() < dt*2.5) puff(w.g.position.x + .6, 2.9, w.g.position.z + 1.1, 0x8a8a8a, 1);
+      // rijdt heen en weer over zijn eigen baan op het trekkerveld
+      const p = w.g.position, sp = 3.2 * (1 + .1*S.upg.turbo), x0 = TRF.x - TRF.w/2 + 3, x1 = TRF.x + TRF.w/2 - 3;
+      p.x += w.vx * sp * dt; if(p.x > x1){ p.x = x1; w.vx = -1; } if(p.x < x0){ p.x = x0; w.vx = 1; }
+      p.z += (w.lz - p.z) * Math.min(1, dt*2);
+      w.g.rotation.y += angDiff(Math.atan2(w.vx, 0) + Math.PI, w.g.rotation.y) * Math.min(1, dt*3);
+      w.drum.rotation.x += dt*12; w.wheels.forEach(wh => wh.rotation.x += dt*sp*1.5); p.y = Math.abs(Math.sin(now*24))*.025;
+      if(Math.random() < dt*6) puff(p.x - w.vx*1.8, .6, p.z, 0xf2d27a, 1);
+      if(Math.random() < dt*2.5) puff(p.x, 2.9, p.z, 0x8a8a8a, 1);
       if(w.acc >= 1){ w.acc -= 1; machineHarvest(w); }
       continue;
     }
     // --- knecht met volle mand: naar de markt ---
     if(w.kind === 'helper'){
-      w.sack.visible = w.load.length > 0;
+      const balesOn = w.load.length > 0 && !!w.load[0].bale;
+      w.sack.visible = w.load.length > 0 && !balesOn; w.bale.visible = balesOn; w.bale.scale.y = .6 + .5*Math.min(1, w.load.length / hcap(S.upg.hbag));
       w.sack.scale.setScalar(.6 + .6*Math.min(1, w.load.length / hcap(S.upg.hbag)));
       const full = w.load.length >= hcap(S.upg.hbag);
       if(w.mode === 'work' && (full || (!w.t && w.load.length && !pickStack(w)))){
@@ -1042,8 +1102,16 @@ function updateWorkers(dt, now){
       }
       if(w.mode === 'sell'){
         const speed = 4.6 * (1 + .08*S.upg.train);
+        const hopper = balesOn && (w.hop && hoppers.includes(w.hop) && w.hop.inq.length < 40 ? w.hop : (w.hop = nearHopper(w.g.position.x, w.g.position.z)));
+        if(balesOn && hopper){                       // hooibalen naar de stortbak in de fabriek
+          if(walkTo(w, hopper.g.position.x, hopper.g.position.z + 1.6, .35, speed, dt, now)){
+            if(hopper.inq.length < 40){ w.hop = null; w.load.forEach(b => { const o = newItem(makeBale(b.f, b.bale)); o.mesh.visible = false; hopper.inq.push(o); });
+              floater(`${w.load.length} balen`, hopper.g.position.x, 3, hopper.g.position.z, '#f2d27a', true); SFX.whoosh(); w.load = []; w.mode = 'work'; }
+          }
+          continue;
+        }
         if(walkTo(w, MARKET_SPOT.x + (w.g.id%3-1)*.8, MARKET_SPOT.z, .3, speed, dt, now)){
-          const total = w.load.reduce((a,it) => a + value(it), 0);
+          const total = w.load.reduce((a,it) => a + (it.bale ? it.bale.reduce((b,x) => b + value(x), 0) : value(it)), 0);
           if(total > 0){ addMoney(total, true); floater('+' + eur(total), MARKET.x, 3.2, MARKET.z, '#f2c14e', true); popMoney(); beep(1319,.08,'square',.025); }
           w.load = []; w.mode = 'work'; updateHUD();
         }
@@ -1154,7 +1222,7 @@ function renderInv(){
   const pl = PARTS.map((p,i) => S.parts[i] ? `<div>${svg(PART_ICON[i],24)}${p.n}<span>${S.parts[i]}x</span></div>` : '').join('')
     + RECIPES.filter(r => S.crafted[r.k]).map(r => `<div>${svg(CRAFT_ICON[r.k],24)}${r.n}<span>gebouwd</span></div>`).join('');
   $('invParts').innerHTML = pl || '<div>Nog niks. Onderdelen vind je soms in het hooi, of koop ze bij Boer Gerrit in het dorp.</div>';
-  const carrying = workers.filter(w => w.kind === 'helper').reduce((a,w) => a + w.load.length, 0);
+  const carrying = workers.filter(w => w.kind === 'helper').reduce((a,w) => a + w.load.reduce((b,x) => b + (x.bale ? x.bale.length : 1), 0), 0);
   $('invFoot').textContent = `Totaal: ${eur(bagValue())} · ${S.bag.length} van ${c} plekken · ` +
     (S.upg.cart ? `verkoopkar staat aan (${cartPct(S.upg.cart)}%)` : 'verkopen doe je bij de markt') +
     (carrying ? ` · je knechten dragen nu ${carrying} schatten` : '');
@@ -1181,6 +1249,7 @@ function renderMenu(){
   const tab = curSt.tab;
   let h = '';
   if(curSt.keys) h = `<p class="intro">${curSt.intro}</p><div class="cards">` + curSt.keys.map(k => upgCard(UPGK[k])).join('') + '</div>';
+  if(curSt.crew) h += crewHtml();
   if(tab === 'fields') h = '<p class="intro">Koop nieuwe velden. Elk nieuw veld heeft dikker hooi, maar de schatten zijn veel meer waard.</p><div class="cards">' + FIELDS.map((f,i) => {
     const own = S.fields[i], can = !own && S.money >= f.cost;
     return `<div class="card${can?' can':''}${own?' max':''}"><div class="ic" style="--bgc:#${f.g.toString(16).padStart(6,'0')}">${svg(UPG_ICON.field,42)}</div>
@@ -1197,18 +1266,38 @@ function renderMenu(){
       <h2>Opnieuw beginnen</h2><p class="intro">Alles wissen, ook je sterren.</p><button id="resetBtn" class="red">${resetArm ? 'Echt alles wissen? Klik nog een keer' : 'Alles wissen'}</button>`; }
   $('bbody').innerHTML = h;
 }
+const shirtCss = i => '#' + shirts[i % shirts.length].toString(16).padStart(6,'0');
+function crewHtml(){
+  const hs = workers.filter(w => w.kind === 'helper');
+  if(!hs.length) return '<h2>Knechten indelen</h2><p class="intro">Je hebt nog geen knechten.</p>';
+  const all = '<div class="crewall"><span>Allemaal:</span><button data-crewall="f">ander veld</button><button data-crewall="to">andere bestemming</button></div>';
+  return '<h2>Knechten indelen</h2><p class="intro">Klik op een knop om te wisselen. Naar de fabriek brengen ze <b>hooibalen</b> naar je stortbak, die gaan dan de lopende band op.' + (hoppers.length ? '' : ' <b>Je hebt nog geen stortbak in je fabriek</b>, dus ze gaan nu nog naar de markt.') + '</p>' + all + '<div class="crew">' + hs.map(w => {
+    const c = crewOf(w), carrying = w.load.reduce((a,x) => a + (x.bale ? 1 : 1), 0);
+    const doing = w.mode === 'sell' ? (w.load[0] && w.load[0].bale && hoppers.length ? 'loopt naar de fabriek' : 'loopt naar de markt') : w.t ? `zoekt in de ${FIELDS[w.t.f].n}` : 'wacht op hooi';
+    return `<div class="crewrow"><i style="background:${shirtCss(w.idx)}"></i><b>Knecht ${w.idx+1}</b><small>${doing}${carrying ? ` · draagt ${carrying}` : ''}</small>
+      <button data-crew="${w.idx}" data-k="f">Veld: ${c.f >= 0 && S.fields[c.f] ? FIELDS[c.f].n : 'beste veld'}</button>
+      <button data-crew="${w.idx}" data-k="to">Brengt naar: ${c.to === 'factory' ? 'fabriek' : 'markt'}</button></div>`; }).join('') + '</div>';
+}
+function cycleCrew(c, k){
+  if(k === 'f'){ const opts = [-1, ...FIELDS.map((f,i) => i).filter(i => S.fields[i])]; c.f = opts[(opts.indexOf(c.f) + 1) % opts.length]; }
+  else c.to = c.to === 'factory' ? 'market' : 'factory';
+}
 $('bbody').onclick = e => {
   const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.crew !== undefined){ const w = workers.find(w => w.kind === 'helper' && w.idx === +b.dataset.crew); const c = crewOf(w); cycleCrew(c, b.dataset.k);
+    if(b.dataset.k === 'f' && w.t){ if(w.t.busy === w) w.t.busy = null; w.t = null; } save(); renderMenu(); SFX.pop(); return; }
+  if(b.dataset.crewall){ const hs = workers.filter(w => w.kind === 'helper'); if(!hs.length) return; const c0 = Object.assign({}, crewOf(hs[0])); cycleCrew(c0, b.dataset.crewall);
+    hs.forEach(w => { const c = crewOf(w); c[b.dataset.crewall] = c0[b.dataset.crewall]; if(w.t && w.t.busy === w) w.t.busy = null; w.t = null; }); save(); renderMenu(); SFX.pop(); return; }
   if(b.dataset.u){ const u = UPGK[b.dataset.u], p = price(u);
     if(S.money < p || S.upg[u.k] >= u.max) return;
     S.money -= p; S.upg[u.k]++; coins(b); syncWorkers();
     beep(660,.1,'triangle',.07); beep(880,.15,'triangle',.07,.1);
     if(u.k === 'helpers') toast('Je nieuwe knecht loopt naar het hooi!', '#3a8f5c');
-    if(u.k === 'machines') toast('Je hooimachine staat naast de schuur en oogst je beste veld!', '#2f8f3a');
+    if(u.k === 'machines') toast('Je hooimachine rijdt naar het trekkerveld achter de Weide en oogst daar!', '#2f8f3a');
     save(); updateHUD(); const card = $('bbody').querySelector(`[data-card="${u.k}"]`); if(card) card.classList.add('pop'); }
   else if(b.dataset.f){ if(unlockField(+b.dataset.f)) coins(b); }
   else if(b.id === 'prestBtn'){ if(!prestArm){ prestArm = true; renderMenu(); return; }
-    const keep = {stars:S.stars + starsFor(S.run), found:S.found, earned:S.earned, parts:S.parts, crafted:S.crafted, q:S.q, stats:S.stats, talked:S.talked, music:S.music};
+    const keep = {stars:S.stars + starsFor(S.run), found:S.found, earned:S.earned, parts:S.parts, crafted:S.crafted, gun:S.gun, q:S.q, stats:S.stats, talked:S.talked, music:S.music};
     S = Object.assign(fresh(), keep); save(); location.reload(); }
   else if(b.id === 'resetBtn'){ if(!resetArm){ resetArm = true; renderMenu(); return; }
     try{ localStorage.removeItem(SAVE_KEY); }catch(e){} location.reload(); }
@@ -1234,14 +1323,17 @@ const GOALS = [
   ['Heb 5 knechten',                                 () => S.upg.helpers >= 5,     2000],
   ['Koop de verkoopkar',                             () => S.upg.cart >= 1,        3000],
   ['Laat Smid Henk een kurkgeweer bouwen',           () => !!S.crafted.gun,        5000],
+  ['Overval Boer Barend (rechts achter de Goudakker)', () => (S.stats.raid_barend||0) >= 1, 6000],
   ['Koop de Goudakker',                              () => S.fields[2],            8000],
   ['Vind een Robijn',                                () => S.found[5] > 0,         15000],
   ['Verpak een schat in je inpakmachine',            () => S.stats.packed >= 1,    20000],
   ['Koop je eerste hooimachine (trekker in de schuur)', () => S.upg.machines >= 1,  25000],
   ['Laat Smid Henk een ploeg voor je trekker bouwen', () => !!S.crafted.plough,    60000],
+  ['Overval Boerin Brecht (links achter het Graanveld)', () => (S.stats.raid_brecht||0) >= 1, 80000],
   ['Haal € 250 per seconde binnen',                  () => rates().all >= 250,     50000],
   ['Koop het Sterrenveld',                           () => S.fields[3],            120000],
   ['Verkoop 500 dingen via je fabriek',              () => S.stats.facSold >= 500, 200000],
+  ['Overval de Baron van Balen (achter de Weide)',   () => (S.stats.raid_baron||0) >= 1, 400000],
   ['Vind een Diamant',                               () => S.found[6] > 0,         250000],
   ['Haal € 2.500 per seconde binnen',                () => rates().all >= 2500,    600000],
   ['Koop het Maanveld',                              () => S.fields[4],            1500000],
@@ -1270,7 +1362,7 @@ function checkGoal(){
 function blocked(x,z){
   return (x>-45 && x<45 && z>-140 && z<-78) || (Math.abs(x)<6 && z>-86 && z<-27) || Math.hypot(x+80,z+100)<25 ||
          (x>66 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+122)<9 || (x>5 && x<35 && z>-60 && z<-30) ||
-         (x>-30 && x<-10 && z>-26 && z<-18);
+         (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || (x>-26 && x<26 && z>52 && z<84);
 }
 
 // ---- Geluid: effecten en muziek (alles gemaakt met WebAudio) -------------
@@ -1427,7 +1519,7 @@ const MILL = {};
   box(2.4,1.4,1.8,stone,-2.5,.7,-2.4,sm);
   const fire = box(1.8,.2,1.2,tmat(0xff7a1a,null,1,1,{emissive:0xff5500}),-2.5,1.45,-2.4,sm);
   box(1,.5,.5,0x333333,1.5,1.05,-1,sm); box(.5,.6,.4,0x4a4a4a,1.5,.5,-1,sm); box(1.3,.25,.4,0x333333,1.5,1.4,-1,sm);
-  FORGE.light = new THREE.PointLight(0xff8a30, 1.2, 14); FORGE.light.position.set(-24+2.4,2.4,-94-2.5); scene.add(FORGE.light); FORGE.fire = fire;
+  FORGE.fire = fire;
   colliders.push({b:[-28,-20.5,-99.5,-88.5]});
   colliders.push({c:[0,-102,1.5]});
   // waterput
@@ -1495,6 +1587,7 @@ const TIPS = [
   'Tip: kraaien eten je hooi op. Een vogelverschrikker houdt de meeste weg.',
   'Tip: gouden hooibergen zijn veel meer waard. Een schatkompas wijst je de weg.',
   'Tip: achter de schuur kun je een fabrieksterrein kopen. Een inpakmachine maakt je schatten veel meer waard!',
+  'Tip: andere boeren hebben een schatkist op hun erf. Maar hun ganzen bijten! Met een kurkgeweer schiet je ze even knock-out.',
   'Tip: zet een stortbak in je fabriek. Dan brengen je hooimachines hun oogst daarheen in plaats van naar de markt.',
 ];
 const FENNA = [
@@ -1533,7 +1626,14 @@ function renderTalk(){
     const done = S.crafted[r.k], can = !done && Object.entries(r.need).every(([i,c]) => (S.parts[i]||0) >= c);
     return `<div class="card${can?' can':''}${done?' max':''}"><div class="ic" style="--bgc:${r.bg}">${svg(CRAFT_ICON[r.k],42)}</div><div class="nm">${r.n}</div>
       <div class="ds">${r.d}</div><div class="needs">${chips(r.need)}</div>
-      <button class="buy" data-craft="${r.k}" ${can?'':'disabled'}>${done ? 'Gebouwd!' : can ? 'Bouwen' : 'Onderdelen nodig'}</button></div>`; }).join('') + '</div>';
+      <button class="buy" data-craft="${r.k}" ${can?'':'disabled'}>${done ? 'Gebouwd!' : can ? 'Bouwen' : 'Onderdelen nodig'}</button></div>`; }).join('') + '</div>'
+    + (S.crafted.gun ? '<h2>Geweer-upgrades</h2><div class="cards">' + GUNUP.map(u => { const l = gunLv(u.k), maxed = l >= u.max, need = u.need[l] || {}, c = u.cost[l] || 0;
+      const can = !maxed && S.money >= c && Object.entries(need).every(([i,n]) => (S.parts[i]||0) >= n);
+      return `<div class="card${can?' can':''}${maxed?' max':''}"><div class="ic" style="--bgc:${u.bg}">${svg(CRAFT_ICON.gun,42)}</div><div class="nm">${u.n}</div>
+        <div class="lv">niv. ${l}<span class="track"><i style="width:${l/u.max*100}%"></i></span>${u.max}</div>
+        <div class="ds">${u.d(l)}${maxed ? '' : `<br>daarna: ${u.d(l+1)}`}</div>${maxed ? '' : `<div class="needs">${chips(need)}</div>`}
+        <button class="buy" data-gun="${u.k}" ${can?'':'disabled'}>${maxed ? 'Maximaal!' : (can ? 'Bouwen voor ' : 'Nodig: ') + eur(c)}</button></div>`; }).join('') + '</div>'
+      : '<p class="intro">Als ik je kurkgeweer heb gebouwd, kan ik het ook nog sneller en sterker maken.</p>');
   if(n.role === 'shop') h = say(n, curTip) + '<div class="cards">' + PARTS.map((p,i) => { const can = S.money >= p.p;
     return `<div class="card${can?' can':''}"><div class="ic" style="--bgc:#e8e0d0">${svg(PART_ICON[i],42)}</div><div class="nm">${p.n}</div>
       <div class="ds">${p.d} Je hebt er <b>${S.parts[i]||0}</b>.</div><button class="buy" data-part="${i}" ${can?'':'disabled'}>${can ? 'Koop ' : 'Nog '}${eur(can ? p.p : p.p - S.money)}</button></div>`; }).join('') + '</div>';
@@ -1555,6 +1655,9 @@ $('tbody').onclick = e => {
   if(b.dataset.craft){ const r = RECIPES.find(r => r.k === b.dataset.craft);
     Object.entries(r.need).forEach(([i,c]) => { S.parts[i] -= c; }); S.crafted[r.k] = true; applyCrafts();
     SFX.clang(); setTimeout(SFX.clang, 250); setTimeout(SFX.clang, 500); coins(b); toast(`Smid Henk heeft je ${r.n} gebouwd!`, '#ffcc33', true); }
+  if(b.dataset.gun){ const u = GUNUP.find(u => u.k === b.dataset.gun), l = gunLv(u.k), need = u.need[l];
+    if(S.money < u.cost[l]) return; S.money -= u.cost[l]; Object.entries(need).forEach(([i,c]) => { S.parts[i] -= c; });
+    S.gun = S.gun || {}; S.gun[u.k] = l + 1; SFX.clang(); setTimeout(SFX.clang, 250); coins(b); toast(`${u.n} niveau ${l+1}!`, '#ffcc33', true); }
   if(b.dataset.part){ const i = +b.dataset.part, p = PARTS[i]; if(S.money < p.p) return; S.money -= p.p; S.parts[i] = (S.parts[i]||0) + 1; coins(b); SFX.coin(); }
   if(b.dataset.fenna){ const q = FENNA[S.q.fenna]; let left = q.need[1];
     S.bag = S.bag.filter(it => { if(left > 0 && it[0] === q.need[0]){ left--; return false; } return true; }); reward(q); S.q.fenna++; }
@@ -1702,22 +1805,35 @@ const GUN = new THREE.Group(); camera.add(GUN); GUN.position.set(.36,-.34,-.75);
 box(.09,.09,.65,tmat(0x9aa3ad,'metal',1,1),0,0,-.15,GUN); box(.12,.14,.4,tmat(0xa0703a,'plankH',1,1),0,-.04,.25,GUN); box(.08,.2,.1,tmat(0x6b4a2b),0,-.16,.12,GUN);
 const corkM = tmat(0xd4a017);
 const corks = []; let gunCool = 0, recoil = 0;
+const gunLv = k => (S.gun && S.gun[k]) || 0;
+const GUNUP = [
+  {k:'rate',  n:'Snelvuur',       bg:'#ffd9a0', max:3, d:l => `je schiet <b>${Math.round((1+.5*l)*100)}%</b> zo snel`,              cost:[2000,15000,90000],  need:[{2:2,1:2},{2:3,5:1},{2:4,5:2}]},
+  {k:'multi', n:'Meerdere lopen', bg:'#ffe9a0', max:2, d:l => `<b>${1+l}</b> kurk${l?'en':''} per schot`,                          cost:[8000,80000],        need:[{3:2,0:4},{3:4,5:1}]},
+  {k:'power', n:'Sterke kurken',  bg:'#ffb38a', max:3, d:l => `ganzen liggen <b>${(4*(1+.6*l)).toFixed(1)}</b> sec knock-out`,     cost:[3000,25000,150000], need:[{4:1,1:2},{4:2,6:1},{4:3,6:2}]},
+  {k:'scope', n:'Vizier',         bg:'#cfe9ff', max:2, d:l => `bereik <b>${70+30*l}</b> meter`,                                    cost:[5000,40000],        need:[{3:1,2:1},{3:2,2:3}]},
+];
+const corkGeo = new THREE.CylinderGeometry(.06,.08,.14,8), upY = new THREE.Vector3(0,1,0);
 function shoot(){
-  if(gunCool > 0) return; gunCool = .35; recoil = 1; SFX.pop();
-  const o = new THREE.Vector3(), dir = new THREE.Vector3(); camera.getWorldPosition(o); camera.getWorldDirection(dir);
-  let hit = null, best = 70;
-  crows.forEach(c => { if(c.state === 'out') return; const v = c.g.position.clone().sub(o), t = v.dot(dir);
-    if(t < 0 || t > best) return; const perp = v.sub(dir.clone().multiplyScalar(t)).length(); if(perp < 1.1){ best = t; hit = c; } });
-  const cork = new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,.14,8), corkM); cork.rotation.x = Math.PI/2;
-  const start = new THREE.Vector3(.36,-.3,-1.1).applyMatrix4(camera.matrixWorld); cork.position.copy(start); scene.add(cork);
-  corks.push({m:cork, v:dir.clone().multiplyScalar(90), life: hit ? best/90 : .8, hit});
+  if(gunCool > 0) return; gunCool = .35 / (1 + .5*gunLv('rate')); recoil = 1; SFX.pop();
+  const o = new THREE.Vector3(), dir0 = new THREE.Vector3(); camera.getWorldPosition(o); camera.getWorldDirection(dir0);
+  const n = 1 + gunLv('multi');
+  for(let s=0;s<n;s++){
+    const dir = dir0.clone(); if(n > 1) dir.applyAxisAngle(upY, (s - (n-1)/2) * .06);
+    let hit = null, best = 70 + 30*gunLv('scope');
+    const test = (pos, obj, r) => { const v = pos.clone().sub(o), t = v.dot(dir); if(t < 0 || t > best) return; if(v.sub(dir.clone().multiplyScalar(t)).length() < r){ best = t; hit = obj; } };
+    crows.forEach(c => { if(c.state !== 'out') test(c.g.position, c, 1.1); });
+    geese.forEach(g => { if(g.stun <= 0) test(g.g.position.clone().setY(.9), g, 1.2); });
+    const cork = new THREE.Mesh(corkGeo, corkM); cork.rotation.x = Math.PI/2;
+    cork.position.copy(new THREE.Vector3(.36,-.3,-1.1).applyMatrix4(camera.matrixWorld)); scene.add(cork);
+    corks.push({m:cork, v:dir.multiplyScalar(90), life: hit ? best/90 : .8, hit});
+  }
 }
 function updateCorks(dt){
   gunCool -= dt; recoil = Math.max(0, recoil - dt*6);
   GUN.visible = !!S.crafted.gun && !thirdPerson && !TR.on && started;
   GUN.position.z = -.75 + recoil*.12; GUN.rotation.x = recoil*.25;
   for(let i = corks.length-1; i >= 0; i--){ const c = corks[i]; c.life -= dt; c.m.position.addScaledVector(c.v, dt); c.v.y -= 9*dt;
-    if(c.life <= 0){ if(c.hit) scareCrow(c.hit, true); scene.remove(c.m); corks.splice(i,1); } }
+    if(c.life <= 0){ if(c.hit){ if(c.hit.legs && c.hit.r) stunGoose(c.hit); else scareCrow(c.hit, true); } scene.remove(c.m); corks.splice(i,1); } }
 }
 
 // ---- Bouwsels tonen (ploeg, vogelverschrikkers) ---------------------------
@@ -1769,9 +1885,10 @@ const FAC = {x0:9, z0:-56, n:11, cs:2, cost:2500};          // bouwterrein: n x 
 const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];                    // 0 = noord, 1 = oost, 2 = zuid, 3 = west
 const cellX = i => FAC.x0 + FAC.cs*(i+.5), cellZ = j => FAC.z0 + FAC.cs*(j+.5);
 const PIECES = [
-  {k:'belt',   n:'Lopende band',  base:10,   f:1,    col:'#5f6a75', d:'Vervoert spullen in de richting van de pijl.'},
+  {k:'belt',   n:'Lopende band',  base:10,   f:1,    col:'#5f6a75', d:'Vervoert spullen. Houd de muis ingedrukt en sleep: dan leg je een hele rij, ook met bochten.'},
+  {k:'split',  n:'Splitser',      base:150,  f:1,    col:'#ffcc33', d:'Verdeelt de spullen om de beurt naar links, rechtdoor en rechts.'},
   {k:'press',  n:'Hooipers',      base:600,  f:2,    col:'#3a8f5c', d:'Perst los hooi van je beste veld tot balen. In elke baal zitten schatten.', time:4},
-  {k:'hopper', n:'Stortbak',      base:4000, f:1,    col:'#e0a020', max:1, d:'Je hooimachines storten hier hun oogst. Druk E om je rugzak erin te gooien.', time:.6},
+  {k:'hopper', n:'Stortbak',      base:3000, f:1.6,  col:'#e0a020', d:'Hier brengen je knechten en hooimachines hun hooibalen. Druk E om je rugzak erin te gooien.', time:.6},
   {k:'sorter', n:'Sorteermachine',base:1200, f:1.7,  col:'#2a7bb3', d:'Haalt de schatten uit een baal hooi.', time:1.6},
   {k:'polish', n:'Poetsmachine',  base:6000, f:1.8,  col:'#7b4fa0', d:'Poetst schatten tot ze glimmen: 40% meer waard.', time:1.2},
   {k:'packer', n:'Inpakmachine',  base:15000,f:1.8,  col:'#d8742a', d:'Pakt schatten in een cadeaudoos: 60% meer waard.', time:1.4},
@@ -1779,10 +1896,10 @@ const PIECES = [
 ];
 const PK = Object.fromEntries(PIECES.map(p => [p.k, p]));
 const facCount = k => S.fac.cells.filter(c => c[2] === k).length;
-const pieceCost = k => { const p = PK[k], n = facCount(k); return p.k === 'belt' ? p.base : Math.round(p.base * Math.pow(p.f, k === 'press' || k === 'sorter' ? Math.max(0, n-1) : n)); };
+const pieceCost = k => { const p = PK[k], n = facCount(k); return p.k === 'belt' || p.k === 'split' ? p.base : Math.round(p.base * Math.pow(p.f, k === 'press' || k === 'sorter' ? Math.max(0, n-1) : n)); };
 const grid = {};                         // "i,j" -> stuk in de fabriek
 const facItems = [];
-let build = false, buildSel = 0, buildDir = 1, ghost = null, aim = null, hopper = null;
+let build = false, buildSel = 0, buildDir = 1, ghost = null, aim = null; const hoppers = [];
 
 // het terrein zelf
 const facPad = new THREE.Mesh(new THREE.PlaneGeometry(FAC.n*FAC.cs, FAC.n*FAC.cs), tmat(0xb9b4aa,'metal',FAC.n/2,FAC.n/2));
@@ -1814,9 +1931,43 @@ const frameM = tmat(0x9aa3ad,'metal',1,1), legM = tmat(0x5f6a75);
 function arrowMesh(parent, color){
   const a = new THREE.Mesh(new THREE.ConeGeometry(.28,.6,4), tmat(color)); a.rotation.x = -Math.PI/2; a.position.set(0,.5,-1.05); parent.add(a); return a;
 }
+// een halve band (van de rand naar het midden) die in lokale richting r loopt
+const halfBeltGeo = (() => { const g = new THREE.PlaneGeometry(1.6,1); const uv = g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setY(i, uv.getY(i)*.5); return g; })();
+function halfBelt(g, r, entry){
+  const h = new THREE.Group(); h.rotation.y = -r*Math.PI/2; g.add(h);
+  const m = new THREE.Mesh(halfBeltGeo, beltMat); m.rotation.x = -Math.PI/2; m.position.set(0,.43, entry ? .5 : -.5); m.receiveShadow = true; h.add(m);
+  box(1.9,.12,1,frameM,0,.36,entry ? .5 : -.5,h);
+  return h;
+}
+function beltVisual(e){
+  if(e.top) e.g.remove(e.top);
+  const t = e.top = new THREE.Group(); e.g.add(t);
+  const r = e.k === 'split' ? 0 : (e.inRel || 0);                  // 0 = recht, 1/3 = bocht
+  halfBelt(t, 0, false); halfBelt(t, r === 0 ? 0 : (r+2)%4, true);
+  if(r === 0){ box(.12,.22,2,frameM,-.86,.47,0,t); box(.12,.22,2,frameM,.86,.47,0,t); }
+  else { const outer = r === 1 ? -1 : 1; box(.12,.22,2,frameM,outer*.86,.47,0,t); box(2,.22,.12,frameM,0,.47,.86,t); }
+  [-.7,.7].forEach(x => box(.12,.32,.12,legM,x,.16,0,t));
+  if(e.k === 'split'){ const w = new THREE.Mesh(new THREE.ConeGeometry(.5,.5,3), tmat(0xffcc33,'metal',1,1)); w.rotation.y = Math.PI; w.position.set(0,.7,-.1); w.scale.z = .5; t.add(w);
+    [1,0,3].forEach(k => { const a = new THREE.Mesh(new THREE.ConeGeometry(.16,.35,4), tmat(0xffcc33)); a.rotation.x = -Math.PI/2; const h = new THREE.Group(); h.rotation.y = -k*Math.PI/2; a.position.set(0,.65,-.8); h.add(a); t.add(h); }); }
+}
+// welke kant voert spullen aan op deze band? (voor bochten)
+function feeds(n, mv){
+  if(!n) return false;
+  if(n.k === 'belt') return n.dir === mv;
+  if(n.k === 'split') return n.dir === mv || (n.dir+1)%4 === mv || (n.dir+3)%4 === mv;
+  if(n.k === 'seller') return false;
+  return n.dir === mv;
+}
+function refreshBelts(){
+  for(const key in grid){ const e = grid[key]; if(e.k !== 'belt') continue;
+    const from = mv => grid[(e.i - DIRS[mv][0])+','+(e.j - DIRS[mv][1])];
+    let rel = 0;
+    if(!feeds(from(e.dir), e.dir)){ for(const r of [1,3]){ const mv = (e.dir + r) % 4; if(feeds(from(mv), mv)){ rel = r; break; } } }
+    if(rel !== e.inRel || !e.top){ e.inRel = rel; beltVisual(e); } }
+}
 const FAC_MODEL = {
-  belt: g => { box(1.9,.12,1.96,frameM,-0,.36,0,g); const top = new THREE.Mesh(new THREE.PlaneGeometry(1.6,2), beltMat); top.rotation.x = -Math.PI/2; top.position.y = .43; g.add(top);
-    box(.12,.22,2,frameM,-.86,.47,0,g); box(.12,.22,2,frameM,.86,.47,0,g); [-.7,.7].forEach(x => box(.12,.32,.12,legM,x,.16,0,g)); },
+  belt: g => {},
+  split: g => {},
   press: g => { box(1.8,1.2,1.8,tmat(0x3a8f5c,'metal',1,1),0,.6,0,g); box(1.9,.2,1.9,legM,0,2.4,0,g); [-.85,.85].forEach(x => box(.18,1.3,.18,legM,x,1.85,0,g));
     const pis = box(1.1,.5,1.1,tmat(0x9aa3ad,'metal',1,1),0,1.75,0,g); box(1,.3,1,tmat(0xf2d27a,'hay',1,1),0,1.35,0,g); g.userData.anim = pis; },
   hopper: g => { const f = new THREE.Mesh(new THREE.CylinderGeometry(1.25,.5,1.3,4,1,true), tmat(0xe0a020,'metal',1,1,{side:THREE.DoubleSide})); f.rotation.y = Math.PI/4; f.position.y = 1.55; f.castShadow = true; g.add(f);
@@ -1833,18 +1984,24 @@ const FAC_MODEL = {
 function makePiece(k, i, j, dir){
   const g = new THREE.Group(); g.position.set(cellX(i), 0, cellZ(j)); g.rotation.y = -dir*Math.PI/2; scene.add(g);
   FAC_MODEL[k](g);
-  if(k !== 'belt' && k !== 'seller') arrowMesh(g, 0xffcc33);
-  const e = {k, i, j, dir, g, item:null, t:0, inq:[], out:[], busy:null, timer:0};
-  if(k !== 'belt'){ const sp = labelSprite(PK[k].n); sp.position.set(0, 2.9, 0); sp.scale.set(2.2,.55,1); g.add(sp);
+  if(k !== 'belt' && k !== 'seller' && k !== 'split') arrowMesh(g, 0xffcc33);
+  const e = {k, i, j, dir, g, item:null, t:0, inq:[], out:[], busy:null, timer:0, inRel:-1, rr:0};
+  if(k === 'split') beltVisual(e);
+  if(k !== 'belt' && k !== 'split'){ const sp = labelSprite(PK[k].n); sp.position.set(0, 2.9, 0); sp.scale.set(2.2,.55,1); g.add(sp);
     e.col = {b:[cellX(i)-.95, cellX(i)+.95, cellZ(j)-.95, cellZ(j)+.95]}; colliders.push(e.col); }
-  if(k === 'hopper') hopper = e;
-  grid[i+','+j] = e; return e;
+  if(k === 'hopper') hoppers.push(e);
+  grid[i+','+j] = e; if(!facLoading) refreshBelts(); return e;
+}
+let facLoading = false;
+function turnPiece(e, d){
+  e.dir = d; e.g.rotation.y = -d*Math.PI/2; const c = S.fac.cells.find(c => c[0] === e.i && c[1] === e.j); if(c) c[3] = d; refreshBelts();
 }
 function removePiece(e){
   scene.remove(e.g); delete grid[e.i+','+e.j];
   if(e.col) colliders.splice(colliders.indexOf(e.col), 1);
   [e.item, ...e.inq, ...e.out, e.busy].forEach(it => { if(it && it.mesh) scene.remove(it.mesh); });
-  if(e === hopper) hopper = null;
+  if(hoppers.includes(e)) hoppers.splice(hoppers.indexOf(e), 1);
+  refreshBelts();
 }
 
 // ---- spullen die over de band gaan -------------------------------------
@@ -1876,6 +2033,7 @@ function makeBale(f, items){
 function accepts(e, mv){
   if(!e) return false;
   if(e.k === 'belt') return !e.item && e.dir !== (mv+2)%4;
+  if(e.k === 'split') return !e.item && mv === e.dir;
   if(e.k === 'seller') return true;
   if(e.k === 'press') return false;
   if(e.k === 'hopper') return e.inq.length < 40;
@@ -1883,7 +2041,7 @@ function accepts(e, mv){
   return e.inq.length < 2 && e.out.length < 4;
 }
 function giveTo(e, o, mv){
-  if(e.k === 'belt'){ e.item = o; e.t = 0; return; }
+  if(e.k === 'belt' || e.k === 'split'){ e.item = o; e.t = 0; e.mv = mv; e.od = e.dir; return; }
   if(e.k === 'seller'){ facSell(e, o); return; }
   o.mesh && (o.mesh.visible = false); e.inq.push(o);
 }
@@ -1906,12 +2064,23 @@ function updateFactory(dt, now){
   const beltSpeed = 1/.55;
   for(const key in grid){
     const e = grid[key], A = e.g.userData.anim;
-    if(e.k === 'belt'){
+    if(e.k === 'belt' || e.k === 'split'){
       if(!e.item) continue;
-      const o = e.item, [dx,dz] = DIRS[e.dir];
+      const o = e.item, mv = e.mv === undefined ? e.dir : e.mv;
+      if(e.k === 'split' && e.t < .5 && e.t + dt*beltSpeed >= .5){     // kies een uitgang (om de beurt)
+        let ok = false;
+        for(let k=0;k<3 && !ok;k++){ const od = (e.dir + [3,0,1][(e.rr + k) % 3]) % 4, n = grid[(e.i+DIRS[od][0])+','+(e.j+DIRS[od][1])];
+          if(accepts(n, od)){ e.od = od; e.rr = (e.rr + k + 1) % 3; ok = true; } }
+        if(!ok){ e.t = .5; }
+      }
       e.t = Math.min(1, e.t + dt*beltSpeed);
-      o.mesh.visible = true; o.mesh.position.set(e.g.position.x + dx*(e.t-.5)*FAC.cs, .72, e.g.position.z + dz*(e.t-.5)*FAC.cs);
-      if(e.t >= 1){ const nx = front(e); if(accepts(nx, e.dir)){ e.item = null; giveTo(nx, o, e.dir); } }
+      if(e.k === 'split' && e.t > .5 && e.od === undefined) e.t = .5;
+      const od = e.k === 'split' ? e.od : e.dir, cx = e.g.position.x, cz = e.g.position.z;
+      const [ix,iz] = DIRS[mv], [ox,oz] = DIRS[od];
+      o.mesh.visible = true;
+      if(e.t < .5) o.mesh.position.set(cx - ix*(.5-e.t)*FAC.cs, .72, cz - iz*(.5-e.t)*FAC.cs);
+      else o.mesh.position.set(cx + ox*(e.t-.5)*FAC.cs, .72, cz + oz*(e.t-.5)*FAC.cs);
+      if(e.t >= 1){ const nx = grid[(e.i+ox)+','+(e.j+oz)]; if(accepts(nx, od)){ e.item = null; giveTo(nx, o, od); } }
       continue;
     }
     if(e.k === 'seller'){ const s = e.g.userData.sign; s.scale.setScalar(Math.max(1, s.scale.x - dt*2)); s.lookAt(camera.position); continue; }
@@ -1936,10 +2105,11 @@ function updateFactory(dt, now){
 }
 // je hooimachines storten hun oogst in de stortbak
 function toHopper(f, items){
-  if(!hopper || hopper.inq.length >= 40) return false;
+  let hopper = null; hoppers.forEach(h => { if(h.inq.length < 40 && (!hopper || h.inq.length < hopper.inq.length)) hopper = h; });
+  if(!hopper) return false;
   hopper.inq.push(newItem(makeBale(f, items))); hopper.inq[hopper.inq.length-1].mesh.visible = false; return true;
 }
-function dumpBag(){
+function dumpBag(hopper){
   if(!S.bag.length){ toast('Je rugzak is leeg', '#fff'); return; }
   const room = 40 - hopper.inq.length; if(room <= 0){ toast('De stortbak zit vol!', '#fff'); return; }
   const n = Math.min(room, S.bag.length);
@@ -1971,7 +2141,7 @@ $('bslots').onclick = e => { const s = e.target.closest('[data-b]'); if(s){ buil
 function aimCell(){
   const o = new THREE.Vector3(), d = new THREE.Vector3(); camera.getWorldPosition(o); camera.getWorldDirection(d);
   if(d.y > -.02) return null;
-  const t = -o.y / d.y; if(t > 26) return null;
+  const t = -o.y / d.y; if(t > 30) return null;
   const x = o.x + d.x*t, z = o.z + d.z*t, i = Math.floor((x - FAC.x0)/FAC.cs), j = Math.floor((z - FAC.z0)/FAC.cs);
   if(i < 0 || j < 0 || i >= FAC.n || j >= FAC.n) return null;
   return {i, j};
@@ -1980,8 +2150,25 @@ function canPlace(){
   if(!aim) return false; const p = PIECES[buildSel];
   if(grid[aim.i+','+aim.j]) return false;
   if(p.max && facCount(p.k) >= p.max) return false;
-  if(p.k !== 'belt' && Math.hypot(cellX(aim.i)-P.pos.x, cellZ(aim.j)-P.pos.z) < 1.4) return false;   // niet op jezelf
+  if(p.k !== 'belt' && p.k !== 'split' && Math.hypot(cellX(aim.i)-P.pos.x, cellZ(aim.j)-P.pos.z) < 1.4) return false;   // niet op jezelf
   return S.money >= pieceCost(p.k);
+}
+let dragBelt = null;
+function startDrag(){ if(PIECES[buildSel].k !== 'belt' || !aim) return false; if(canPlace()) placePiece(); dragBelt = {i:aim.i, j:aim.j}; return true; }
+function dragUpdate(){
+  if(!dragBelt || !aim || (aim.i === dragBelt.i && aim.j === dragBelt.j)) return;
+  const di = aim.i - dragBelt.i, dj = aim.j - dragBelt.j;
+  if(Math.abs(di) + Math.abs(dj) === 1){
+    const d = DIRS.findIndex(([a,b]) => a === di && b === dj), prev = grid[dragBelt.i+','+dragBelt.j];
+    if(prev && prev.k === 'belt' && prev.dir !== d) turnPiece(prev, d);
+    buildDir = d;
+  }
+  if(canPlace()) placePiece();
+  dragBelt = {i:aim.i, j:aim.j};
+}
+function rotateAim(){
+  const e = aim && grid[aim.i+','+aim.j];
+  if(e){ turnPiece(e, (e.dir+1) % 4); save(); SFX.whoosh(); } else buildDir = (buildDir+1) % 4;
 }
 function placePiece(){
   if(!canPlace()){ if(aim && !grid[aim.i+','+aim.j] && S.money < pieceCost(PIECES[buildSel].k)) toast(`Je hebt ${eur(pieceCost(PIECES[buildSel].k))} nodig`, '#fff'); return; }
@@ -1992,22 +2179,168 @@ function placePiece(){
 function removeAt(){
   if(!aim) return; const e = grid[aim.i+','+aim.j]; if(!e) return;
   removePiece(e); const idx = S.fac.cells.findIndex(c => c[0] === e.i && c[1] === e.j); S.fac.cells.splice(idx,1);
-  const back = Math.round(pieceCost(e.k) * (e.k === 'belt' ? 1 : .5)); S.money += back;
+  const back = Math.round(pieceCost(e.k) * (e.k === 'belt' || e.k === 'split' ? 1 : .5)); S.money += back;
   floater('+' + eur(back), cellX(e.i), 1.5, cellZ(e.j), '#fff', true); SFX.whoosh(); renderBuildBar(); updateHUD(); save();
 }
 function updateBuild(){
   if(!build) return;
   aim = aimCell();
+  if(dragBelt) dragUpdate();
   if(!ghost) makeGhost();
   ghost.visible = !!aim;
   if(aim){ ghost.position.set(cellX(aim.i), 0, cellZ(aim.j)); ghost.rotation.y = -buildDir*Math.PI/2;
     const has = grid[aim.i+','+aim.j]; ghost.userData.m.material.color.setHex(has ? 0xff8a1a : canPlace() ? 0x7ccf43 : 0xd63b2f);
-    $('ptxt').textContent = has ? `${PK[has.k].n} · rechts klikken = weghalen` : `${PIECES[buildSel].n} · klik = neerzetten (${eur(pieceCost(PIECES[buildSel].k))}) · R = draaien`; }
+    $('ptxt').textContent = has ? `${PK[has.k].n} · R = draaien · rechts klikken = weghalen` : `${PIECES[buildSel].n} · klik = neerzetten (${eur(pieceCost(PIECES[buildSel].k))}) · R = draaien`; }
   else $('ptxt').textContent = 'Kijk naar het fabrieksterrein om te bouwen';
   $('bar').style.display = 'none';
 }
 // opgeslagen fabriek opbouwen
-S.fac.cells.forEach(([i,j,k,d]) => { if(PK[k]) makePiece(k,i,j,d); });
+facLoading = true; S.fac.cells.forEach(([i,j,k,d]) => { if(PK[k]) makePiece(k,i,j,d); }); facLoading = false; refreshBelts();
+
+// =====================================================================
+//  ANDERE BOEREN OVERVALLEN: sluip hun erf op, pak de schatkist,
+//  en pas op voor de ganzen (schiet ze knock-out met je kurkgeweer)
+// =====================================================================
+const RIVALS = [
+  {id:'barend', name:'Boer Barend',     x:150,  z:40,  geese:3, loot:1,   wall:0x7a9cc6, roof:0x3a3a4a, shirt:0x3a5fa8},
+  {id:'brecht', name:'Boerin Brecht',   x:-150, z:60,  geese:5, loot:3,   wall:0xd8b0d8, roof:0x5a2a4a, shirt:0x8a3a8a},
+  {id:'baron',  name:'Baron van Balen', x:20,   z:178, geese:8, loot:8,   wall:0xe8e0d0, roof:0x2b2b2b, shirt:0x2b2b2b},
+];
+const RAID_R = 19, RAID_COOL = 240, RAID_TIME = 3.5;
+const geese = [];
+const lootBase = r => Math.max(600, rates().all*40, S.autoRate*40) * r.loot;
+function makeGoose(){
+  const g = new THREE.Group(), wh = tmat(0xf4f4ee), or = tmat(0xff9a1a);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.45,10,8), wh); body.scale.set(1,.8,1.4); body.position.y = .65; body.castShadow = true; g.add(body);
+  const neck = box(.16,.7,.16,wh,0,1.15,-.45,g); neck.rotation.x = .25;
+  const head = box(.24,.24,.3,wh,0,1.5,-.58,g);
+  box(.12,.1,.26,or,0,1.48,-.84,g); box(.05,.05,.02,0x111111,-.1,1.55,-.68,g); box(.05,.05,.02,0x111111,.1,1.55,-.68,g);
+  const legs = [-.15,.15].map(x => box(.07,.4,.07,or,x,.2,0,g));
+  const stars = new THREE.Group(); stars.position.y = 1.9; g.add(stars); stars.visible = false;
+  for(let i=0;i<3;i++){ const s = new THREE.Mesh(new THREE.OctahedronGeometry(.1,0), tmat(0xffd700,null,1,1,{emissive:0x886600})); s.position.set(Math.cos(i*2.1)*.35,0,Math.sin(i*2.1)*.35); stars.add(s); }
+  scene.add(g); return {g, legs, stars, head};
+}
+RIVALS.forEach(r => {
+  // erf: hek met een opening naar jouw boerderij
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(RAID_R+1, 36), tmat(0xffffff,'dirt',8,8)); pad.rotation.x = -Math.PI/2; pad.position.set(r.x,.02,r.z); pad.receiveShadow = true; scene.add(pad);
+  const toHome = Math.atan2(-r.x, -r.z), post = tmat(0x8b6a43,'plankV',.3,1), rail = tmat(0xb08a5a,'plankH',4,.2);
+  const gapA = Math.atan2(-r.z, -r.x);
+  for(let k=0;k<44;k++){ const a = k/44*Math.PI*2, a2 = (k+.5)/44*Math.PI*2;
+    if(Math.abs(angDiff(a, gapA)) > .16){ box(.24,1.3,.24,post,r.x + Math.cos(a)*(RAID_R+1),.65,r.z + Math.sin(a)*(RAID_R+1)); colliders.push({c:[r.x + Math.cos(a)*(RAID_R+1), r.z + Math.sin(a)*(RAID_R+1), 1]}); }
+    if(Math.abs(angDiff(a2, gapA)) > .2){ const rl = box(2.9,.14,.1,rail,r.x + Math.cos(a2)*(RAID_R+1), .9, r.z + Math.sin(a2)*(RAID_R+1)); rl.rotation.y = -a2 - Math.PI/2; } }
+  // huis, schuurtje en hooi
+  const hx = r.x - Math.sin(toHome)*9, hz = r.z - Math.cos(toHome)*9;
+  house(hx, hz, toHome, r.wall, r.roof);
+  const cx = r.x - Math.sin(toHome)*3, cz = r.z - Math.cos(toHome)*3;
+  const chest = new THREE.Group(); chest.position.set(cx,0,cz); chest.rotation.y = toHome; scene.add(chest);
+  box(1.4,.8,.9,tmat(0x7a4a22,'plankH',1,1),0,.4,0,chest); box(1.45,.12,.95,0xd4a017,0,.55,0,chest);
+  const lid = new THREE.Group(); lid.position.set(0,.85,-.45); chest.add(lid); box(1.45,.3,.95,tmat(0x6b3f1f,'plankH',1,1),0,.1,.45,lid); box(.25,.3,.1,0xd4a017,0,0,.95,lid);
+  const gold = new THREE.Group(); chest.add(gold); for(let i=0;i<10;i++) cyl(.13,.13,.05,0xffd700,rnd(-.5,.5),.85,rnd(-.3,.3),10,gold);
+  colliders.push({c:[cx,cz,.9]});
+  for(let k=0;k<4;k++){ const a = toHome + 1.6 + k*.55, s = new THREE.Mesh(HAY_GEO, tmat(0xf2d27a,'hay',3,1.5)); s.position.set(r.x + Math.cos(a)*12, 0, r.z + Math.sin(a)*12); s.castShadow = true; scene.add(s); colliders.push({c:[s.position.x, s.position.z, 1.4]}); }
+  const ex = r.x + Math.sin(toHome)*(RAID_R+3) + Math.cos(toHome)*4, ez = r.z + Math.cos(toHome)*(RAID_R+3) - Math.sin(toHome)*4;
+  sign([r.name, 'Verboden toegang!'], ex, ez, ex + Math.sin(toHome)*5, ez + Math.cos(toHome)*5, '#fff8e7', '#b8322a');
+  // de boer zelf
+  r.npc = new THREE.Group(); r.limbs = farmer(r.shirt, r.npc); r.npc.position.set(hx + Math.sin(toHome)*5, 0, hz + Math.cos(toHome)*5); scene.add(r.npc);
+  const sp = labelSprite(r.name); sp.position.set(0,3.1,0); sp.scale.set(2.2,.55,1); r.npc.add(sp);
+  Object.assign(r, {chest, lid, gold, cx, cz, toHome, raid:0, warned:false, wave:0});
+  for(let i=0;i<r.geese; i++){ const g = Object.assign(makeGoose(), {r, stun:0, rest:0, walk:rnd(0,6), home:{x:r.x + rnd(-10,10), z:r.z + rnd(-10,10)}});
+    g.g.position.set(g.home.x, 0, g.home.z); g.tx = g.home.x; g.tz = g.home.z; geese.push(g); }
+});
+const raidLeft = r => Math.max(0, RAID_COOL - (Date.now() - ((S.raidAt||{})[r.id]||0))/1000);
+function stunGoose(g){
+  g.stun = 4 * (1 + .6*gunLv('power')); g.g.rotation.z = Math.PI/2; g.g.position.y = .3; g.stars.visible = true;
+  sweep(900, 300, .25, 'square', .05); puff(g.g.position.x, .8, g.g.position.z, 0xffffff, 10);
+  S.stats.geese = (S.stats.geese||0) + 1;
+}
+function honk(){ sweep(420, 300, .16, 'sawtooth', .07); sweep(400, 280, .18, 'sawtooth', .07, .2); }
+function updateRaids(dt, now){
+  RIVALS.forEach(r => {
+    const dIn = Math.hypot(P.pos.x - r.x, P.pos.z - r.z), inside = dIn < RAID_R + .5 && !TR.on, left = raidLeft(r);
+    r.lid.rotation.x = left > 0 ? -1.2 : 0; r.gold.visible = left <= 0;
+    if(inside && !r.warned){ r.warned = true; toast(`${r.name}: "Hé! Van mijn erf af!"`, '#b8322a'); honk(); }
+    if(dIn > RAID_R + 8){ r.warned = false; r.raid = 0; }
+    // boer kijkt boos en zwaait
+    const np = r.npc.position; r.npc.rotation.y = Math.atan2(P.pos.x - np.x, P.pos.z - np.z) + Math.PI;
+    animLimbs(r.limbs, 0, inside ? Math.sin(now*10)*1.2 : undefined);
+  });
+  for(const g of geese){
+    const r = g.r, p = g.g.position;
+    if(g.stun > 0){ g.stun -= dt; g.stars.rotation.y += dt*5; if(g.stun <= 0){ g.g.rotation.z = 0; p.y = 0; g.stars.visible = false; g.rest = 1; } continue; }
+    g.rest -= dt;
+    const pIn = Math.hypot(P.pos.x - r.x, P.pos.z - r.z) < RAID_R + 2 && !TR.on;
+    let tx = g.tx, tz = g.tz, sp = 1.2;
+    if(pIn && g.rest <= 0){ tx = P.pos.x; tz = P.pos.z; sp = 6.6 + r.loot*.08; }
+    else if(Math.hypot(tx - p.x, tz - p.z) < .4){ g.tx = r.x + rnd(-13,13); g.tz = r.z + rnd(-13,13); }
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx,dz);
+    if(d > .3){ p.x += dx/d*sp*dt; p.z += dz/d*sp*dt; g.g.rotation.y = Math.atan2(dx,dz) + Math.PI; g.walk += dt*sp*3; g.legs[0].rotation.x = Math.sin(g.walk)*.6; g.legs[1].rotation.x = -Math.sin(g.walk)*.6; }
+    // binnen het hek blijven
+    const hr = Math.hypot(p.x - r.x, p.z - r.z); if(hr > RAID_R){ p.x = r.x + (p.x - r.x)/hr*RAID_R; p.z = r.z + (p.z - r.z)/hr*RAID_R; }
+    // gans pikt je
+    if(pIn && g.rest <= 0 && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 1.1){
+      honk(); g.rest = 2.5; r.raid = 0;
+      const fine = Math.round(Math.min(S.money*.02, lootBase(r)*.3)); S.money -= fine;
+      const ax = P.pos.x - p.x, az = P.pos.z - p.z, al = Math.hypot(ax,az) || 1; P.pos.x += ax/al*3.5; P.pos.z += az/al*3.5; P.vy = 5; P.ground = false; collide(P.pos, .45);
+      toast(fine > 0 ? `Au! Een gans pikt je in je billen. Je verliest ${eur(fine)}` : 'Au! Een gans pikt je in je billen!', '#ff9a1a'); updateHUD();
+    }
+  }
+}
+function raidTick(r, dt){        // E ingedrukt bij de kist
+  if(raidLeft(r) > 0) return;
+  r.raid += dt;
+  if(Math.random() < dt*4) honk();
+  if(r.raid >= RAID_TIME){
+    r.raid = 0; (S.raidAt = S.raidAt || {})[r.id] = Date.now();
+    const cash = Math.round(lootBase(r)); addMoney(cash, false);
+    const np = 1 + Math.floor(r.loot/2); for(let i=0;i<np;i++) givePart(rollPart(), r.cx, r.cz, true);
+    S.stats['raid_' + r.id] = (S.stats['raid_' + r.id]||0) + 1; S.stats.raids = (S.stats.raids||0) + 1;
+    SFX.coin(); popMoney(); puff(r.cx, 1, r.cz, 0xffd700, 30);
+    toast(`Buit van ${r.name}: ${eur(cash)} en ${np} onderdel${np>1?'en':''}! Nu wegwezen!`, '#ffd700', true);
+    save(); updateHUD();
+  }
+}
+
+// ---- Bomen en gras van de paden af ----------------------------------------
+for(let i = trees.length-1; i >= 0; i--){ const t = trees[i];
+  if(nearPath(t.x, t.z, 3.4)){ t.m.forEach(m => scene.remove(m)); colliders.splice(colliders.indexOf(t.col), 1); trees.splice(i,1); } }
+{ const m = new THREE.Matrix4(), p = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0,0,0);
+  [[TUFTS.tufts, TUFTS.n], [TUFTS.flowers, TUFTS.fN]].forEach(([im, n]) => { for(let i=0;i<n;i++){ im.getMatrixAt(i, m); p.setFromMatrixPosition(m); if(nearPath(p.x, p.z, 1.9)) im.setMatrixAt(i, zero); } im.instanceMatrix.needsUpdate = true; }); }
+
+// ---- Soepeler: alles wat stil staat samenvoegen tot een paar grote vormen --
+// (minder 'draw calls' = veel hogere framerate)
+function bakeStatic(){
+  const dyn = new Set([player, TR.g, camera, MILL.hub, ...stacks.map(s => s.g), ...workers.map(w => w.g), ...NPCS.map(n => n.g), ...cows.map(c => c.g),
+    ...clouds, ...spinners, ...STATIONS.map(s => s.ring), ...fieldObjs.flatMap(o => [o.gate, o.sign && o.sign.g]), facSign && facSign.g,
+    ...Object.values(grid).map(e => e.g), ...geese.map(g => g.g), ...RIVALS.flatMap(r => [r.npc, r.chest]), facPad]);
+  scene.updateMatrixWorld(true);
+  const buckets = new Map();
+  (function walk(o){
+    if(dyn.has(o)) return;
+    const gm = o.geometry;
+    if(o.isMesh && !o.isInstancedMesh && gm && gm.attributes.normal && gm.attributes.uv && !Array.isArray(o.material) && o.visible){
+      const key = o.material.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '');
+      if(!buckets.has(key)) buckets.set(key, {m:o.material, cs:o.castShadow, rs:o.receiveShadow, list:[]});
+      buckets.get(key).list.push(o);
+    }
+    o.children.slice().forEach(walk);
+  })(scene);
+  let before = 0, after = 0;
+  buckets.forEach(b => {
+    before += b.list.length; if(b.list.length < 3){ after += b.list.length; return; }
+    after++;
+    const geos = b.list.map(m => { const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld); return g; });
+    const n = geos.reduce((a,g) => a + g.attributes.position.count, 0);
+    const pos = new Float32Array(n*3), nor = new Float32Array(n*3), uv = new Float32Array(n*2); let k = 0;
+    geos.forEach(g => { pos.set(g.attributes.position.array, k*3); nor.set(g.attributes.normal.array, k*3); uv.set(g.attributes.uv.array, k*2); k += g.attributes.position.count; g.dispose(); });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos,3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor,3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv,2));
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, b.m); mesh.castShadow = b.cs; mesh.receiveShadow = b.rs; mesh.matrixAutoUpdate = false; scene.add(mesh);
+    b.list.forEach(m => m.parent.remove(m));
+  });
+  console.log(`samengevoegd: ${before} vormen -> ${after}`);
+}
+bakeStatic();
 
 // ---- Start + offline verdiensten ------------------------------------------
 let offlineGain = 0;
@@ -2032,11 +2365,23 @@ const clock = new THREE.Clock();
 let walkPhase = 0, saveTimer = 0, rateTimer = 0, lastStep = 0;
 syncWorkers();
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w,h); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+// automatische beeldkwaliteit: is de framerate te laag, dan iets minder scherp tekenen
+let pr = Math.min(devicePixelRatio, 1.5), fpsT = 0, fpsN = 0, fpsLow = 0;
+function adaptQuality(dt){
+  fpsT += dt; fpsN++;
+  if(fpsT < 2) return;
+  const fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
+  if(document.hidden || !started) return;
+  if(fps < 45 && pr > .75){ pr = Math.max(.75, pr - .25); renderer.setPixelRatio(pr); resize(); }
+  else if(fps < 30 && ++fpsLow >= 2 && sun.shadow.mapSize.x > 1024){ sun.shadow.mapSize.set(1024,1024); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; }
+  else if(fps > 58 && pr < Math.min(devicePixelRatio, 1.5)){ pr = Math.min(Math.min(devicePixelRatio, 1.5), pr + .25); renderer.setPixelRatio(pr); resize(); }
+}
 addEventListener('resize', resize); resize();
 
 function frame(){
   requestAnimationFrame(frame);
-  const dt = Math.min(clock.getDelta(), .05), now = performance.now()/1000;
+  const rawDt = clock.getDelta(), dt = Math.min(rawDt, .05), now = performance.now()/1000;
+  adaptQuality(Math.min(rawDt, .5));
 
   if(started){
     if(!paused() && TR.on) driveUpdate(dt, now);
@@ -2079,6 +2424,10 @@ function frame(){
         else if(target.type === 'tractor') msg = 'F: instappen in je trekker';
         else if(target.type === 'npc') msg = `E: praten met ${target.n.name}`;
         else if(target.type === 'facbuy') msg = `E: fabrieksterrein kopen voor ${eur(FAC.cost)}`;
+        else if(target.type === 'chest'){ const r = target.r, left = raidLeft(r);
+          if(left > 0) msg = `De kist van ${r.name} is leeg. Kom over ${Math.ceil(left/60)} min terug`;
+          else if(keys.KeyE){ raidTick(r, dt); prog = r.raid / RAID_TIME; msg = 'Kist openbreken... pas op voor de ganzen!'; }
+          else { msg = `Houd E ingedrukt om de kist van ${r.name} te plunderen (buit ${eur(lootBase(r))})`; prog = r.raid > 0 ? r.raid/RAID_TIME : -1; } }
         else if(target.type === 'hopper') msg = S.bag.length ? `E: je rugzak in de stortbak gooien (${S.bag.length} schatten)` : 'Stortbak: hier komt de oogst van je hooimachines';
       } else if(!build && S.fac.own && nearFactory(2)) msg = 'B: bouwen in je fabriek';
       $('ptxt').textContent = msg;
@@ -2103,7 +2452,7 @@ function frame(){
     updateWorkers(dt, now);
     updateGold(dt);
     updateFactory(dt, now);
-    updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateCompass(); updateWorld(dt, now);
+    updateRaids(dt, now); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateCompass(); updateWorld(dt, now);
     rateTimer += dt; if(rateTimer > .5){ updateRate(); checkGoal(); updateStations(); rateTimer = 0; $('money').textContent = eur(S.money); if(menuOpen) $('mmoney').textContent = eur(S.money) + (S.stars ? `  ★${S.stars}` : ''); }
     saveTimer += dt; if(saveTimer > 5){ save(); saveTimer = 0; }
   } else {
