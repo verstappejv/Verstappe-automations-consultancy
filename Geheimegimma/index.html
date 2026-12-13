@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hooiberg Hoeve</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="Hooiberg Hoeve is a 3D farm tycoon game in the browser, in Dutch. You walk around a textured low-poly farm with a walk-in barn shop in first or third person, dig through haystacks for hidden treasures, sell them at the market, and buy upgrades, farmhands who carry finds to the market, harvesting machines, new fields and a prestige restart. Sunny cartoon farm with a red wooden barn shop, golden haystack events and an income-per-second meter; an idle or tycoon game.">
+<meta name="claude:search" content="Hooiberg Hoeve is a 3D farm tycoon game in the browser, in Dutch. You walk around a textured low-poly farm in first or third person, dig through haystacks for hidden treasures, sell them at the market, and buy upgrades, farmhands who carry finds to the market, harvesting machines, new fields and a prestige restart. Sunny cartoon farm with a red wooden barn shop, golden haystack events and an income-per-second meter; an idle or tycoon game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -56,7 +56,8 @@ h1{font:56px/1.05 'Lilita One',sans-serif;margin:0 0 6px;color:var(--barn);-webk
 h2{font:26px/1.1 'Lilita One',sans-serif;margin:16px 0 8px}
 
 /* Startscherm */
-#start .panel{max-width:560px;padding:28px 30px;text-align:center}
+#start .panel{max-width:600px;max-height:96vh;overflow:auto;padding:22px 28px;text-align:center}
+.ctrl{font-size:14px}
 .lead{font-size:17px;margin:0 0 16px}
 .ctrl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;text-align:left;margin:0 auto 20px;max-width:400px;font-weight:600}
 .ctrl kbd{justify-self:end}
@@ -120,6 +121,28 @@ h2{font:26px/1.1 'Lilita One',sans-serif;margin:16px 0 8px}
 .sackfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-weight:800;color:var(--card);text-shadow:0 1px 0 var(--ink)}
 @media (max-width:600px){h1{font-size:40px}#money{font-size:26px}#keys{display:none}#rate{min-width:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== v4: praten, onderdelen, kompas, bouwen ===== */
+.say{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.face{flex:none;width:70px;height:70px;border:3px solid var(--ink);border-radius:50%;background:#bfe6ff;display:grid;place-items:center;overflow:hidden}
+.bubble{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 14px;font-weight:700;font-size:16px}
+.req{display:flex;gap:12px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 14px;font-weight:700;margin-bottom:10px}
+.needs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-flex;gap:4px;align-items:center;border:2px solid var(--ink);border-radius:8px;padding:1px 6px;font-size:12px;font-weight:800;background:#fff}
+.chip.ok{background:#d9f5c4}.chip.no{background:#fbe0dc}
+.talkbox{width:min(880px,100%)}
+#tbody>button.buy{font-size:17px}
+.invh{color:var(--card);-webkit-text-stroke:1px var(--ink);font-size:24px;margin:14px 0 6px}
+#compass{position:fixed;top:14px;left:50%;transform:translateX(-50%);padding:4px 14px;display:flex;gap:8px;align-items:center;font-weight:900}
+#compArrow{color:#d63b2f;font-size:24px;line-height:1;transition:transform .1s}
+#build{position:fixed;left:50%;bottom:42px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+#bslots{display:flex;gap:6px}
+.bslot{background:var(--card);border:3px solid var(--ink);border-radius:12px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:800;cursor:pointer;min-width:88px;box-shadow:0 3px 0 var(--ink);transition:transform .1s}
+.bslot kbd{font-size:11px;padding:0 5px}.bslot i{width:26px;height:10px;border-radius:3px;border:2px solid var(--ink)}
+.bslot.sel{background:#fff1b8;transform:translateY(-5px)}.bslot.poor span{color:#b8322a}
+#bhelp{color:#fff;font-weight:800;text-shadow:0 1px 0 #000,0 0 4px #000;max-width:720px;text-align:center}
+@media (max-width:900px){.bslot{min-width:0}.bslot b{display:none}}
+body.building #toasts{bottom:150px}
 </style>
 </head>
 <body>
@@ -136,11 +159,14 @@ h2{font:26px/1.1 'Lilita One',sans-serif;margin:16px 0 8px}
   <div id="tools">
     <button id="camBtn" title="Wissel camera (V)">Camera: ik</button>
     <button id="invBtn" title="Rugzak (I)">Rugzak</button>
+    <button id="musBtn" title="Muziek aan/uit (M)">Muziek: aan</button>
   </div>
   <div id="cross"></div>
+  <div id="compass" class="panel hidden"><div id="compArrow">&#9650;</div><span id="compTxt"></span></div>
+  <div id="build" class="hidden"><div id="bslots"></div><div id="bhelp"></div></div>
   <div id="prompt"><span id="ptxt"></span><div id="bar"><i id="barfill"></i></div></div>
   <div id="toasts"></div>
-  <div id="keys"><kbd>WASD</kbd> lopen · <kbd>Shift</kbd> rennen · <kbd>E</kbd> zoeken / gebruiken · <kbd>I</kbd> rugzak · <kbd>V</kbd> camera</div>
+  <div id="keys"><kbd>WASD</kbd> lopen · <kbd>E</kbd> zoeken / praten · <kbd>F</kbd> trekker · <kbd>B</kbd> bouwen · <kbd>I</kbd> rugzak · <kbd>V</kbd> camera · <kbd>M</kbd> muziek</div>
 </div>
 
 <!-- ===== Startscherm ===== -->
@@ -156,6 +182,10 @@ h2{font:26px/1.1 'Lilita One',sans-serif;margin:16px 0 8px}
       <kbd>E</kbd><span>bij de markt verkopen; in de schuur upgrades kopen bij de verschillende spullen</span>
       <kbd>I</kbd><span>rugzak bekijken</span>
       <kbd>V</kbd><span>wissel tussen eigen ogen en van achteren</span>
+      <kbd>F</kbd><span>in en uit je trekker stappen</span>
+      <kbd>B</kbd><span>bouwen in je fabriek (<kbd>R</kbd> draaien, <kbd>1</kbd>-<kbd>7</kbd> kiezen)</span>
+      <kbd>Klik</kbd><span>schieten, als Smid Henk je een kurkgeweer heeft gemaakt</span>
+      <kbd>M</kbd><span>muziek aan of uit</span>
     </div>
     <button id="playBtn">Spelen</button>
   </div>
@@ -179,7 +209,21 @@ h2{font:26px/1.1 'Lilita One',sans-serif;margin:16px 0 8px}
     <div class="mhead"><h1>Rugzak</h1><button id="invClose">Sluiten</button></div>
     <div id="invSlots" class="slots"></div>
     <div id="invSum" class="sum"></div>
+    <h2 class="invh">Onderdelen en bouwsels</h2>
+    <div id="invParts" class="sum"></div>
     <div class="sackfoot" id="invFoot"></div>
+  </div>
+</div>
+
+<!-- ===== Praten met boeren ===== -->
+<div id="talk" class="overlay hidden">
+  <div class="barn talkbox" role="dialog" aria-label="Praten">
+    <div class="bhead">
+      <div class="bsign"><h1 id="tname">Boer</h1></div>
+      <div class="bcash"><b id="tmoney">€ 0</b><span>jouw geld</span></div>
+      <button id="tclose">Sluiten</button>
+    </div>
+    <div class="bbody" id="tbody"></div>
   </div>
 </div>
 
@@ -236,11 +280,11 @@ const ITEMS = [
 
 // ---- Velden: mult = waarde-vermenigvuldiger, hard = hoe lang zoeken --
 const FIELDS = [
-  {n:'Weide',       cost:0,      mult:1,   hard:1,   x:0,   z:26,  w:24, d:16, g:0xa8d070, hay:0xf2d27a},
-  {n:'Graanveld',   cost:1500,    mult:3,   hard:1.5, x:-34, z:4,   w:16, d:24, g:0xe0c878, hay:0xf5b04a},
-  {n:'Goudakker',   cost:25000,   mult:10,  hard:2.2, x:34,  z:4,   w:16, d:24, g:0xc09858, hay:0xffd84a},
-  {n:'Sterrenveld', cost:300000,  mult:35,  hard:3.2, x:34,  z:-32, w:18, d:18, g:0x8c9ad0, hay:0xe2ccff},
-  {n:'Maanveld',    cost:3000000, mult:120, hard:4.5, x:-34, z:-32, w:18, d:18, g:0x7a86a8, hay:0xc8f0ff},
+  {n:'Weide',       cost:0,      mult:1,   hard:1,   x:0,   z:36,  w:36, d:24, g:0xa8d070, hay:0xf2d27a},
+  {n:'Graanveld',   cost:1500,    mult:3,   hard:1.5, x:-46, z:8,   w:26, d:36, g:0xe0c878, hay:0xf5b04a},
+  {n:'Goudakker',   cost:25000,   mult:10,  hard:2.2, x:46,  z:8,   w:26, d:36, g:0xc09858, hay:0xffd84a},
+  {n:'Sterrenveld', cost:300000,  mult:35,  hard:3.2, x:46,  z:-46, w:28, d:28, g:0x8c9ad0, hay:0xe2ccff},
+  {n:'Maanveld',    cost:3000000, mult:120, hard:4.5, x:-46, z:-46, w:28, d:28, g:0x7a86a8, hay:0xc8f0ff},
 ];
 
 // ---- Upgrades in de schuur -------------------------------------------
@@ -258,7 +302,7 @@ const UPG = [
   {k:'train',   t:'auto', bg:'#fff1b8', n:'Knecht-training', base:1200,  f:1.9,  max:20, d:l=>`knechten zoeken <b>${Math.round((1+.3*l)*100)}%</b> zo snel en lopen <b>${Math.round((1+.08*l)*100)}%</b> zo hard`},
   {k:'hbag',    t:'auto', bg:'#e0b47a', n:'Knecht-mand',     base:800,  f:2,  max:12, d:l=>`knechten dragen <b>${hcap(l)}</b> schatten voor ze naar de markt lopen`},
   {k:'cart',    t:'auto', bg:'#f5c49a', n:'Verkoopkar',      base:1500,  f:2.6,  max:5,  d:l=>l ? `jouw volle rugzak wordt vanzelf verkocht voor <b>${cartPct(l)}%</b>` : `nog niet: volle rugzak = naar de markt lopen`},
-  {k:'machines',t:'auto', bg:'#bfe6ff', n:'Hooimachine',     base:20000, f:4,  max:5,  d:l=>`<b>${l}</b> machine${l==1?'':'s'} die zelf je beste velden doorzoeken en via een lopende band verkopen`},
+  {k:'machines',t:'auto', bg:'#bfe6ff', n:'Hooimachine',     base:20000, f:4,  max:5,  d:l=>`<b>${l}</b> machine${l==1?'':'s'} naast de schuur die op afstand je beste velden oogsten (met een stortbak gaat de oogst naar je fabriek)`},
   {k:'turbo',   t:'auto', bg:'#ffe680', n:'Turbomotor',      base:30000, f:2.1,    max:15, d:l=>`machines <b>${Math.round((1+.35*l)*100)}%</b> zo snel`},
   {k:'fert',    t:'auto', bg:'#c9f0a8', n:'Kunstmest',       base:3000,  f:2,  max:10, d:l=>`hooi groeit terug in <b>${(12/(1+.3*l)).toFixed(1)}</b> sec`},
   {k:'gold',    t:'auto', bg:'#ffe9a0', n:'Goudzoeker',      base:8000, f:2.4,  max:8,  d:l=>`gouden hooibergen elke ~<b>${Math.round(65/(1+.2*l))}</b> sec, <b>${5+l}x</b> waard`},
@@ -272,13 +316,14 @@ const starMult = () => 1 + .25*S.stars;
 // ---- Opslaan & laden (localStorage) -----------------------------------
 const SAVE_KEY = 'hooibergHoeve.v1';
 const fresh = () => ({money:0, bag:[], upg:Object.fromEntries(UPG.map(u => [u.k,0])), fields:FIELDS.map((f,i) => i===0),
-  found:{}, earned:0, run:0, stars:0, autoRate:0, last:0, goal:0});
+  found:{}, earned:0, run:0, stars:0, autoRate:0, last:0, goal:0,
+  parts:{}, crafted:{}, stats:{crows:0, plough:0, drive:0, facSold:0, packed:0}, q:{fenna:0, truus:0}, talked:{}, music:true, fac:{own:false, cells:[]}});
 function load(){
   try{
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
     if(d){ const f = fresh();
       return Object.assign(f, d, {upg:Object.assign(f.upg, d.upg||{}), fields:f.fields.map((v,i) => !!(d.fields||[])[i] || v),
-        run: d.run !== undefined ? d.run : (d.earned||0)}); }
+        run: d.run !== undefined ? d.run : (d.earned||0), stats:Object.assign(f.stats, d.stats||{})}); }
   }catch(e){}
   return fresh();
 }
@@ -325,8 +370,8 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xcfe9f5, 80, 220);
-const camera = new THREE.PerspectiveCamera(70, 1, .1, 600);
+scene.fog = new THREE.Fog(0xcfe9f5, 110, 360);
+const camera = new THREE.PerspectiveCamera(70, 1, .1, 1000);
 camera.rotation.order = 'YXZ';
 
 scene.add(new THREE.HemisphereLight(0xe4f4ff, 0x5a7a2a, .72));
@@ -443,11 +488,11 @@ function sign(lines, x, z, faceX, faceZ, bg='#fff8e7', fg='#2b1d0e', h=2.2){
 { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d');
   const grd = g.createLinearGradient(0,0,0,256); grd.addColorStop(0,'#3f8fd8'); grd.addColorStop(.45,'#8cc8f0'); grd.addColorStop(.52,'#d6ecf6'); grd.addColorStop(1,'#d6ecf6');
   g.fillStyle = grd; g.fillRect(0,0,4,256);
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 16), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), side:THREE.BackSide, fog:false}));
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(650, 24, 16), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), side:THREE.BackSide, fog:false}));
   scene.add(sky);
-  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(12, 16, 12), new THREE.MeshBasicMaterial({color:0xfff6c8, fog:false}));
-  sunDisc.position.set(160, 240, 100); scene.add(sunDisc); }
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(400,400), tmat(0xffffff,'grass',70,70));
+  const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({color:0xfff6c8, fog:false}));
+  sunDisc.position.set(260, 390, 160); scene.add(sunDisc); }
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(700,700), tmat(0xffffff,'grass',120,120));
 ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
 const yard = new THREE.Mesh(new THREE.CircleGeometry(15, 32), tmat(0xffffff,'dirt',5,5));
 yard.rotation.x = -Math.PI/2; yard.position.y = .02; yard.receiveShadow = true; scene.add(yard);
@@ -551,11 +596,11 @@ function updateStations(){
     map: g => { box(3.1,2.1,.1,WV,0,2.1,0,g);
       const c = document.createElement('canvas'); c.width = 512; c.height = 340; const x = c.getContext('2d');
       x.fillStyle = '#86b84e'; x.fillRect(0,0,512,340);
-      const X = v => (v+50)/100*512, Z = v => (v+45)/85*340;
-      x.fillStyle = '#c8a36a'; x.beginPath(); x.arc(X(0),Z(0),15*5.12,0,7); x.fill();
-      FIELDS.forEach(f => { x.fillStyle = '#' + f.g.toString(16).padStart(6,'0'); x.fillRect(X(f.x-f.w/2),Z(f.z-f.d/2),f.w*5.12,f.d*4); x.strokeStyle = '#2b1d0e'; x.lineWidth = 3; x.strokeRect(X(f.x-f.w/2),Z(f.z-f.d/2),f.w*5.12,f.d*4);
+      const X = v => (v+66)/132*512, Z = v => (v+64)/116*340, KX = 512/132, KZ = 340/116;
+      x.fillStyle = '#c8a36a'; x.beginPath(); x.arc(X(0),Z(0),15*KX,0,7); x.fill(); x.fillStyle = '#9a9a9a'; x.fillRect(X(9),Z(-56),22*KX,22*KZ);
+      FIELDS.forEach(f => { x.fillStyle = '#' + f.g.toString(16).padStart(6,'0'); x.fillRect(X(f.x-f.w/2),Z(f.z-f.d/2),f.w*KX,f.d*KZ); x.strokeStyle = '#2b1d0e'; x.lineWidth = 3; x.strokeRect(X(f.x-f.w/2),Z(f.z-f.d/2),f.w*KX,f.d*KZ);
         x.fillStyle = '#2b1d0e'; x.font = 'bold 22px sans-serif'; x.textAlign = 'center'; x.fillText(f.n, X(f.x), Z(f.z)+8); });
-      x.fillStyle = '#b8322a'; x.fillRect(X(-10),Z(BARN.z-7),20*5.12,14*4);
+      x.fillStyle = '#b8322a'; x.fillRect(X(-10),Z(BARN.z-7),20*KX,14*KZ);
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.9,1.9), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)})); pl.position.set(0,2.1,.06); g.add(pl); },
     gold: g => { table(g,1.4,1); cyl(.5,.35,.15,0x8a8f96,0,1.14,0,16,g);
       for(let i=0;i<7;i++){ const n = new THREE.Mesh(new THREE.DodecahedronGeometry(.08,0), shiny(0xffd700)); n.position.set(rnd(-.25,.25),1.25,rnd(-.25,.25)); g.add(n); } },
@@ -585,7 +630,7 @@ function updateStations(){
   station('Prikbord',     bx+8.6, bz+4,   ['helpers'], B.board,  {rot:-L, intro:'Huur knechten. Ze zoeken zelf en brengen hun vondsten naar de markt.'});
   station('Oefenpop',     bx+7.8, bz+.6,  ['train'],   B.dummy,  {rot:-L, intro:'Training: knechten zoeken en lopen sneller.'});
   station('Mandenstapel', bx+8.4, bz-2.8, ['hbag'],    B.baskets,{rot:-L, intro:'Grotere manden: knechten dragen meer per keer naar de markt.'});
-  station('Trekker',      bx-3.6, bz+.2,  ['machines','turbo'], B.tractor, {rot:Math.PI, col:1.7, h:3.7, at:[0,2.5], intro:'Hooimachines doorzoeken zelf je beste velden en verkopen via een lopende band.'});
+  station('Trekker',      bx-3.6, bz+.2,  ['machines','turbo'], B.tractor, {rot:Math.PI, col:1.7, h:3.7, at:[0,2.5], intro:'Hooimachines staan naast de schuur en oogsten op afstand je beste velden. Heb je een stortbak in je fabriek, dan gaat hun oogst daarheen.'});
   station('Verkoopkar',   bx+3.6, bz+.2,  ['cart'],    B.cart,   {col:1.2, at:[0,2], intro:'De verkoopkar verkoopt je volle rugzak vanzelf, waar je ook bent.'});
 }
 
@@ -613,37 +658,37 @@ function tree(x,z){
     const top = new THREE.Mesh(new THREE.IcosahedronGeometry(r*s,1), lm); top.position.set(x+dx*s,dy*s,z+dz*s); top.castShadow = true; scene.add(top); });
   colliders.push({c:[x,z,.5*s]});
 }
-for(let i=0;i<110;i++){
-  const a = rnd(0, Math.PI*2), r = rnd(24, 130), x = Math.cos(a)*r, z = Math.sin(a)*r;
-  if(!inField(x,z,5) && Math.hypot(x-MARKET.x, z-MARKET.z) > 6 && Math.hypot(x-BARN.x-4, z-BARN.z) > 19) tree(x,z);
+for(let i=0;i<300;i++){
+  const a = rnd(0, Math.PI*2), r = rnd(24, 235), x = Math.cos(a)*r, z = Math.sin(a)*r;
+  if(!inField(x,z,5) && !blocked(x,z) && Math.hypot(x-MARKET.x, z-MARKET.z) > 6 && Math.hypot(x-BARN.x-4, z-BARN.z) > 19) tree(x,z);
 }
 { // grasplukjes en bloemen (instanced = snel)
   const tuftGeo = new THREE.ConeGeometry(.07,.55,3); tuftGeo.translate(0,.27,0);
-  const tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({color:0xffffff, roughness:1}), 5000);
-  const flowers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.13,0), new THREE.MeshStandardMaterial({color:0xffffff, roughness:.8}), 700);
+  const tufts = new THREE.InstancedMesh(tuftGeo, new THREE.MeshStandardMaterial({color:0xffffff, roughness:1}), 9000);
+  const flowers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.13,0), new THREE.MeshStandardMaterial({color:0xffffff, roughness:.8}), 1200);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), col = new THREE.Color();
   let n = 0, fN = 0;
-  while(n < 5000){
-    const x = rnd(-110,110), z = rnd(-110,110);
-    if(Math.hypot(x,z) < 15.5 || inField(x,z,.6) || (Math.abs(x-BARN.x) < 15 && Math.abs(z-BARN.z) < 9)) continue;
+  while(n < 9000){
+    const x = rnd(-200,200), z = rnd(-200,200);
+    if(Math.hypot(x,z) < 15.5 || inField(x,z,.6) || blocked(x,z) || (Math.abs(x-BARN.x) < 15 && Math.abs(z-BARN.z) < 9)) continue;
     e.set(rnd(-.3,.3), rnd(0,6), rnd(-.3,.3)); q.setFromEuler(e); const sc = rnd(.6,1.4);
     m.compose(new THREE.Vector3(x,0,z), q, new THREE.Vector3(sc,sc,sc)); tufts.setMatrixAt(n, m);
     tufts.setColorAt(n, col.setHSL(.22+R()*.08, .55, .28+R()*.18)); n++;
-    if(fN < 700 && R() < .14){ m.compose(new THREE.Vector3(x+.2,.45,z), q, new THREE.Vector3(1,1,1)); flowers.setMatrixAt(fN, m);
+    if(fN < 1200 && R() < .14){ m.compose(new THREE.Vector3(x+.2,.45,z), q, new THREE.Vector3(1,1,1)); flowers.setMatrixAt(fN, m);
       flowers.setColorAt(fN, col.set([0xffffff,0xffe14a,0xff8ab8,0xb48aff][Math.floor(R()*4)])); fN++; }
   }
   flowers.count = fN;
   tufts.receiveShadow = true; scene.add(tufts); scene.add(flowers);
 }
 for(let i=0;i<16;i++){
-  const a = i/16*Math.PI*2, h = new THREE.Mesh(new THREE.SphereGeometry(rnd(25,40),10,6), tmat(0xffffff,'grass',8,8));
-  h.position.set(Math.cos(a)*170, -10, Math.sin(a)*170); h.scale.y = .5; scene.add(h);
+  const a = i/16*Math.PI*2, h = new THREE.Mesh(new THREE.SphereGeometry(rnd(40,60),10,6), tmat(0xffffff,'grass',8,8));
+  h.position.set(Math.cos(a)*290, -14, Math.sin(a)*290); h.scale.y = .5; scene.add(h);
 }
 const clouds = [];
-for(let i=0;i<14;i++){
+for(let i=0;i<24;i++){
   const g = new THREE.Group();
   for(let j=0;j<4;j++){ const m = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(2.5,4.5),1), new THREE.MeshLambertMaterial({color:0xffffff, flatShading:true})); m.position.set(j*3-4.5, rnd(-.5,.8), rnd(-1.5,1.5)); m.scale.y = .6; g.add(m); }
-  g.position.set(rnd(-150,150), rnd(40,60), rnd(-150,150)); scene.add(g); clouds.push(g);
+  g.position.set(rnd(-250,250), rnd(45,70), rnd(-250,250)); scene.add(g); clouds.push(g);
 }
 
 // =====================================================================
@@ -680,6 +725,7 @@ function buildField(f, idx){
     else { fence(Math.min(x1,x2),z1,gx-gap,z1); fence(gx+gap,z1,Math.max(x1,x2),z1); }
   });
   o.gatePos = {x:gx - (xSide?Math.sign(f.x)*1.5:0), z:gz - (xSide?0:Math.sign(f.z)*1.5)};   // net buiten de poort
+  o.gateIn = {x:gx + (xSide?Math.sign(f.x)*2:0), z:gz + (xSide?0:Math.sign(f.z)*2)};      // net binnen de poort
   const sx = gx - (xSide?Math.sign(f.x)*2.5:3.6), sz = gz - (xSide?3.6:Math.sign(f.z)*2.5);
   if(!S.fields[idx]){
     o.gate = box(xSide?.2:gap*2,1.2,xSide?gap*2:.2,tmat(0x6b4a2b,'plankH',2,1),gx,.7,gz);
@@ -690,10 +736,10 @@ function buildField(f, idx){
   } else sign([f.n, `x${f.mult} waarde`], sx, sz, sx-(f.x-sx), sz-(f.z-sz));
   const cols = Math.floor((f.w-6)/5)+1, rows = Math.floor((f.d-6)/5)+1;
   const ox = f.x - (cols-1)*2.5, oz = f.z - (rows-1)*2.5, sc = 1 + idx*.16;
+  const t = TX.hay.clone(); t.needsUpdate = true; t.repeat.set(3,1.5);
   for(let i=0;i<cols;i++) for(let j=0;j<rows;j++){
     const x = ox + i*5 + rnd(-.6,.6), z = oz + j*5 + rnd(-.6,.6);
     const g = new THREE.Group(); g.position.set(x,0,z); g.rotation.y = rnd(0,6);
-    const t = TX.hay.clone(); t.needsUpdate = true; t.repeat.set(3,1.5);
     const mA = new THREE.MeshStandardMaterial({color:f.hay, map:t, roughness:1});
     const body = new THREE.Mesh(HAY_GEO, mA); body.castShadow = body.receiveShadow = true; g.add(body);
     g.scale.setScalar(sc); scene.add(g);
@@ -704,7 +750,7 @@ function buildField(f, idx){
   fieldObjs[idx] = o;
 }
 FIELDS.forEach(buildField);
-path(0,0,0,18); path(0,0,-26,4); path(0,0,26,4); path(14,-4,25,-32); path(-14,-4,-25,-32);
+path(0,0,0,24); path(0,0,-33,8); path(0,0,33,8); path(14,-4,46,-31); path(-14,-4,-46,-31); path(16,-6,20,-33);
 
 function unlockField(i){
   const f = FIELDS[i], o = fieldObjs[i];
@@ -740,28 +786,45 @@ const fork = box(.08,1.6,.08,0x8b6a43,.6,1.4,-.3,player); fork.rotation.x = -.4;
 const keys = {};
 let started = false, menuOpen = false, invOpen = false, thirdPerson = false, locked = false, dragging = false;
 const canvas = renderer.domElement;
-const paused = () => menuOpen || invOpen;
+const paused = () => menuOpen || invOpen || talkOpen;
 function lock(){ try{ const r = canvas.requestPointerLock(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
 function unlock(){ if(document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); for(const k in keys) keys[k] = false; }
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; });
 document.addEventListener('mousemove', e => {
   if(!started || paused()) return;
+  if(downAt && !locked) downAt.m += Math.abs(e.movementX) + Math.abs(e.movementY);
   if(locked || dragging){ P.yaw -= e.movementX*.0024; P.pitch = Math.max(-1.4, Math.min(1.3, P.pitch - e.movementY*.0024)); }
 });
+let downAt = null;
 canvas.addEventListener('mousedown', e => {
   if(!started || paused()) return;
   if(!locked){ lock(); dragging = true; }
-  if(e.button === 0) keys.Mouse = true;
+  if(build){ downAt = {x:e.clientX, y:e.clientY, b:e.button, m:0}; return; }
+  if(e.button === 0){ if(S.crafted.gun && !TR.on) shoot(); else keys.Mouse = true; }
 });
+canvas.addEventListener('mouseup', e => {
+  if(!downAt || !build || paused()){ downAt = null; return; }
+  if(Math.hypot(e.clientX-downAt.x, e.clientY-downAt.y) + downAt.m < 8){ if(downAt.b === 0) placePiece(); else if(downAt.b === 2) removeAt(); }
+  downAt = null;
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('mouseup', () => { dragging = false; keys.Mouse = false; });
 addEventListener('keydown', e => {
   if(!started) return;
   if(e.code === 'Tab') e.preventDefault();
-  if(e.code === 'KeyI' || e.code === 'Tab'){ invOpen ? closeInv() : openInv(); return; }
-  if(e.code === 'Escape'){ if(menuOpen) closeMenu(); if(invOpen) closeInv(); return; }
+  if(e.code === 'KeyI' || e.code === 'Tab'){ if(talkOpen) closeTalk(); invOpen ? closeInv() : openInv(); return; }
+  if(e.code === 'Escape'){ if(menuOpen) closeMenu(); if(invOpen) closeInv(); if(talkOpen) closeTalk(); if(build) setBuild(false); return; }
+  if(e.code === 'KeyM'){ toggleMusic(); return; }
   if(paused()) return;
   keys[e.code] = true;
-  if(e.code === 'KeyE' && !e.repeat) interact();
+  if(e.code === 'KeyF' && !e.repeat){
+    if(TR.on) exitTractor();
+    else if(Math.hypot(TR.g.position.x-P.pos.x, TR.g.position.z-P.pos.z) < 4.5){ if(build) setBuild(false); enterTractor(); }
+    else toast('Loop eerst naar je trekker', '#fff'); }
+  if(e.code === 'KeyB' && !e.repeat && !TR.on){
+    if(build) setBuild(false); else if(nearFactory(10)) setBuild(true); else toast('Loop naar je fabrieksterrein achter de schuur om te bouwen', '#fff'); }
+  if(build){ if(e.code === 'KeyR'){ buildDir = (buildDir+1) % 4; } const d = +e.key; if(d >= 1 && d <= PIECES.length){ buildSel = d-1; makeGhost(); renderBuildBar(); } }
+  if(e.code === 'KeyE' && !e.repeat && !TR.on) interact();
   if(e.code === 'KeyV') toggleCam();
   if(e.code === 'Space') e.preventDefault();
 });
@@ -771,8 +834,9 @@ function toggleCam(){ thirdPerson = !thirdPerson; $('camBtn').textContent = 'Cam
 $('camBtn').onclick = toggleCam;
 $('invBtn').onclick = $('bagbox').onclick = () => openInv();
 
-function collide(p, rad){
+function collide(p, rad, skip, noStacks){
   for(const c of colliders){
+    if(c === skip) continue;
     if(c.c){ const dx = p.x-c.c[0], dz = p.z-c.c[1], d = Math.hypot(dx,dz), m = c.c[2]+rad;
       if(d < m && d > 0){ p.x = c.c[0] + dx/d*m; p.z = c.c[1] + dz/d*m; } }
     else { const [x1,x2,z1,z2] = c.b;
@@ -781,12 +845,12 @@ function collide(p, rad){
         let best = 0; pushes.forEach((v,i) => { if(Math.abs(v) < Math.abs(pushes[best])) best = i; });
         if(best < 2) p.x += pushes[best]; else p.z += pushes[best]; } }
   }
-  for(const s of stacks){
+  if(!noStacks) for(const s of stacks){
     if(!s.g.visible || s.grow < .5) continue;
     const dx = p.x-s.x, dz = p.z-s.z, d = Math.hypot(dx,dz), m = s.r*(1-.5*s.p)+rad;
     if(d < m && d > 0){ p.x = s.x + dx/d*m; p.z = s.z + dz/d*m; }
   }
-  p.x = Math.max(-140, Math.min(140, p.x)); p.z = Math.max(-140, Math.min(140, p.z));
+  p.x = Math.max(-245, Math.min(245, p.x)); p.z = Math.max(-245, Math.min(245, p.z));
 }
 
 // =====================================================================
@@ -807,6 +871,7 @@ const value = it => ITEMS[it[0]].v * FIELDS[it[1]].mult * (it[2]||1) * starMult(
 const bagValue = () => S.bag.reduce((a,it) => a + value(it), 0);
 
 function finishStack(s, who, w){
+  if(who !== 'machine') maybePart(s, who);
   const g = s.gold > 0 ? 5 + S.upg.gold : 1;
   s.p = 0; s.grow = 0; s.busy = null; s.gold = 0;
   puff(s.x, 1.2, s.z, FIELDS[s.f].hay, 26);
@@ -843,7 +908,7 @@ function sell(){
   const total = bagValue();
   addMoney(total, false); S.bag = [];
   toast(`Verkocht voor ${eur(total)}!`, '#f2c14e'); floater('+' + eur(total), MARKET.x, 3, MARKET.z, '#f2c14e');
-  beep(988,.08,'square',.05); beep(1319,.25,'square',.05,.08);
+  SFX.coin();
   save(); updateHUD(); popMoney();
 }
 
@@ -862,6 +927,10 @@ function findTarget(){
   stacks.forEach(s => { if(s.g.visible && s.grow >= 1) consider({type:'stack', s}, s.x, s.z, s.r + 2.2); });
   STATIONS.forEach(st => consider({type:'station', st}, st.ix, st.iz, 1.9));
   consider({type:'market'}, MARKET.x, MARKET.z, 4.2);
+  if(!TR.on) consider({type:'tractor'}, TR.g.position.x, TR.g.position.z, 3.8);
+  NPCS.forEach(n => consider({type:'npc', n}, n.g.position.x, n.g.position.z, 3.2));
+  if(!S.fac.own) consider({type:'facbuy'}, facSignPos.x, facSignPos.z, 3.8);
+  if(hopper) consider({type:'hopper'}, hopper.g.position.x, hopper.g.position.z, 2.8);
   fieldObjs.forEach((o,i) => { if(!S.fields[i] && o.sign) consider({type:'field', i}, o.sign.pos.x, o.sign.pos.z, 3.8); });
   return best;
 }
@@ -870,6 +939,11 @@ function interact(){
   if(target.type === 'station') openMenu(target.st);
   else if(target.type === 'market') sell();
   else if(target.type === 'field'){ if(!unlockField(target.i)) toast(`Je hebt ${eur(FIELDS[target.i].cost)} nodig`, '#fff'); }
+  else if(target.type === 'npc') openTalk(target.n);
+  else if(target.type === 'tractor') enterTractor();
+  else if(target.type === 'facbuy'){ if(!buyFactory()) toast(`Je hebt ${eur(FAC.cost)} nodig`, '#fff'); }
+  else if(target.type === 'hopper') dumpBag();
+  else if(target.type === 'stack' && target.s.crow) scareCrow(target.s.crow, false);
 }
 
 // =====================================================================
@@ -898,31 +972,66 @@ function syncWorkers(){
     workers.push({kind:'helper', g, limbs, sack, t:null, walk:0, load:[], mode:'work'});
   }
   for(let i=nM;i<S.upg.machines;i++){
-    const m = makeMachine(); m.g.position.set(BARN.x - 8 - i*3, 0, BARN.z + 11); scene.add(m.g);
-    workers.push(Object.assign({kind:'machine', t:null, idx:i}, m));
+    const m = makeMachine(), mx = BARN.x - 14 - i*3.4, mz = BARN.z - 1; m.g.position.set(mx, 0, mz); scene.add(m.g);
+    colliders.push({c:[mx, mz, 1.6]});
+    workers.push(Object.assign({kind:'machine', t:null, idx:i, acc:Math.random()*.5}, m));
   }
   const owned = FIELDS.map((f,i) => i).filter(i => S.fields[i]).reverse();
   workers.filter(w => w.kind === 'machine').forEach(w => { w.field = owned[w.idx % owned.length]; });
 }
 function pickStack(w){
-  const free = stacks.filter(s => s.g.visible && s.grow >= 1 && !s.busy && S.fields[s.f] && (w.kind !== 'machine' || s.f === w.field));
+  const free = stacks.filter(s => s.g.visible && s.grow >= 1 && !s.busy && !s.crow && S.fields[s.f]);
   if(!free.length) return null;
   const px = w.g.position.x, pz = w.g.position.z;
   free.sort((a,b) => (b.gold>0) - (a.gold>0) || (b.f - a.f) || (Math.hypot(a.x-px,a.z-pz) - Math.hypot(b.x-px,b.z-pz)));
   return free[Math.floor(Math.random()*Math.min(2, free.length))];
 }
+// Velden hebben een hek: knechten lopen via de poort naar binnen en naar buiten
+const fieldAt = (x,z) => FIELDS.findIndex(f => Math.abs(x-f.x) < f.w/2 && Math.abs(z-f.z) < f.d/2);
+function route(w, x, z){
+  const p = w.g.position, a = fieldAt(p.x,p.z), b = fieldAt(x,z);
+  if(a === b) return null;
+  const o = fieldObjs[a >= 0 ? a : b], span = Math.hypot(o.gateIn.x-o.gatePos.x, o.gateIn.z-o.gatePos.z) + .3;
+  if(a >= 0) return Math.hypot(p.x-o.gatePos.x, p.z-o.gatePos.z) < span ? o.gatePos : o.gateIn;   // naar buiten
+  return Math.hypot(p.x-o.gateIn.x, p.z-o.gateIn.z) < span ? o.gateIn : o.gatePos;                // naar binnen
+}
 // Loop naar (x,z). Geeft true als je er bent.
-function walkTo(w, x, z, reach, speed, dt, now){
+function walkTo(w, x, z, reach, speed, dt, now, direct){
+  if(w.limbs && !direct){ const wp = route(w, x, z); if(wp){ walkTo(w, wp.x, wp.z, .3, speed, dt, now, true); return false; } }
   const dx = x - w.g.position.x, dz = z - w.g.position.z, d = Math.hypot(dx,dz);
   w.g.rotation.y = Math.atan2(dx, dz) + Math.PI;
   if(d <= reach) return true;
-  const sp = Math.min(speed*dt, d - reach + .01); w.g.position.x += dx/d*sp; w.g.position.z += dz/d*sp;
+  const sp = Math.min(speed*dt, d - reach + .01), pos = w.g.position;
+  let ux = dx/d, uz = dz/d;
+  if(w.limbs){   // knechten lopen om gebouwen en machines heen
+    if(w.detour > 0){ w.detour -= dt; const sd = w.side || 1; const tx = -uz*sd, tz = ux*sd; ux = ux*.25 + tx; uz = uz*.25 + tz; const l = Math.hypot(ux,uz); ux /= l; uz /= l; }
+    const ox = pos.x, oz = pos.z; pos.x += ux*sp; pos.z += uz*sp; collide(pos, .4, null, true);
+    const got = ((pos.x-ox)*ux + (pos.z-oz)*uz);
+    if(got < sp*.35 && !(w.detour > 0)){ w.detour = .9; if(Math.random() < .25) w.side = -(w.side||1); }
+    w.g.rotation.y = Math.atan2(pos.x-ox, pos.z-oz) + Math.PI;
+  } else { pos.x += ux*sp; pos.z += uz*sp; }
   if(w.limbs){ w.walk += dt*10; animLimbs(w.limbs, Math.sin(w.walk)*.7); w.g.position.y = Math.abs(Math.sin(w.walk))*.08; }
   else { w.wheels.forEach(wh => wh.rotation.x += dt*8); w.g.position.y = Math.sin(now*20)*.03; }
   return false;
 }
+function machineHarvest(w){
+  const f = w.field, n = 1 + (Math.random() < .35 ? 1 : 0), items = [];
+  for(let k=0;k<n;k++){ const it = [rollItem(f), f, 1]; S.found[it[0]] = (S.found[it[0]]||0) + 1; items.push(it); }
+  const p = w.g.position;
+  if(toHopper(f, items)){ floater('naar de stortbak', p.x, 3.4, p.z, '#ffcc33', true); return; }
+  const total = items.reduce((a,it) => a + value(it), 0);
+  addMoney(total, true); floater('+' + eur(total), p.x, 3.4, p.z, '#f2c14e', true); popMoney();
+}
 function updateWorkers(dt, now){
   for(const w of workers){
+    // --- hooimachine: blijft staan en oogst op afstand ---
+    if(w.kind === 'machine'){
+      w.acc += machineSpeed({f:w.field}) * dt * .85;
+      w.drum.rotation.x += dt*12; w.wheels.forEach(wh => wh.rotation.x += dt*.0); w.g.position.y = Math.abs(Math.sin(now*24))*.025;
+      if(Math.random() < dt*2.5) puff(w.g.position.x + .6, 2.9, w.g.position.z + 1.1, 0x8a8a8a, 1);
+      if(w.acc >= 1){ w.acc -= 1; machineHarvest(w); }
+      continue;
+    }
     // --- knecht met volle mand: naar de markt ---
     if(w.kind === 'helper'){
       w.sack.visible = w.load.length > 0;
@@ -1042,6 +1151,9 @@ function renderInv(){
   S.bag.forEach(it => { const g = groups[it[0]] || (groups[it[0]] = {n:0, v:0}); g.n++; g.v += value(it); });
   $('invSum').innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([i,g]) => `<div>${svg(ITEM_ICON[i],24)}${ITEMS[i].n} x${g.n}<span>${eur(g.v)}</span></div>`).join('')
     : '<div>Nog leeg. Zoek in een hooiberg met E!</div>';
+  const pl = PARTS.map((p,i) => S.parts[i] ? `<div>${svg(PART_ICON[i],24)}${p.n}<span>${S.parts[i]}x</span></div>` : '').join('')
+    + RECIPES.filter(r => S.crafted[r.k]).map(r => `<div>${svg(CRAFT_ICON[r.k],24)}${r.n}<span>gebouwd</span></div>`).join('');
+  $('invParts').innerHTML = pl || '<div>Nog niks. Onderdelen vind je soms in het hooi, of koop ze bij Boer Gerrit in het dorp.</div>';
   const carrying = workers.filter(w => w.kind === 'helper').reduce((a,w) => a + w.load.length, 0);
   $('invFoot').textContent = `Totaal: ${eur(bagValue())} · ${S.bag.length} van ${c} plekken · ` +
     (S.upg.cart ? `verkoopkar staat aan (${cartPct(S.upg.cart)}%)` : 'verkopen doe je bij de markt') +
@@ -1092,11 +1204,11 @@ $('bbody').onclick = e => {
     S.money -= p; S.upg[u.k]++; coins(b); syncWorkers();
     beep(660,.1,'triangle',.07); beep(880,.15,'triangle',.07,.1);
     if(u.k === 'helpers') toast('Je nieuwe knecht loopt naar het hooi!', '#3a8f5c');
-    if(u.k === 'machines') toast('Je hooimachine rijdt naar je beste veld!', '#2f8f3a');
+    if(u.k === 'machines') toast('Je hooimachine staat naast de schuur en oogst je beste veld!', '#2f8f3a');
     save(); updateHUD(); const card = $('bbody').querySelector(`[data-card="${u.k}"]`); if(card) card.classList.add('pop'); }
   else if(b.dataset.f){ if(unlockField(+b.dataset.f)) coins(b); }
   else if(b.id === 'prestBtn'){ if(!prestArm){ prestArm = true; renderMenu(); return; }
-    const keep = {stars:S.stars + starsFor(S.run), found:S.found, earned:S.earned};
+    const keep = {stars:S.stars + starsFor(S.run), found:S.found, earned:S.earned, parts:S.parts, crafted:S.crafted, q:S.q, stats:S.stats, talked:S.talked, music:S.music};
     S = Object.assign(fresh(), keep); save(); location.reload(); }
   else if(b.id === 'resetBtn'){ if(!resetArm){ resetArm = true; renderMenu(); return; }
     try{ localStorage.removeItem(SAVE_KEY); }catch(e){} location.reload(); }
@@ -1114,14 +1226,22 @@ const GOALS = [
   ['Koop een betere hooivork (rek in de schuur)',    () => S.upg.fork >= 1,        40],
   ['Huur een knecht (prikbord in de schuur)',        () => S.upg.helpers >= 1,     150],
   ['Koop de Graanveld (landkaart in de schuur)',     () => S.fields[1],            400],
+  ['Stap in je trekker op het erf (F) en rij een rondje', () => S.stats.drive >= 40, 300],
+  ['Loop naar het dorp en praat met Smid Henk',      () => !!S.talked.henk,        500],
   ['Vind een Gouden naald',                          () => S.found[4] > 0,         800],
+  ['Koop het fabrieksterrein achter de schuur',      () => S.fac.own,              1000],
+  ['Bouw een hooipers, sorteermachine en verzendluik met banden ertussen', () => S.stats.facSold >= 1, 2000],
   ['Heb 5 knechten',                                 () => S.upg.helpers >= 5,     2000],
   ['Koop de verkoopkar',                             () => S.upg.cart >= 1,        3000],
+  ['Laat Smid Henk een kurkgeweer bouwen',           () => !!S.crafted.gun,        5000],
   ['Koop de Goudakker',                              () => S.fields[2],            8000],
   ['Vind een Robijn',                                () => S.found[5] > 0,         15000],
-  ['Koop je eerste hooimachine (trekker)',           () => S.upg.machines >= 1,    25000],
+  ['Verpak een schat in je inpakmachine',            () => S.stats.packed >= 1,    20000],
+  ['Koop je eerste hooimachine (trekker in de schuur)', () => S.upg.machines >= 1,  25000],
+  ['Laat Smid Henk een ploeg voor je trekker bouwen', () => !!S.crafted.plough,    60000],
   ['Haal € 250 per seconde binnen',                  () => rates().all >= 250,     50000],
   ['Koop het Sterrenveld',                           () => S.fields[3],            120000],
+  ['Verkoop 500 dingen via je fabriek',              () => S.stats.facSold >= 500, 200000],
   ['Vind een Diamant',                               () => S.found[6] > 0,         250000],
   ['Haal € 2.500 per seconde binnen',                () => rates().all >= 2500,    600000],
   ['Koop het Maanveld',                              () => S.fields[4],            1500000],
@@ -1142,6 +1262,753 @@ function checkGoal(){
   S.goal++; renderGoal(); $('goal').classList.remove('done'); void $('goal').offsetWidth; $('goal').classList.add('done');
 }
 
+// =====================================================================
+//  VERSIE 4: grotere wereld, dorp, boeren, trekker, onderdelen, kraaien,
+//  geluid en muziek
+// =====================================================================
+// Plekken waar geen bomen/gras mogen (dorp, weg, meer, wei, molen)
+function blocked(x,z){
+  return (x>-45 && x<45 && z>-140 && z<-78) || (Math.abs(x)<6 && z>-86 && z<-27) || Math.hypot(x+80,z+100)<25 ||
+         (x>66 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+122)<9 || (x>5 && x<35 && z>-60 && z<-30) ||
+         (x>-30 && x<-10 && z>-26 && z<-18);
+}
+
+// ---- Geluid: effecten en muziek (alles gemaakt met WebAudio) -------------
+let SFXG = null, MUSG = null, NOISE = null, ENG = null;
+function initAudio(){
+  if(AC) return;
+  try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return; }
+  SFXG = AC.createGain(); SFXG.gain.value = 1; SFXG.connect(AC.destination);
+  MUSG = AC.createGain(); MUSG.gain.value = S.music === false ? 0 : .11; MUSG.connect(AC.destination);
+  const b = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = b.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1; NOISE = b;
+  // motor van de trekker
+  const o = AC.createOscillator(), o2 = AC.createOscillator(), lp = AC.createBiquadFilter(), g = AC.createGain();
+  o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = 45; o2.frequency.value = 22.5;
+  lp.type = 'lowpass'; lp.frequency.value = 500; g.gain.value = 0;
+  o.connect(lp); o2.connect(lp); lp.connect(g).connect(SFXG); o.start(); o2.start();
+  ENG = {o, o2, g, lp};
+  nextNote = AC.currentTime + .3;
+}
+function noise(dur, type, freq, q, vol, delay=0){
+  if(!AC) return; const t = AC.currentTime + delay, s = AC.createBufferSource(); s.buffer = NOISE;
+  const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+  s.connect(f).connect(g).connect(SFXG); s.start(t, Math.random()*.5); s.stop(t+dur+.02);
+}
+function sweep(f1, f2, dur, type, vol, delay=0){
+  if(!AC) return; const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(), lp = AC.createBiquadFilter();
+  o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t+dur);
+  lp.type = 'lowpass'; lp.frequency.value = 2600;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+  o.connect(lp).connect(g).connect(SFXG); o.start(t); o.stop(t+dur+.03);
+}
+const SFX = {
+  rustle: () => noise(.13, 'bandpass', 2200 + Math.random()*2200, 1.1, .22),
+  step:   () => noise(.07, 'lowpass', 380, 1, .22),
+  coin:   () => { [1318,1760,2637].forEach((f,i) => sweep(f, f*.995, .4, 'sine', .05, i*.06)); },
+  pop:    () => { noise(.09, 'highpass', 1400, 1, .5); sweep(750, 110, .13, 'square', .07); },
+  caw:    (v=.07) => { sweep(640, 430, .17, 'sawtooth', v); sweep(610, 400, .2, 'sawtooth', v, .24); },
+  clang:  () => { [523,1397,2213,3170].forEach(f => sweep(f, f*.99, .7, 'sine', .045)); noise(.05,'highpass',3000,1,.3); },
+  moo:    () => { sweep(170, 120, 1.1, 'sawtooth', .05); },
+  chirp:  () => { const f = 2800 + Math.random()*1400; sweep(f, f*1.4, .07, 'sine', .025); sweep(f*1.1, f*1.5, .07, 'sine', .025, .12); },
+  whoosh: () => noise(.35, 'bandpass', 700, .8, .18),
+  hello:  () => { sweep(330, 440, .12, 'triangle', .05); sweep(440, 520, .15, 'triangle', .05, .13); },
+  door:   () => { noise(.25,'lowpass',300,1,.3); sweep(90,60,.3,'sine',.08); },
+};
+// Muziek: een vrolijk boerenliedje dat zichzelf blijft verzinnen
+let nextNote = 0, mstep = 0, mel = 4;
+const CHORDS = [[48,52,55],[43,47,50],[45,48,52],[41,45,48]];   // C G Am F
+const PENTA = [60,62,64,67,69,72,74,76,79];
+const mtof = m => 440*Math.pow(2,(m-69)/12);
+function note(m, t, dur, type, vol){
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = mtof(m);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t+.012); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
+  o.connect(g).connect(MUSG); o.start(t); o.stop(t+dur+.05);
+}
+setInterval(() => {
+  if(!AC || S.music === false || document.hidden) return;
+  const e = 60/96/2;
+  if(nextNote < AC.currentTime) nextNote = AC.currentTime + .05;
+  while(nextNote < AC.currentTime + .25){
+    const ch = CHORDS[Math.floor(mstep/8) % 4], b = mstep % 8;
+    if(b === 0) note(ch[0]-12, nextNote, e*7, 'triangle', .55);
+    if(b === 4) note(ch[0]-5, nextNote, e*3.5, 'triangle', .4);
+    note(ch[[0,1,2,1,0,1,2,1][b]]+12, nextNote, e*1.7, 'sine', .16);
+    if(b % 2 === 0 && Math.random() < .55){ mel = Math.max(0, Math.min(PENTA.length-1, mel + [-2,-1,1,1,2][Math.floor(Math.random()*5)]));
+      note(PENTA[mel]+12, nextNote, e*2.6, 'triangle', .12); }
+    nextNote += e; mstep++;
+  }
+}, 60);
+function toggleMusic(){ S.music = S.music === false; if(MUSG) MUSG.gain.value = S.music ? .11 : 0; $('musBtn').textContent = 'Muziek: ' + (S.music ? 'aan' : 'uit'); save(); }
+
+// ---- Onderdelen en bouwplannen ----------------------------------------
+const PARTS = [
+  {n:'Schroef',     w:30, p:40,   d:'Overal voor nodig.'},
+  {n:'Veer',        w:22, p:60,   d:'Voor alles wat moet springen.'},
+  {n:'Tandwiel',    w:18, p:90,   d:'Laat dingen draaien.'},
+  {n:'Metalen buis',w:14, p:150,  d:'Voor lopen en uitlaten.'},
+  {n:'Houten kolf', w:10, p:120,  d:'Stevig eikenhout.'},
+  {n:'Motorblok',   w:3,  p:2500, d:'Zeldzaam! Veel kracht.'},
+  {n:'Ploegschaar', w:3,  p:1800, d:'Zeldzaam! Een scherp ploegblad.'},
+];
+const PART_ICON = [
+  `<circle cx="16" cy="9" r="6" fill="#c0c7cf" ${K}/><path d="M13 9H19" stroke="#2b1d0e" stroke-width="2"/><path d="M13 14L13 27L16 30L19 27L19 14Z" fill="#9aa3ad" ${K}/><path d="M13 18L19 20M13 22L19 24" stroke="#2b1d0e" stroke-width="1.5"/>`,
+  `<path d="M10 4H22M10 28H22" stroke="#2b1d0e" stroke-width="2.5" stroke-linecap="round"/><path d="M16 4L23 8L9 12L23 16L9 20L23 24L16 28" fill="none" stroke="#7d8792" stroke-width="2.6" stroke-linejoin="round"/>`,
+  `<circle cx="16" cy="16" r="10" fill="none" stroke="#5f6a75" stroke-width="6" stroke-dasharray="4 3.85"/><circle cx="16" cy="16" r="8" fill="#9aa3ad" ${K}/><circle cx="16" cy="16" r="3" fill="#fff8e7" ${K}/>`,
+  `<rect x="4" y="11" width="24" height="10" rx="3" fill="#9aa3ad" ${K}/><ellipse cx="26" cy="16" rx="2" ry="5" fill="#5f6a75" ${K}/><path d="M8 14H22" stroke="#fff" stroke-width="1.5" opacity=".7"/>`,
+  `<path d="M3 12L20 10L29 6L30 14L22 19L5 20Z" fill="#a0703a" ${K}/><path d="M7 15H19" stroke="#6b4a2b" stroke-width="1.5"/>`,
+  `<rect x="5" y="9" width="22" height="16" rx="2" fill="#5f6a75" ${K}/><path d="M9 9V5M14 9V5M19 9V5M24 9V5" stroke="#2b1d0e" stroke-width="2.4"/><circle cx="12" cy="17" r="3" fill="#ffcc33" ${K}/><rect x="17" y="14" width="7" height="6" fill="#9aa3ad" ${K}/>`,
+  `<path d="M5 6Q20 6 27 22L20 27Q14 15 5 14Z" fill="#c0c7cf" ${K}/><path d="M8 9Q18 10 23 20" stroke="#fff" stroke-width="1.5" fill="none" opacity=".8"/>`,
+];
+const RECIPES = [
+  {k:'gun',     n:'Kurkgeweer',        bg:'#ffd9a0', d:'Klik met de muis om kurken te schieten. Raak een kraai en hij vliegt weg, en laat vaak een onderdeel vallen.', need:{3:2,4:1,1:2,0:3}},
+  {k:'scare',   n:'Vogelverschrikkers',bg:'#f2d27a', d:'Komen in al je velden te staan. Er komen 3x zo weinig kraaien.', need:{4:2,0:2,1:1}},
+  {k:'compass', n:'Schatkompas',       bg:'#ffe9a0', d:'Een pijl op je scherm wijst naar de dichtstbijzijnde gouden hooiberg.', need:{2:2,1:1,0:2}},
+  {k:'plough',  n:'Ploegmachine',      bg:'#cfd8dc', d:'Hangt achter je trekker. Rij door hooibergen heen en je doorzoekt ze in één keer!', need:{6:2,2:3,0:6,3:2}},
+  {k:'turbo',   n:'Turbo-uitlaat',     bg:'#ffb38a', d:'Je trekker rijdt 50% harder. Met vlammen!', need:{5:1,3:3,1:2}},
+];
+const CRAFT_ICON = {
+  gun:`<path d="M3 13H22V18H3Z" fill="#9aa3ad" ${K}/><path d="M14 18L10 28H5L9 18Z" fill="#a0703a" ${K}/><path d="M22 14H27V17H22Z" fill="#a0703a" ${K}/><circle cx="29" cy="15.5" r="2" fill="#d4a017" ${K}/>`,
+  scare:`<path d="M16 10V30M6 15H26" stroke="#6b4a2b" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="8" r="5" fill="#f2d27a" ${K}/><path d="M9 4H23L20 1H12Z" fill="#6b4a2b" ${K}/><path d="M10 15L8 24H24L22 15Z" fill="#d63b2f" ${K}/>`,
+  compass:`<circle cx="16" cy="16" r="12" fill="#fff8e7" ${K}/><path d="M16 6L20 16L16 26L12 16Z" fill="#d63b2f" ${K}/><path d="M12 16L16 26L20 16Z" fill="#9aa3ad"/>`,
+  plough:`<path d="M3 10H24" stroke="#5f6a75" stroke-width="3" stroke-linecap="round"/><path d="M8 10Q8 22 15 26L19 21Q13 18 13 10Z" fill="#c0c7cf" ${K}/><path d="M18 10Q18 22 25 26L29 21Q23 18 23 10Z" fill="#c0c7cf" ${K}/>`,
+  turbo:`<rect x="3" y="12" width="16" height="8" rx="2" fill="#5f6a75" ${K}/><path d="M19 10Q30 16 19 22Q24 16 19 10Z" fill="#ff7a1a" ${K}/><path d="M20 13Q26 16 20 19" fill="#ffd700"/>`,
+};
+const PART_DROP = {player:.3, helper:.1};
+function rollPart(){
+  const ws = PARTS.map(p => p.w); let t = Math.random() * ws.reduce((a,b) => a+b);
+  for(let i=0;i<ws.length;i++){ t -= ws[i]; if(t <= 0) return i; } return 0;
+}
+function givePart(i, x, z, quiet){
+  S.parts[i] = (S.parts[i]||0) + 1;
+  if(!quiet){ toast(`Onderdeel gevonden: ${PARTS[i].n}`, '#9aa3ad'); floater(PARTS[i].n, x, 3.4, z, '#cfd8dc', true); SFX.clang(); }
+}
+function maybePart(s, who){
+  if(Math.random() < (PART_DROP[who]||0)) givePart(rollPart(), s.x, s.z, who !== 'player');
+}
+
+// ---- Het dorp, de molen, het meer en de koeien ---------------------------
+function gableRoof(w, d, rise, h, x, z, roofMat, wallMat, parent, rotY=0){
+  const g = new THREE.Group(); g.position.set(x,0,z); g.rotation.y = rotY; parent.add(g);
+  const half = w/2, len = Math.hypot(half,rise)+.5, ang = Math.atan2(rise,half);
+  box(len,.3,d+.8,roofMat,-half/2,h+rise/2+.15,0,g).rotation.z = ang;
+  box(len,.3,d+.8,roofMat, half/2,h+rise/2+.15,0,g).rotation.z = -ang;
+  const rr = half/Math.cos(Math.PI/6), gb = new THREE.Mesh(new THREE.CylinderGeometry(rr,rr,d,3), wallMat);
+  gb.rotation.x = -Math.PI/2; gb.scale.z = rise/(1.5*rr); gb.position.set(0, h + .5*rr*gb.scale.z, 0); gb.castShadow = true; g.add(gb);
+  return g;
+}
+function house(x, z, rot, wallC, roofC){
+  const g = new THREE.Group(); g.position.set(x,0,z); g.rotation.y = rot; scene.add(g);
+  const wm = tmat(wallC,'plankH',3,2), rm = tmat(roofC,'roof',3,2), trim = tmat(0xf6eedc,'plankV',1,1);
+  box(8,4.5,7,wm,0,2.25,0,g); gableRoof(8,7,3,4.5,0,0,rm,wm,g);
+  box(1.4,2.6,.2,tmat(0x6b3f1f,'plankV',1,1),0,1.3,3.55,g); box(1.8,.25,.3,trim,0,2.7,3.55,g);
+  [-2.6,2.6].forEach(dx => { box(1.3,1.2,.2,trim,dx,2.6,3.55,g); box(1,.9,.25,0x6fa8d8,dx,2.6,3.57,g);
+    box(.6,.35,.5,0xd63b2f,dx,1.8,3.7,g); });
+  box(.9,2.2,.9,tmat(0x8a6a5a,'roof',1,1),2.2,7,-1.2,g);
+  const swap = Math.abs(Math.sin(rot)) > .5;
+  colliders.push({b:[x-(swap?3.5:4)-.2, x+(swap?3.5:4)+.2, z-(swap?4:3.5)-.2, z+(swap?4:3.5)+.2]});
+}
+const FORGE = {light:null, fire:null};
+const MILL = {};
+{ // dorpsplein, weg en huizen
+  const sq = new THREE.Mesh(new THREE.CircleGeometry(16, 32), tmat(0xffffff,'dirt',6,6));
+  sq.rotation.x = -Math.PI/2; sq.position.set(0,.02,-102); sq.receiveShadow = true; scene.add(sq);
+  path(0,-28,0,-87); path(-16,-102,-60,-100); path(24,-12,68,-30);
+  house(24,-92,-Math.PI/2, 0xe8d6a8, 0x4a3b35);        // Gerrit
+  house(-14,-124,0, 0xa8c8e0, 0x6b3f2f);               // Fenna
+  house(16,-124,0, 0xf0b8b8, 0x3a3a4a);                // Truus
+  house(-34,-112,Math.PI/2, 0xd8e8c0, 0x4a3b35);
+  // smederij: open schuur met aambeeld en vuur
+  const sm = new THREE.Group(); sm.position.set(-24,0,-94); sm.rotation.y = Math.PI/2; scene.add(sm);
+  const stone = tmat(0x8a8a8a,'roof',2,2), wood = tmat(0x6b4a2b,'plankV',1,1);
+  box(10,4.4,.4,stone,0,2.2,-3.8,sm); [-4.8,4.8].forEach(dx => [-3.6,3.4].forEach(dz => box(.4,4.4,.4,wood,dx,2.2,dz,sm)));
+  gableRoof(10.4,8,2.4,4.4,0,-.2,tmat(0x5a4a44,'roof',3,2),tmat(0x6b4a2b,'plankH',3,1),sm);
+  box(2.4,1.4,1.8,stone,-2.5,.7,-2.4,sm);
+  const fire = box(1.8,.2,1.2,tmat(0xff7a1a,null,1,1,{emissive:0xff5500}),-2.5,1.45,-2.4,sm);
+  box(1,.5,.5,0x333333,1.5,1.05,-1,sm); box(.5,.6,.4,0x4a4a4a,1.5,.5,-1,sm); box(1.3,.25,.4,0x333333,1.5,1.4,-1,sm);
+  FORGE.light = new THREE.PointLight(0xff8a30, 1.2, 14); FORGE.light.position.set(-24+2.4,2.4,-94-2.5); scene.add(FORGE.light); FORGE.fire = fire;
+  colliders.push({b:[-28,-20.5,-99.5,-88.5]});
+  colliders.push({c:[0,-102,1.5]});
+  // waterput
+  cyl(1.4,1.4,1,tmat(0x9a9a9a,'roof',2,1),0,.5,-102,14); cyl(1.15,1.15,1.05,0x2a5a8a,0,.5,-102,14);
+  box(.2,2.4,.2,wood,-1.2,1.7,-102); box(.2,2.4,.2,wood,1.2,1.7,-102); gableRoof(3,1.6,.8,2.8,0,-102,tmat(0x6b3f2f,'roof',1,1),wood,scene);
+  sign(['DORP','Hooibergen'], 6, -80, 0, 0, '#fff8e7', '#2b1d0e');
+  sign(['SMEDERIJ','Smid Henk'], -16, -88, 0, -60, '#4a4a4a', '#ffcc33');
+}
+{ // windmolen
+  const mx = 58, mz = -122;
+  cyl(2.2,3.8,12,tmat(0xe8e0d0,'plankH',3,3),mx,6,mz,10); const cap = cyl(.3,2.6,2.4,tmat(0x4a3b35,'roof',2,1),mx,13.2,mz,10);
+  const hub = new THREE.Group(); hub.position.set(mx,11,mz+3); scene.add(hub);
+  for(let i=0;i<4;i++){ const arm = new THREE.Group(); arm.rotation.z = i*Math.PI/2; hub.add(arm);
+    box(.3,8,.2,0x6b4a2b,0,4,0,arm); box(1.6,6.5,.08,tmat(0xfff8e7,'plankH',1,4),.9,4.6,.05,arm); }
+  MILL.hub = hub; colliders.push({c:[mx,mz,4]});
+}
+{ // meer met riet
+  const lake = new THREE.Mesh(new THREE.CircleGeometry(20, 40), new THREE.MeshStandardMaterial({color:0x3f8fd0, roughness:.15, metalness:.25, transparent:true, opacity:.9}));
+  lake.rotation.x = -Math.PI/2; lake.position.set(-80,.05,-100); scene.add(lake); colliders.push({c:[-80,-100,19.5]});
+  for(let i=0;i<70;i++){ const a = rnd(0,7), r = rnd(19.5,22); cyl(.04,.06,rnd(1,2),0x6b8a3a,-80+Math.cos(a)*r,.6,-100+Math.sin(a)*r,4); }
+  box(2,.2,7,tmat(0x8b6a43,'plankH',1,3),-80,.3,-78.5); 
+}
+const cows = [];
+{ // koeienwei
+  const L = 70, Rr = 102, T = -60, B = -26, post = tmat(0x8b6a43,'plankV',.3,1), rail = tmat(0xb08a5a,'plankH',4,.2);
+  [[L,T,Rr,T],[Rr,T,Rr,B],[Rr,B,L,B],[L,B,L,T]].forEach(([x1,z1,x2,z2]) => {
+    const len = Math.hypot(x2-x1,z2-z1), n = Math.round(len/3), horiz = Math.abs(x2-x1) > 1;
+    for(let i=0;i<=n;i++) box(.24,1.3,.24,post,x1+(x2-x1)*i/n,.65,z1+(z2-z1)*i/n);
+    [.5,1].forEach(y => box(horiz?len:.1,.15,horiz?.1:len,rail,(x1+x2)/2,y,(z1+z2)/2));
+    colliders.push({b:[Math.min(x1,x2)-.15, Math.max(x1,x2)+.15, Math.min(z1,z2)-.15, Math.max(z1,z2)+.15]}); });
+  for(let i=0;i<6;i++){
+    const g = new THREE.Group(); g.position.set(rnd(74,98),0,rnd(-56,-30)); scene.add(g);
+    const wht = tmat(0xf4f4ee), blk = tmat(0x222222);
+    box(1.1,.9,2,wht,0,1.2,0,g); box(.6,.5,.7,blk,.3,1.45,.3,g).scale.set(1,1,1); box(1.12,.4,.6,blk,0,1.1,-.5,g);
+    box(.6,.6,.7,wht,0,1.5,-1.2,g); box(.5,.25,.2,0xf2a0a0,0,1.3,-1.58,g); box(.15,.2,.15,0xeeeecc,-.25,1.85,-1.1,g); box(.15,.2,.15,0xeeeecc,.25,1.85,-1.1,g);
+    const legs = [[-.4,-.7],[.4,-.7],[-.4,.7],[.4,.7]].map(([a,b]) => box(.22,.8,.22,wht,a,.4,b,g));
+    cows.push({g, legs, tx:g.position.x, tz:g.position.z, t:0});
+  }
+}
+
+// ---- Boeren in het dorp --------------------------------------------------
+const NPCS = [
+  {id:'henk',   name:'Smid Henk',    role:'smith', shirt:0x4a4a4a, hair:'#3a2a1a', x:-19, z:-92},
+  {id:'gerrit', name:'Boer Gerrit',  role:'shop',  shirt:0x2a9bb3, hair:'#8a5a2a', x:18,  z:-96},
+  {id:'fenna',  name:'Boerin Fenna', role:'fenna', shirt:0xc94f7c, hair:'#d4a017', x:-12, z:-116},
+  {id:'truus',  name:'Oma Truus',    role:'truus', shirt:0x7b4fa0, hair:'#d8d8d8', x:13,  z:-116},
+];
+NPCS.forEach(n => {
+  n.g = new THREE.Group(); n.limbs = farmer(n.shirt, n.g); n.g.position.set(n.x,0,n.z); scene.add(n.g);
+  n.tx = n.x; n.tz = n.z; n.wait = rnd(1,4); n.walk = 0;
+  const sp = labelSprite(n.name); sp.position.set(0,3.1,0); sp.scale.set(2.2,.55,1); n.g.add(sp);
+});
+function updateNPCs(dt){
+  NPCS.forEach(n => {
+    const p = n.g.position, dp = Math.hypot(P.pos.x-p.x, P.pos.z-p.z);
+    if(dp < 5){ n.g.rotation.y = Math.atan2(P.pos.x-p.x, P.pos.z-p.z) + Math.PI; animLimbs(n.limbs, 0, undefined); return; }
+    const dx = n.tx-p.x, dz = n.tz-p.z, d = Math.hypot(dx,dz);
+    if(d < .2){ n.wait -= dt; animLimbs(n.limbs, 0); if(n.wait < 0){ n.tx = n.x + rnd(-3,3); n.tz = n.z + rnd(-3,3); n.wait = rnd(2,6); } return; }
+    p.x += dx/d*1.4*dt; p.z += dz/d*1.4*dt; n.g.rotation.y = Math.atan2(dx,dz) + Math.PI; n.walk += dt*7; animLimbs(n.limbs, Math.sin(n.walk)*.5);
+  });
+}
+const TIPS = [
+  'Hé buur! Onderdelen vind je in het hooi, maar ik verkoop ze ook. Wat mag het zijn?',
+  'Tip: met een ploeg achter je trekker doorzoek je hooibergen in één keer. Smid Henk kan er een bouwen.',
+  'Tip: kraaien eten je hooi op. Een vogelverschrikker houdt de meeste weg.',
+  'Tip: gouden hooibergen zijn veel meer waard. Een schatkompas wijst je de weg.',
+  'Tip: achter de schuur kun je een fabrieksterrein kopen. Een inpakmachine maakt je schatten veel meer waard!',
+  'Tip: zet een stortbak in je fabriek. Dan brengen je hooimachines hun oogst daarheen in plaats van naar de markt.',
+];
+const FENNA = [
+  {need:[0,3], txt:'Ik ben al mijn knopen kwijt! Kun je er 3 voor me vinden in het hooi?', rew:300, parts:{0:2}},
+  {need:[2,2], txt:'Ik ga een quilt maken. Heb je 2 vingerhoeden voor me?', rew:2500, parts:{2:2}},
+  {need:[4,1], txt:'Een gouden naald... daar droom ik al jaren van!', rew:20000, parts:{5:1}},
+  {need:[5,1], txt:'Mijn trouwring mist een steentje. Een robijn zou perfect zijn!', rew:150000, parts:{6:2}},
+  {need:[6,1], txt:'Een diamant! Dan ben ik de chicste boerin van het dorp.', rew:1500000, parts:{}},
+];
+const TRUUS = [
+  {chk:() => S.stats.crows >= 3,     prog:() => `Kraaien verjaagd: ${Math.min(3,S.stats.crows)} van 3`,  txt:'Die brutale kraaien eten al het hooi op! Jaag er 3 weg: loop erheen en druk E.', rew:500, parts:{1:2}},
+  {chk:() => !!S.crafted.gun,        prog:() => S.crafted.gun ? 'Kurkgeweer: gebouwd' : 'Kurkgeweer: nog niet gebouwd', txt:'Laat Smid Henk een kurkgeweer voor je bouwen. Dan schiet je ze van een afstand weg!', rew:2000, parts:{3:1}},
+  {chk:() => S.stats.drive >= 2000,  prog:() => `Gereden: ${(Math.min(2000,S.stats.drive)/1000).toFixed(1)} van 2 km`, txt:'Rij eens 2 kilometer met je trekker. Even een frisse neus halen!', rew:8000, parts:{2:2}},
+  {chk:() => S.stats.crows >= 15,    prog:() => `Kraaien verjaagd: ${Math.min(15,S.stats.crows)} van 15`, txt:'Verjaag 15 kraaien, dan bak ik een appeltaart voor je.', rew:30000, parts:{5:1}},
+  {chk:() => S.stats.plough >= 40,   prog:() => `Geploegd: ${Math.min(40,S.stats.plough)} van 40 hooibergen`, txt:'Met een ploeg achter je trekker gaat alles sneller. Ploeg 40 hooibergen!', rew:250000, parts:{}},
+];
+let talkOpen = false, curNpc = null, curTip = TIPS[0];
+const faceSvg = n => `<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="34" r="22" fill="#f1c27d" ${K}/>
+  <path d="M10 28Q12 8 32 8Q52 8 54 28Q46 18 32 18Q18 18 10 28Z" fill="${n.hair}" ${K}/>
+  <circle cx="24" cy="34" r="3" fill="#2b1d0e"/><circle cx="40" cy="34" r="3" fill="#2b1d0e"/><path d="M23 44Q32 51 41 44" fill="none" stroke="#2b1d0e" stroke-width="2.6" stroke-linecap="round"/>
+  ${n.id==='henk' ? `<path d="M14 40Q16 60 32 60Q48 60 50 40Q42 50 32 50Q22 50 14 40Z" fill="#3a2a1a" ${K}/>` : ''}
+  ${n.id==='truus' ? `<circle cx="24" cy="34" r="6" fill="none" stroke="#2b1d0e" stroke-width="1.6"/><circle cx="40" cy="34" r="6" fill="none" stroke="#2b1d0e" stroke-width="1.6"/>` : ''}</svg>`;
+const say = (n, text) => `<div class="say"><div class="face">${faceSvg(n)}</div><div class="bubble">${text}</div></div>`;
+const chips = need => Object.entries(need).map(([i,c]) => { const have = S.parts[i]||0;
+  return `<span class="chip ${have>=c?'ok':'no'}">${svg(PART_ICON[i],18)}${PARTS[i].n} ${have}/${c}</span>`; }).join('');
+const rewParts = parts => Object.keys(parts).length ? ' + ' + Object.entries(parts).map(([i,c]) => `${c}x ${PARTS[i].n}`).join(', ') : '';
+function openTalk(n){
+  curNpc = n; talkOpen = true; unlock(); S.talked[n.id] = true; curTip = TIPS[Math.floor(Math.random()*TIPS.length)];
+  renderTalk(); $('talk').classList.remove('hidden'); SFX.hello();
+}
+function closeTalk(){ talkOpen = false; $('talk').classList.add('hidden'); }
+function renderTalk(){
+  const n = curNpc; $('tname').textContent = n.name; $('tmoney').textContent = eur(S.money);
+  let h = '';
+  if(n.role === 'smith') h = say(n, 'Welkom in mijn smederij! Breng me onderdelen uit het hooi, dan bouw ik er iets gaafs van.') + '<div class="cards">' + RECIPES.map(r => {
+    const done = S.crafted[r.k], can = !done && Object.entries(r.need).every(([i,c]) => (S.parts[i]||0) >= c);
+    return `<div class="card${can?' can':''}${done?' max':''}"><div class="ic" style="--bgc:${r.bg}">${svg(CRAFT_ICON[r.k],42)}</div><div class="nm">${r.n}</div>
+      <div class="ds">${r.d}</div><div class="needs">${chips(r.need)}</div>
+      <button class="buy" data-craft="${r.k}" ${can?'':'disabled'}>${done ? 'Gebouwd!' : can ? 'Bouwen' : 'Onderdelen nodig'}</button></div>`; }).join('') + '</div>';
+  if(n.role === 'shop') h = say(n, curTip) + '<div class="cards">' + PARTS.map((p,i) => { const can = S.money >= p.p;
+    return `<div class="card${can?' can':''}"><div class="ic" style="--bgc:#e8e0d0">${svg(PART_ICON[i],42)}</div><div class="nm">${p.n}</div>
+      <div class="ds">${p.d} Je hebt er <b>${S.parts[i]||0}</b>.</div><button class="buy" data-part="${i}" ${can?'':'disabled'}>${can ? 'Koop ' : 'Nog '}${eur(can ? p.p : p.p - S.money)}</button></div>`; }).join('') + '</div>';
+  if(n.role === 'fenna'){ const q = FENNA[S.q.fenna];
+    if(!q) h = say(n, 'Dankzij jou ben ik de gelukkigste boerin van het dorp. Dankjewel!');
+    else { const have = S.bag.filter(it => it[0] === q.need[0]).length;
+      h = say(n, q.txt) + `<div class="req">${svg(ITEM_ICON[q.need[0]],28)}<div>Gevraagd: <b>${q.need[1]}x ${ITEMS[q.need[0]].n}</b> (in je rugzak: ${have})<br>Beloning: <b>${eur(q.rew)}</b>${rewParts(q.parts)}</div></div>
+        <button class="buy" data-fenna="1" ${have >= q.need[1] ? '' : 'disabled'}>${have >= q.need[1] ? 'Geven' : 'Nog niet genoeg in je rugzak'}</button>`; } }
+  if(n.role === 'truus'){ const q = TRUUS[S.q.truus];
+    if(!q) h = say(n, 'Jij bent de beste boer die ik ken. Kom gerust nog eens langs voor een kopje thee.');
+    else { const ok = q.chk();
+      h = say(n, q.txt) + `<div class="req"><div>${q.prog()}<br>Beloning: <b>${eur(q.rew)}</b>${rewParts(q.parts)}</div></div>
+        <button class="buy" data-truus="1" ${ok ? '' : 'disabled'}>${ok ? 'Beloning ophalen' : 'Nog niet klaar'}</button>`; } }
+  $('tbody').innerHTML = h;
+}
+function reward(q){ addMoney(q.rew, false); Object.entries(q.parts).forEach(([i,c]) => { S.parts[i] = (S.parts[i]||0) + c; }); SFX.coin(); popMoney(); toast(`Beloning: ${eur(q.rew)}${rewParts(q.parts)}`, '#7ccf43', true); }
+$('tbody').onclick = e => {
+  const b = e.target.closest('button'); if(!b || b.disabled) return;
+  if(b.dataset.craft){ const r = RECIPES.find(r => r.k === b.dataset.craft);
+    Object.entries(r.need).forEach(([i,c]) => { S.parts[i] -= c; }); S.crafted[r.k] = true; applyCrafts();
+    SFX.clang(); setTimeout(SFX.clang, 250); setTimeout(SFX.clang, 500); coins(b); toast(`Smid Henk heeft je ${r.n} gebouwd!`, '#ffcc33', true); }
+  if(b.dataset.part){ const i = +b.dataset.part, p = PARTS[i]; if(S.money < p.p) return; S.money -= p.p; S.parts[i] = (S.parts[i]||0) + 1; coins(b); SFX.coin(); }
+  if(b.dataset.fenna){ const q = FENNA[S.q.fenna]; let left = q.need[1];
+    S.bag = S.bag.filter(it => { if(left > 0 && it[0] === q.need[0]){ left--; return false; } return true; }); reward(q); S.q.fenna++; }
+  if(b.dataset.truus){ const q = TRUUS[S.q.truus]; if(!q.chk()) return; reward(q); S.q.truus++; }
+  save(); updateHUD(); renderTalk();
+};
+$('tclose').onclick = closeTalk;
+$('talk').onclick = e => { if(e.target.id === 'talk') closeTalk(); };
+
+// ---- Jouw eigen trekker --------------------------------------------------
+function makeTractor(){
+  const g = new THREE.Group(), red = tmat(0xc8302a,'metal',1,1), dark = tmat(0x2b2b2b), yel = tmat(0xf2c14e,'metal',1,1);
+  box(1.6,1,3.2,red,0,1.2,-.2,g); box(1.3,.6,1.4,red,0,1.9,-1.1,g);                     // motorkap
+  box(1.9,.25,1.8,dark,0,1.55,1,g);                                                    // vloer cabine
+  [[-.85,.25],[.85,.25],[-.85,1.75],[.85,1.75]].forEach(([x,z]) => box(.12,1.9,.12,dark,x,2.55,z,g));
+  box(2,.15,1.8,red,0,3.5,1,g);                                                        // dak
+  box(.6,.5,.6,tmat(0x5a3a2a),0,1.95,1.2,g);                                          // stoel
+  const wheels = [];
+  [[-1.1,1.2,1.05,.7],[1.1,1.2,1.05,.7],[-1,-1.4,.6,.45],[1,-1.4,.6,.45]].forEach(([x,z,r,w]) => {
+    const wh = cyl(r,r,w,dark,x,r,z,16,g); wh.rotation.z = Math.PI/2; wheels.push({m:wh, r});
+    const hub = cyl(r*.45,r*.45,w+.02,yel,x,r,z,10,g); hub.rotation.z = Math.PI/2; wheels.push({m:hub, r}); });
+  cyl(.1,.1,1.3,0x444444,.55,2.5,-1.4,8,g);                                           // uitlaat
+  box(1.4,.5,.1,0xffe680,0,1.4,-1.82,g);                                               // grille
+  const driver = new THREE.Group(); farmer(0xd63b2f, driver); driver.position.set(0,1.4,1.1); driver.rotation.y = Math.PI; driver.scale.setScalar(.9); g.add(driver); driver.visible = false;
+  const plough = new THREE.Group(); plough.position.set(0,0,2.6); g.add(plough); plough.visible = false;
+  box(2.6,.25,.25,tmat(0x5f6a75,'metal',1,1),0,.9,0,plough); box(.2,.2,1,tmat(0x5f6a75),0,.9,-.6,plough);
+  [-.9,0,.9].forEach(x => { const sh = box(.15,.9,.7,tmat(0xc0c7cf,null,1,1,{metalness:.6,roughness:.3}),x,.45,.3,plough); sh.rotation.x = -.4; });
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(.18,.7,8), new THREE.MeshBasicMaterial({color:0xff8a1a})); flame.position.set(.55,3.45,-1.4); g.add(flame); flame.visible = false;
+  return {g, wheels, driver, plough, flame};
+}
+const TR = Object.assign(makeTractor(), {on:false, speed:0, yaw:Math.PI*.8, full:0, smoke:0});
+TR.g.position.set(-11,0,-5); TR.g.rotation.y = TR.yaw; scene.add(TR.g);
+TR.col = {c:[-11,-5,1.7]}; colliders.push(TR.col);
+function enterTractor(){
+  TR.on = true; TR.driver.visible = true; P.yaw = TR.yaw; P.pitch = -.2; SFX.door();
+  if(!S.talked.tractor){ S.talked.tractor = true; toast('W gas · S rem/achteruit · A/D sturen · F uitstappen', '#c8302a', true); }
+}
+function exitTractor(){
+  TR.on = false; TR.speed = 0; TR.driver.visible = false; SFX.door();
+  const p = TR.g.position, rx = Math.cos(TR.yaw), rz = -Math.sin(TR.yaw);
+  P.pos.set(p.x + rx*2.6, 0, p.z + rz*2.6); collide(P.pos, .45);
+}
+const angDiff = (a,b) => { let d = (a - b) % (Math.PI*2); if(d > Math.PI) d -= Math.PI*2; if(d < -Math.PI) d += Math.PI*2; return d; };
+function driveUpdate(dt, now){
+  const fwd = keys.KeyW || keys.ArrowUp, back = keys.KeyS || keys.ArrowDown;
+  const maxV = 13 * (S.crafted.turbo ? 1.5 : 1);
+  if(fwd) TR.speed += 11*dt; else if(back) TR.speed -= (TR.speed > 0 ? 22 : 8)*dt; else TR.speed *= Math.pow(.35, dt);
+  TR.speed = Math.max(-5, Math.min(maxV, TR.speed));
+  const steer = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
+  TR.yaw += steer * dt * 1.7 * Math.min(1, Math.abs(TR.speed)/4) * (TR.speed < 0 ? -1 : 1);
+  const p = TR.g.position, ox = p.x, oz = p.z;
+  p.x += -Math.sin(TR.yaw)*TR.speed*dt; p.z += -Math.cos(TR.yaw)*TR.speed*dt;
+  // ploegen: rij door hooibergen
+  if(S.crafted.plough && Math.abs(TR.speed) > 1.5){
+    const bx = p.x + Math.sin(TR.yaw)*2.6, bz = p.z + Math.cos(TR.yaw)*2.6;
+    for(const s of stacks){
+      if(!s.g.visible || s.grow < 1 || s.crow) continue;
+      if(Math.min(Math.hypot(s.x-p.x, s.z-p.z), Math.hypot(s.x-bx, s.z-bz)) > s.r + 1.7) continue;
+      if(S.bag.length >= cap(S.upg.bag) && !S.upg.cart){ if(now - TR.full > 3){ toast('Rugzak vol! Verkoop bij de markt of koop een verkoopkar', '#fff'); TR.full = now; } break; }
+      if(s.busy){ s.busy.t = null; s.busy = null; }
+      finishStack(s, 'player'); S.stats.plough++; SFX.rustle(); SFX.whoosh();
+    }
+  }
+  collide(p, 1.7, TR.col);
+  const moved = Math.hypot(p.x-ox, p.z-oz), want = Math.abs(TR.speed*dt);
+  if(want > .02 && moved < want*.5) TR.speed *= .3;
+  S.stats.drive += moved;
+  TR.col.c[0] = p.x; TR.col.c[1] = p.z;
+  TR.g.rotation.y = TR.yaw; p.y = Math.abs(TR.speed) > .5 ? Math.sin(now*18)*.03 : 0;
+  TR.wheels.forEach(w => w.m.rotation.x -= TR.speed*dt/w.r);
+  if(Math.abs(TR.speed) > 1) P.yaw += angDiff(TR.yaw, P.yaw) * Math.min(1, dt*2.2);
+  P.pos.set(p.x, 0, p.z);
+  TR.flame.visible = S.crafted.turbo && TR.speed > 6; TR.flame.scale.y = .7 + Math.random()*.6;
+  TR.smoke -= dt; if(TR.smoke < 0 && Math.abs(TR.speed) > .5){ TR.smoke = .15; puff(p.x + Math.cos(TR.yaw)*.55 - Math.sin(TR.yaw)*-1.4, 3.6, p.z - Math.sin(TR.yaw)*.55 - Math.cos(TR.yaw)*-1.4, 0x777777, 1); }
+  $('ptxt').textContent = 'F: uitstappen' + (S.crafted.plough ? ' · rij door hooibergen om te ploegen' : '');
+  $('bar').style.display = 'none';
+  target = null;
+}
+function driveCamera(){
+  const p = TR.g.position, head = new THREE.Vector3(p.x, 2.6, p.z);
+  const back = new THREE.Vector3(Math.sin(P.yaw)*Math.cos(P.pitch), -Math.sin(P.pitch), Math.cos(P.yaw)*Math.cos(P.pitch));
+  camera.position.copy(head).addScaledVector(back, 10); camera.position.y = Math.max(1, camera.position.y + 1.2);
+  camera.lookAt(head.x, head.y + .6, head.z);
+}
+
+// ---- Kraaien en het kurkgeweer -------------------------------------------
+const crows = [];
+let crowTimer = 45;
+function makeCrow(){
+  const g = new THREE.Group(), blk = tmat(0x1e1e24);
+  box(.32,.3,.6,blk,0,0,0,g); box(.24,.24,.26,blk,0,.18,-.36,g);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(.06,.22,6), tmat(0xf2c14e)); beak.rotation.x = -Math.PI/2; beak.position.set(0,.16,-.56); g.add(beak);
+  box(.06,.06,.02,0xffffff,-.08,.24,-.49,g); box(.06,.06,.02,0xffffff,.08,.24,-.49,g);
+  box(.1,.04,.34,blk,0,0,.42,g);
+  const lw = new THREE.Group(), rw = new THREE.Group(); lw.position.set(-.16,.08,0); rw.position.set(.16,.08,0); g.add(lw); g.add(rw);
+  box(.6,.04,.36,blk,-.3,0,0,lw); box(.6,.04,.36,blk,.3,0,0,rw);
+  scene.add(g); return {g, lw, rw};
+}
+function spawnCrows(){
+  const free = stacks.filter(s => s.g.visible && s.grow >= 1 && !s.crow && S.fields[s.f]);
+  const n = Math.min(free.length, 1 + Math.floor(Math.random() * Math.min(3, 1 + S.fields.filter(Boolean).length/2)));
+  for(let i=0;i<n;i++){
+    const s = free.splice(Math.floor(Math.random()*free.length),1)[0];
+    const c = Object.assign(makeCrow(), {s, state:'in', t:0, eat:28});
+    const a = rnd(0,7); c.from = new THREE.Vector3(s.x + Math.cos(a)*40, 28, s.z + Math.sin(a)*40);
+    c.to = new THREE.Vector3(s.x, 3*(1 + s.f*.16) - .05, s.z); c.g.position.copy(c.from);
+    s.crow = c; if(s.busy){ s.busy.t = null; s.busy = null; }
+    crows.push(c);
+  }
+  if(n){ SFX.caw(.05); toast(n > 1 ? `${n} kraaien strijken neer op je hooi!` : 'Een kraai strijkt neer op je hooi!', '#1e1e24'); }
+}
+function scareCrow(c, shot){
+  if(c.state === 'out') return;
+  c.state = 'out'; c.t = 0; c.shot = shot; if(c.s.crow === c) c.s.crow = null;
+  c.from = c.g.position.clone(); const a = rnd(0,7); c.to = new THREE.Vector3(c.from.x + Math.cos(a)*50, 35, c.from.z + Math.sin(a)*50);
+  S.stats.crows++; SFX.caw(.06); puff(c.from.x, c.from.y, c.from.z, 0x1e1e24, shot ? 10 : 4);
+  if(shot && Math.random() < .6) givePart(rollPart(), c.from.x, c.from.z);
+  else if(!shot) floater('Wegwezen!', c.from.x, c.from.y + 1, c.from.z, '#fff', true);
+}
+function updateCrows(dt, now){
+  const owned = S.fields.filter(Boolean).length;
+  if(S.earned > 300){ crowTimer -= dt; if(crowTimer <= 0){ crowTimer = rnd(40,70) * (S.crafted.scare ? 3 : 1) / (1 + owned*.1); spawnCrows(); } }
+  for(let i = crows.length-1; i >= 0; i--){
+    const c = crows[i]; c.t += dt;
+    const flap = Math.sin(now*22)*.8;
+    if(c.state === 'in'){
+      const k = Math.min(1, c.t/2.5); c.g.position.lerpVectors(c.from, c.to, k); c.g.position.y += Math.sin(k*Math.PI)*4;
+      c.g.rotation.y = Math.atan2(c.to.x - c.from.x, c.to.z - c.from.z) + Math.PI; c.lw.rotation.z = flap; c.rw.rotation.z = -flap;
+      if(k >= 1){ c.state = 'eat'; c.t = 0; if(Math.hypot(P.pos.x-c.to.x, P.pos.z-c.to.z) < 60) SFX.caw(.04); }
+    } else if(c.state === 'eat'){
+      c.lw.rotation.z = c.rw.rotation.z = 0; c.g.rotation.x = Math.max(0, Math.sin(now*9))*.5;
+      c.g.position.y = c.to.y - c.s.p*1.2;
+      if(Math.random() < dt*3) puff(c.s.x, c.g.position.y, c.s.z, FIELDS[c.s.f].hay, 1);
+      if(c.t > c.eat){ const s = c.s; s.grow = 0; s.p = 0; s.crow = null; s.gold = 0; toast(`Een kraai heeft een hooiberg in de ${FIELDS[s.f].n} leeggegeten!`, '#1e1e24'); c.state = 'out'; c.t = 0; c.from = c.g.position.clone(); c.to = new THREE.Vector3(c.from.x+40, 35, c.from.z-40); }
+    } else {
+      const k = Math.min(1, c.t/2.2); c.g.position.lerpVectors(c.from, c.to, k); c.g.rotation.x = c.shot ? c.t*12 : -.3;
+      c.lw.rotation.z = flap; c.rw.rotation.z = -flap;
+      if(k >= 1){ scene.remove(c.g); crows.splice(i,1); }
+    }
+  }
+}
+// kurkgeweer in je hand (hangt aan de camera)
+scene.add(camera);
+const GUN = new THREE.Group(); camera.add(GUN); GUN.position.set(.36,-.34,-.75); GUN.scale.setScalar(.6); GUN.visible = false;
+box(.09,.09,.65,tmat(0x9aa3ad,'metal',1,1),0,0,-.15,GUN); box(.12,.14,.4,tmat(0xa0703a,'plankH',1,1),0,-.04,.25,GUN); box(.08,.2,.1,tmat(0x6b4a2b),0,-.16,.12,GUN);
+const corkM = tmat(0xd4a017);
+const corks = []; let gunCool = 0, recoil = 0;
+function shoot(){
+  if(gunCool > 0) return; gunCool = .35; recoil = 1; SFX.pop();
+  const o = new THREE.Vector3(), dir = new THREE.Vector3(); camera.getWorldPosition(o); camera.getWorldDirection(dir);
+  let hit = null, best = 70;
+  crows.forEach(c => { if(c.state === 'out') return; const v = c.g.position.clone().sub(o), t = v.dot(dir);
+    if(t < 0 || t > best) return; const perp = v.sub(dir.clone().multiplyScalar(t)).length(); if(perp < 1.1){ best = t; hit = c; } });
+  const cork = new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,.14,8), corkM); cork.rotation.x = Math.PI/2;
+  const start = new THREE.Vector3(.36,-.3,-1.1).applyMatrix4(camera.matrixWorld); cork.position.copy(start); scene.add(cork);
+  corks.push({m:cork, v:dir.clone().multiplyScalar(90), life: hit ? best/90 : .8, hit});
+}
+function updateCorks(dt){
+  gunCool -= dt; recoil = Math.max(0, recoil - dt*6);
+  GUN.visible = !!S.crafted.gun && !thirdPerson && !TR.on && started;
+  GUN.position.z = -.75 + recoil*.12; GUN.rotation.x = recoil*.25;
+  for(let i = corks.length-1; i >= 0; i--){ const c = corks[i]; c.life -= dt; c.m.position.addScaledVector(c.v, dt); c.v.y -= 9*dt;
+    if(c.life <= 0){ if(c.hit) scareCrow(c.hit, true); scene.remove(c.m); corks.splice(i,1); } }
+}
+
+// ---- Bouwsels tonen (ploeg, vogelverschrikkers) ---------------------------
+const scarecrows = [];
+function applyCrafts(){
+  TR.plough.visible = !!S.crafted.plough;
+  if(S.crafted.scare && !scarecrows.length) FIELDS.forEach(f => {
+    const g = new THREE.Group(); g.position.set(f.x + f.w/2 - 1.6, 0, f.z + f.d/2 - 1.6); scene.add(g); scarecrows.push(g);
+    cyl(.07,.07,2.6,0x6b4a2b,0,1.3,0,6,g); box(1.8,.1,.1,0x6b4a2b,0,1.9,0,g);
+    box(.8,.8,.35,tmat(0xd63b2f,'leaf',1,1),0,1.7,0,g); const h = new THREE.Mesh(new THREE.SphereGeometry(.28,10,8), tmat(0xf2d27a,'hay',1,1)); h.position.y = 2.4; g.add(h);
+    cyl(.5,.5,.06,tmat(0x6b4a2b,'hay',1,1),0,2.6,0,10,g); cyl(.25,.28,.3,tmat(0x6b4a2b,'hay',1,1),0,2.75,0,10,g); });
+}
+
+// ---- Kompas en kleine dingen in de wereld ---------------------------------
+function updateCompass(){
+  const el = $('compass');
+  if(!S.crafted.compass){ el.classList.add('hidden'); return; }
+  let best = null, bd = 1e9;
+  stacks.forEach(s => { if(s.gold > 0){ const d = Math.hypot(s.x-P.pos.x, s.z-P.pos.z); if(d < bd){ bd = d; best = s; } } });
+  if(!best){ el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const dx = best.x - P.pos.x, dz = best.z - P.pos.z, cy = P.yaw;
+  const lx = dx*Math.cos(cy) - dz*Math.sin(cy), lf = -dx*Math.sin(cy) - dz*Math.cos(cy);
+  $('compArrow').style.transform = `rotate(${Math.atan2(lx, lf)*180/Math.PI}deg)`;
+  $('compTxt').textContent = Math.round(bd) + ' m';
+}
+let chirpT = 5, mooT = 8;
+function updateWorld(dt, now){
+  if(MILL.hub) MILL.hub.rotation.z += dt*.6;
+  if(FORGE.light){ FORGE.light.intensity = 1 + Math.sin(now*13)*.25 + Math.random()*.2; }
+  cows.forEach(c => { const p = c.g.position, dx = c.tx-p.x, dz = c.tz-p.z, d = Math.hypot(dx,dz);
+    if(d < .3){ c.t -= dt; if(c.t < 0){ c.tx = rnd(74,98); c.tz = rnd(-56,-30); c.t = rnd(3,9); } c.legs.forEach(l => l.rotation.x = 0); }
+    else { p.x += dx/d*.8*dt; p.z += dz/d*.8*dt; c.g.rotation.y = Math.atan2(dx,dz) + Math.PI; c.legs.forEach((l,i) => l.rotation.x = Math.sin(now*6 + i*Math.PI)*.35); } });
+  chirpT -= dt; if(chirpT < 0){ chirpT = rnd(3,9); if(P.pos.z > -16 || P.pos.z < -29 || Math.abs(P.pos.x) > 11) SFX.chirp(); }
+  mooT -= dt; if(mooT < 0){ mooT = rnd(10,25); const c = cows[Math.floor(Math.random()*cows.length)]; if(Math.hypot(c.g.position.x-P.pos.x, c.g.position.z-P.pos.z) < 45) SFX.moo(); }
+  if(ENG){ const on = TR.on; ENG.g.gain.setTargetAtTime(on ? .045 : 0, AC.currentTime, .15);
+    const f = 42 + Math.abs(TR.speed)*5.5; ENG.o.frequency.setTargetAtTime(f, AC.currentTime, .1); ENG.o2.frequency.setTargetAtTime(f/2, AC.currentTime, .1); }
+  sun.position.set(P.pos.x + 40, 60, P.pos.z + 25); sun.target.position.set(P.pos.x, 0, P.pos.z);
+}
+scene.add(sun.target);
+
+$('musBtn').onclick = toggleMusic;
+
+// =====================================================================
+//  FABRIEK: zelf lopende banden en machines neerzetten
+//  Hooi -> sorteren -> poetsen -> inpakken -> verzenden
+// =====================================================================
+const FAC = {x0:9, z0:-56, n:11, cs:2, cost:2500};          // bouwterrein: n x n vakjes van 2 meter
+const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];                    // 0 = noord, 1 = oost, 2 = zuid, 3 = west
+const cellX = i => FAC.x0 + FAC.cs*(i+.5), cellZ = j => FAC.z0 + FAC.cs*(j+.5);
+const PIECES = [
+  {k:'belt',   n:'Lopende band',  base:10,   f:1,    col:'#5f6a75', d:'Vervoert spullen in de richting van de pijl.'},
+  {k:'press',  n:'Hooipers',      base:600,  f:2,    col:'#3a8f5c', d:'Perst los hooi van je beste veld tot balen. In elke baal zitten schatten.', time:4},
+  {k:'hopper', n:'Stortbak',      base:4000, f:1,    col:'#e0a020', max:1, d:'Je hooimachines storten hier hun oogst. Druk E om je rugzak erin te gooien.', time:.6},
+  {k:'sorter', n:'Sorteermachine',base:1200, f:1.7,  col:'#2a7bb3', d:'Haalt de schatten uit een baal hooi.', time:1.6},
+  {k:'polish', n:'Poetsmachine',  base:6000, f:1.8,  col:'#7b4fa0', d:'Poetst schatten tot ze glimmen: 40% meer waard.', time:1.2},
+  {k:'packer', n:'Inpakmachine',  base:15000,f:1.8,  col:'#d8742a', d:'Pakt schatten in een cadeaudoos: 60% meer waard.', time:1.4},
+  {k:'seller', n:'Verzendluik',   base:300,  f:1.6,  col:'#b8322a', d:'Verkoopt alles wat erin komt. Een losse baal is weinig waard.'},
+];
+const PK = Object.fromEntries(PIECES.map(p => [p.k, p]));
+const facCount = k => S.fac.cells.filter(c => c[2] === k).length;
+const pieceCost = k => { const p = PK[k], n = facCount(k); return p.k === 'belt' ? p.base : Math.round(p.base * Math.pow(p.f, k === 'press' || k === 'sorter' ? Math.max(0, n-1) : n)); };
+const grid = {};                         // "i,j" -> stuk in de fabriek
+const facItems = [];
+let build = false, buildSel = 0, buildDir = 1, ghost = null, aim = null, hopper = null;
+
+// het terrein zelf
+const facPad = new THREE.Mesh(new THREE.PlaneGeometry(FAC.n*FAC.cs, FAC.n*FAC.cs), tmat(0xb9b4aa,'metal',FAC.n/2,FAC.n/2));
+facPad.rotation.x = -Math.PI/2; facPad.position.set(FAC.x0 + FAC.n, .025, FAC.z0 + FAC.n); facPad.receiveShadow = true; scene.add(facPad);
+const facGrid = new THREE.GridHelper(FAC.n*FAC.cs, FAC.n, 0x2b1d0e, 0x2b1d0e); facGrid.position.set(FAC.x0 + FAC.n, .04, FAC.z0 + FAC.n);
+facGrid.material.transparent = true; facGrid.material.opacity = .18; scene.add(facGrid);
+[[0,0],[1,0],[0,1],[1,1]].forEach(([a,b]) => { const x = FAC.x0 + a*FAC.n*FAC.cs, z = FAC.z0 + b*FAC.n*FAC.cs;
+  box(.5,1.2,.5,0xf2c14e,x,.6,z,scene,true); box(.52,.25,.52,0x2b1d0e,x,.85,z); });
+const facSignPos = {x:FAC.x0 + FAC.n - 4, z:FAC.z0 + FAC.n*FAC.cs + 1.6};
+let facSign = S.fac.own ? null : sign(['TE KOOP', `Fabrieksterrein  ${eur(FAC.cost)}`], facSignPos.x, facSignPos.z, facSignPos.x, facSignPos.z + 5, '#fff8e7', '#b8322a');
+sign(['FABRIEK','druk B om te bouwen'], FAC.x0 + FAC.n + 4, FAC.z0 + FAC.n*FAC.cs + 1.6, FAC.x0 + FAC.n + 4, FAC.z0 + FAC.n*FAC.cs + 6, '#3a3a4a', '#ffcc33');
+function buyFactory(){
+  if(S.fac.own) return true;
+  if(S.money < FAC.cost) return false;
+  S.money -= FAC.cost; S.fac.own = true; if(facSign){ scene.remove(facSign.g); facSign = null; }
+  toast('Je hebt een fabrieksterrein! Druk B om lopende banden en machines te bouwen', '#ffcc33', true); SFX.coin(); save(); updateHUD(); return true;
+}
+const nearFactory = (pad=4) => P.pos.x > FAC.x0-pad && P.pos.x < FAC.x0+FAC.n*FAC.cs+pad && P.pos.z > FAC.z0-pad && P.pos.z < FAC.z0+FAC.n*FAC.cs+pad;
+
+// ---- de 3D-modellen van de stukken ----------------------------------------
+const beltTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#34383d'; g.fillRect(0,0,64,128);
+  for(let y=0;y<128;y+=16){ g.fillStyle = '#2a2d31'; g.fillRect(0,y,64,3); }
+  g.strokeStyle = '#ffcc33'; g.lineWidth = 7; g.lineCap = 'round';
+  [16,80].forEach(y => { g.beginPath(); g.moveTo(14,y+18); g.lineTo(32,y); g.lineTo(50,y+18); g.stroke(); });
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+const beltMat = new THREE.MeshStandardMaterial({map:beltTex, roughness:.7});
+const frameM = tmat(0x9aa3ad,'metal',1,1), legM = tmat(0x5f6a75);
+function arrowMesh(parent, color){
+  const a = new THREE.Mesh(new THREE.ConeGeometry(.28,.6,4), tmat(color)); a.rotation.x = -Math.PI/2; a.position.set(0,.5,-1.05); parent.add(a); return a;
+}
+const FAC_MODEL = {
+  belt: g => { box(1.9,.12,1.96,frameM,-0,.36,0,g); const top = new THREE.Mesh(new THREE.PlaneGeometry(1.6,2), beltMat); top.rotation.x = -Math.PI/2; top.position.y = .43; g.add(top);
+    box(.12,.22,2,frameM,-.86,.47,0,g); box(.12,.22,2,frameM,.86,.47,0,g); [-.7,.7].forEach(x => box(.12,.32,.12,legM,x,.16,0,g)); },
+  press: g => { box(1.8,1.2,1.8,tmat(0x3a8f5c,'metal',1,1),0,.6,0,g); box(1.9,.2,1.9,legM,0,2.4,0,g); [-.85,.85].forEach(x => box(.18,1.3,.18,legM,x,1.85,0,g));
+    const pis = box(1.1,.5,1.1,tmat(0x9aa3ad,'metal',1,1),0,1.75,0,g); box(1,.3,1,tmat(0xf2d27a,'hay',1,1),0,1.35,0,g); g.userData.anim = pis; },
+  hopper: g => { const f = new THREE.Mesh(new THREE.CylinderGeometry(1.25,.5,1.3,4,1,true), tmat(0xe0a020,'metal',1,1,{side:THREE.DoubleSide})); f.rotation.y = Math.PI/4; f.position.y = 1.55; f.castShadow = true; g.add(f);
+    box(1,.9,1,legM,0,.45,0,g); box(1.2,.25,1.2,tmat(0xf2d27a,'hay',1,1),0,1.95,0,g); },
+  sorter: g => { box(1.8,1.3,1.6,tmat(0x2a7bb3,'metal',1,1),0,.65,0,g); const d = cyl(.45,.45,1.7,tmat(0xc0c7cf,'metal',2,1),0,1.6,0,12,g); d.rotation.z = Math.PI/2; g.userData.anim = d;
+    box(1.2,.08,1,0x2b2b2b,0,1.32,.55,g); },
+  polish: g => { box(1.8,1.1,1.6,tmat(0x7b4fa0,'metal',1,1),0,.55,0,g); const b = cyl(.35,.35,1.4,tmat(0xffd9f0,'hay',1,1),0,1.45,0,10,g); b.rotation.z = Math.PI/2; g.userData.anim = b;
+    const s = new THREE.Mesh(new THREE.OctahedronGeometry(.18,0), tmat(0xffffff,null,1,1,{emissive:0x8888ff})); s.position.set(.6,1.9,.4); g.add(s); },
+  packer: g => { box(1.8,1.2,1.7,tmat(0xd8742a,'metal',1,1),0,.6,0,g); [[-.45,0],[.45,0],[0,.4]].forEach(([x,y]) => { box(.5,.4,.5,0xc9954f,x,1.42+y,-.3,g); box(.52,.06,.12,0xd63b2f,x,1.62+y,-.3,g); });
+    const arm = box(.15,.8,.15,legM,.55,1.6,.45,g); g.userData.anim = arm; },
+  seller: g => { box(1.8,.9,1.8,tmat(0xb8322a,'plankV',1,1),0,.45,0,g); box(1.2,.1,1.2,0x1b1b1b,0,.92,0,g);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(.9,.9), new THREE.MeshBasicMaterial({map:signTex(['€'],'#ffcc33','#2b1d0e')})); pl.position.set(0,1.5,0); g.add(pl); g.userData.sign = pl; },
+};
+function makePiece(k, i, j, dir){
+  const g = new THREE.Group(); g.position.set(cellX(i), 0, cellZ(j)); g.rotation.y = -dir*Math.PI/2; scene.add(g);
+  FAC_MODEL[k](g);
+  if(k !== 'belt' && k !== 'seller') arrowMesh(g, 0xffcc33);
+  const e = {k, i, j, dir, g, item:null, t:0, inq:[], out:[], busy:null, timer:0};
+  if(k !== 'belt'){ const sp = labelSprite(PK[k].n); sp.position.set(0, 2.9, 0); sp.scale.set(2.2,.55,1); g.add(sp);
+    e.col = {b:[cellX(i)-.95, cellX(i)+.95, cellZ(j)-.95, cellZ(j)+.95]}; colliders.push(e.col); }
+  if(k === 'hopper') hopper = e;
+  grid[i+','+j] = e; return e;
+}
+function removePiece(e){
+  scene.remove(e.g); delete grid[e.i+','+e.j];
+  if(e.col) colliders.splice(colliders.indexOf(e.col), 1);
+  [e.item, ...e.inq, ...e.out, e.busy].forEach(it => { if(it && it.mesh) scene.remove(it.mesh); });
+  if(e === hopper) hopper = null;
+}
+
+// ---- spullen die over de band gaan -------------------------------------
+const facGeo = {bale:new THREE.BoxGeometry(.75,.5,.55), gem:new THREE.IcosahedronGeometry(.2,0), pack:new THREE.BoxGeometry(.5,.5,.5), rib:new THREE.BoxGeometry(.52,.08,.52)};
+function itemMesh(o){
+  const g = new THREE.Group();
+  if(o.k === 'bale'){ const m = new THREE.Mesh(facGeo.bale, tmat(FIELDS[o.f].hay,'hay',1,1)); m.castShadow = true; g.add(m); box(.78,.05,.06,0x8b5a2b,0,0,.12,g); box(.78,.05,.06,0x8b5a2b,0,0,-.12,g); }
+  else if(o.packed){ const m = new THREE.Mesh(facGeo.pack, tmat(new THREE.Color(ITEMS[o.it[0]].c).getHex())); m.castShadow = true; g.add(m);
+    const r = new THREE.Mesh(facGeo.rib, tmat(0xfff8e7)); r.position.y = .05; g.add(r); const r2 = r.clone(); r2.rotation.y = Math.PI/2; r2.scale.set(1,1,.2); g.add(r2); }
+  else { const m = new THREE.Mesh(facGeo.gem, tmat(new THREE.Color(ITEMS[o.it[0]].c).getHex(), null, 1, 1, o.polished ? {emissive:0x444444, metalness:.6, roughness:.2} : {metalness:.3, roughness:.5}));
+    m.castShadow = true; m.position.y = .05; g.add(m); }
+  scene.add(g); return g;
+}
+function newItem(o){ o.mesh = itemMesh(o); facItems.push(o); return o; }
+function dropItem(o){ if(o.mesh) scene.remove(o.mesh); const k = facItems.indexOf(o); if(k >= 0) facItems.splice(k,1); }
+function remesh(o){ if(o.mesh){ const p = o.mesh.position.clone(); scene.remove(o.mesh); o.mesh = itemMesh(o); o.mesh.position.copy(p); } }
+function itemValue(o){
+  if(o.k === 'bale') return 2 * FIELDS[o.f].mult * starMult();
+  return value(o.it) * (o.polished ? 1.4 : 1) * (o.packed ? 1.6 : 1);
+}
+const bestField = () => { let b = 0; S.fields.forEach((v,i) => { if(v) b = i; }); return b; };
+function makeBale(f, items){
+  if(!items){ items = []; const n = 1 + (Math.random() < .35 ? 1 : 0);
+    for(let k=0;k<n;k++){ const it = [rollItem(f), f, 1]; items.push(it); } }
+  return {k:'bale', f, items};
+}
+
+// mag dit vakje een ding aannemen dat in richting 'mv' beweegt?
+function accepts(e, mv){
+  if(!e) return false;
+  if(e.k === 'belt') return !e.item && e.dir !== (mv+2)%4;
+  if(e.k === 'seller') return true;
+  if(e.k === 'press') return false;
+  if(e.k === 'hopper') return e.inq.length < 40;
+  if(mv === (e.dir+2)%4) return false;                  // niet via de uitgang naar binnen
+  return e.inq.length < 2 && e.out.length < 4;
+}
+function giveTo(e, o, mv){
+  if(e.k === 'belt'){ e.item = o; e.t = 0; return; }
+  if(e.k === 'seller'){ facSell(e, o); return; }
+  o.mesh && (o.mesh.visible = false); e.inq.push(o);
+}
+let sellSfx = 0, sellSum = 0, sellAt = null;
+function facSell(e, o){
+  const v = itemValue(o); addMoney(v, true); S.stats.facSold = (S.stats.facSold||0) + 1; if(o.packed) S.stats.packed = (S.stats.packed||0) + 1;
+  sellSum += v; sellAt = e; dropItem(o);
+  e.g.userData.sign.scale.setScalar(1.35);
+}
+function front(e){ const [dx,dz] = DIRS[e.dir]; return grid[(e.i+dx)+','+(e.j+dz)]; }
+function machineWork(e, o){
+  if(e.k === 'sorter' && o.k === 'bale'){ o.items.forEach(it => e.out.push(newItem({k:'item', it}))); dropItem(o); if(Math.random() < .06) givePart(rollPart(), e.g.position.x, e.g.position.z, true); return; }
+  if(e.k === 'polish' && o.k === 'item' && !o.polished){ o.polished = true; remesh(o); }
+  if(e.k === 'packer' && o.k === 'item' && !o.packed){ o.packed = true; remesh(o); }
+  e.out.push(o);
+}
+function updateFactory(dt, now){
+  if(!S.fac.own) return;
+  beltTex.offset.y -= dt*1.6;
+  const beltSpeed = 1/.55;
+  for(const key in grid){
+    const e = grid[key], A = e.g.userData.anim;
+    if(e.k === 'belt'){
+      if(!e.item) continue;
+      const o = e.item, [dx,dz] = DIRS[e.dir];
+      e.t = Math.min(1, e.t + dt*beltSpeed);
+      o.mesh.visible = true; o.mesh.position.set(e.g.position.x + dx*(e.t-.5)*FAC.cs, .72, e.g.position.z + dz*(e.t-.5)*FAC.cs);
+      if(e.t >= 1){ const nx = front(e); if(accepts(nx, e.dir)){ e.item = null; giveTo(nx, o, e.dir); } }
+      continue;
+    }
+    if(e.k === 'seller'){ const s = e.g.userData.sign; s.scale.setScalar(Math.max(1, s.scale.x - dt*2)); s.lookAt(camera.position); continue; }
+    // bronnen
+    if(e.k === 'press'){ e.timer += dt;
+      const f = bestField(), tm = PK.press.time * FIELDS[f].hard / (1 + .2*S.upg.turbo);
+      if(A) A.position.y = 1.75 - Math.max(0, Math.sin(e.timer/tm*Math.PI*2))*.25;
+      if(e.timer >= tm && e.out.length < 2){ e.timer = 0; e.out.push(newItem(makeBale(f))); puff(e.g.position.x, 1.5, e.g.position.z, FIELDS[f].hay, 6); } }
+    else if(e.k === 'hopper'){ if(!e.busy && e.inq.length){ e.busy = e.inq.shift(); e.timer = 0; } if(e.busy){ e.timer += dt; if(e.timer >= PK.hopper.time && e.out.length < 2){ e.out.push(e.busy); e.busy = null; } } }
+    else { // verwerkende machines
+      if(!e.busy && e.inq.length){ e.busy = e.inq.shift(); e.timer = 0; }
+      if(e.busy){ e.timer += dt; if(A){ if(e.k === 'packer') A.rotation.x = Math.sin(now*12)*.6; else A.rotation.x += dt*14; }
+        if(Math.random() < dt*4) puff(e.g.position.x, 1.8, e.g.position.z, e.k === 'sorter' ? 0xf2d27a : 0xffffff, 1);
+        if(e.timer >= PK[e.k].time && e.out.length < 4){ const o = e.busy; e.busy = null; machineWork(e, o); } }
+    }
+    // naar buiten via de voorkant
+    if(e.out.length){ const nx = front(e), o = e.out[0];
+      o.mesh.visible = true; const [dx,dz] = DIRS[e.dir]; o.mesh.position.set(e.g.position.x + dx*.75, .9, e.g.position.z + dz*.75);
+      if(accepts(nx, e.dir)){ e.out.shift(); giveTo(nx, o, e.dir); } }
+  }
+  sellSfx -= dt; if(sellSum > 0 && sellSfx <= 0){ floater('+' + eur(sellSum), sellAt.g.position.x, 2.6, sellAt.g.position.z, '#f2c14e', true); SFX.coin(); popMoney(); sellSum = 0; sellSfx = .8; }
+}
+// je hooimachines storten hun oogst in de stortbak
+function toHopper(f, items){
+  if(!hopper || hopper.inq.length >= 40) return false;
+  hopper.inq.push(newItem(makeBale(f, items))); hopper.inq[hopper.inq.length-1].mesh.visible = false; return true;
+}
+function dumpBag(){
+  if(!S.bag.length){ toast('Je rugzak is leeg', '#fff'); return; }
+  const room = 40 - hopper.inq.length; if(room <= 0){ toast('De stortbak zit vol!', '#fff'); return; }
+  const n = Math.min(room, S.bag.length);
+  S.bag.splice(0, n).forEach(it => { const o = newItem({k:'item', it}); o.mesh.visible = false; hopper.inq.push(o); });
+  toast(`${n} schatten in de stortbak gegooid. Ze gaan nu de fabriek door!`, '#e0a020'); SFX.whoosh(); updateHUD(); save();
+}
+
+// ---- bouwen -------------------------------------------------------------
+function makeGhost(){
+  if(ghost) scene.remove(ghost);
+  const k = PIECES[buildSel].k; ghost = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.9, k === 'belt' ? .5 : 1.6, 1.9), new THREE.MeshBasicMaterial({color:0x7ccf43, transparent:true, opacity:.35, depthWrite:false}));
+  m.position.y = k === 'belt' ? .25 : .8; ghost.add(m); ghost.userData.m = m;
+  const a = new THREE.Mesh(new THREE.ConeGeometry(.35,.8,4), new THREE.MeshBasicMaterial({color:0xffcc33})); a.rotation.x = -Math.PI/2; a.position.set(0, k === 'belt' ? .8 : 1.9, -.6); ghost.add(a);
+  scene.add(ghost); ghost.visible = false;
+}
+function renderBuildBar(){
+  $('bslots').innerHTML = PIECES.map((p,i) => { const c = pieceCost(p.k), full = p.max && facCount(p.k) >= p.max;
+    return `<div class="bslot${i===buildSel?' sel':''}${!full && S.money >= c ? '' : ' poor'}" data-b="${i}"><kbd>${i+1}</kbd><i style="background:${p.col}"></i><b>${p.n}</b><span>${full ? 'max 1' : eur(c)}</span></div>`; }).join('');
+  $('bhelp').textContent = PIECES[buildSel].d;
+}
+function setBuild(on){
+  if(on && !S.fac.own){ toast(`Koop eerst het fabrieksterrein (${eur(FAC.cost)}) bij het bordje`, '#fff'); return; }
+  build = on; $('build').classList.toggle('hidden', !on); document.body.classList.toggle('building', on);
+  if(on){ makeGhost(); renderBuildBar(); if(!S.talked.build){ S.talked.build = true; toast('Klik = neerzetten · R = draaien · rechts klikken = weghalen · B = klaar', '#ffcc33', true); } }
+  else if(ghost){ scene.remove(ghost); ghost = null; }
+}
+$('bslots').onclick = e => { const s = e.target.closest('[data-b]'); if(s){ buildSel = +s.dataset.b; makeGhost(); renderBuildBar(); } };
+function aimCell(){
+  const o = new THREE.Vector3(), d = new THREE.Vector3(); camera.getWorldPosition(o); camera.getWorldDirection(d);
+  if(d.y > -.02) return null;
+  const t = -o.y / d.y; if(t > 26) return null;
+  const x = o.x + d.x*t, z = o.z + d.z*t, i = Math.floor((x - FAC.x0)/FAC.cs), j = Math.floor((z - FAC.z0)/FAC.cs);
+  if(i < 0 || j < 0 || i >= FAC.n || j >= FAC.n) return null;
+  return {i, j};
+}
+function canPlace(){
+  if(!aim) return false; const p = PIECES[buildSel];
+  if(grid[aim.i+','+aim.j]) return false;
+  if(p.max && facCount(p.k) >= p.max) return false;
+  if(p.k !== 'belt' && Math.hypot(cellX(aim.i)-P.pos.x, cellZ(aim.j)-P.pos.z) < 1.4) return false;   // niet op jezelf
+  return S.money >= pieceCost(p.k);
+}
+function placePiece(){
+  if(!canPlace()){ if(aim && !grid[aim.i+','+aim.j] && S.money < pieceCost(PIECES[buildSel].k)) toast(`Je hebt ${eur(pieceCost(PIECES[buildSel].k))} nodig`, '#fff'); return; }
+  const p = PIECES[buildSel], c = pieceCost(p.k);
+  S.money -= c; S.fac.cells.push([aim.i, aim.j, p.k, buildDir]); makePiece(p.k, aim.i, aim.j, buildDir);
+  SFX.clang(); puff(cellX(aim.i), .5, cellZ(aim.j), 0xcccccc, 8); renderBuildBar(); updateHUD(); save();
+}
+function removeAt(){
+  if(!aim) return; const e = grid[aim.i+','+aim.j]; if(!e) return;
+  removePiece(e); const idx = S.fac.cells.findIndex(c => c[0] === e.i && c[1] === e.j); S.fac.cells.splice(idx,1);
+  const back = Math.round(pieceCost(e.k) * (e.k === 'belt' ? 1 : .5)); S.money += back;
+  floater('+' + eur(back), cellX(e.i), 1.5, cellZ(e.j), '#fff', true); SFX.whoosh(); renderBuildBar(); updateHUD(); save();
+}
+function updateBuild(){
+  if(!build) return;
+  aim = aimCell();
+  if(!ghost) makeGhost();
+  ghost.visible = !!aim;
+  if(aim){ ghost.position.set(cellX(aim.i), 0, cellZ(aim.j)); ghost.rotation.y = -buildDir*Math.PI/2;
+    const has = grid[aim.i+','+aim.j]; ghost.userData.m.material.color.setHex(has ? 0xff8a1a : canPlace() ? 0x7ccf43 : 0xd63b2f);
+    $('ptxt').textContent = has ? `${PK[has.k].n} · rechts klikken = weghalen` : `${PIECES[buildSel].n} · klik = neerzetten (${eur(pieceCost(PIECES[buildSel].k))}) · R = draaien`; }
+  else $('ptxt').textContent = 'Kijk naar het fabrieksterrein om te bouwen';
+  $('bar').style.display = 'none';
+}
+// opgeslagen fabriek opbouwen
+S.fac.cells.forEach(([i,j,k,d]) => { if(PK[k]) makePiece(k,i,j,d); });
+
 // ---- Start + offline verdiensten ------------------------------------------
 let offlineGain = 0;
 if(S.last && S.autoRate > 0){
@@ -1152,7 +2019,7 @@ if(S.last && S.autoRate > 0){
 }
 $('playBtn').onclick = () => {
   started = true; $('start').classList.add('hidden'); $('hud').classList.remove('hidden');
-  try{ AC = AC || new (window.AudioContext || window.webkitAudioContext)(); }catch(e){}
+  initAudio(); applyCrafts(); $('musBtn').textContent = 'Muziek: ' + (S.music === false ? 'uit' : 'aan');
   if(offlineGain > 0){ addMoney(offlineGain, true); toast(`Offline verdiend: ${eur(offlineGain)}`, '#3a8f5c'); offlineGain = 0; save(); }
   lock(); updateHUD(); updateStations(); renderGoal();
   if(S.earned === 0) setTimeout(() => toast('Loop naar het hooi in de Weide en houd E ingedrukt', '#f2c14e'), 600);
@@ -1162,7 +2029,7 @@ $('playBtn').onclick = () => {
 //  SPEL-LUS (elke frame)
 // =====================================================================
 const clock = new THREE.Clock();
-let walkPhase = 0, saveTimer = 0, rateTimer = 0;
+let walkPhase = 0, saveTimer = 0, rateTimer = 0, lastStep = 0;
 syncWorkers();
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w,h); camera.aspect = w/h; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -1172,7 +2039,8 @@ function frame(){
   const dt = Math.min(clock.getDelta(), .05), now = performance.now()/1000;
 
   if(started){
-    if(!paused()){
+    if(!paused() && TR.on) driveUpdate(dt, now);
+    else if(!paused()){
       if(keys.ArrowLeft) P.yaw += 2*dt; if(keys.ArrowRight) P.yaw -= 2*dt;
       const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
       let mx = 0, mz = 0;
@@ -1182,42 +2050,50 @@ function frame(){
       if(keys.KeyD){ mx -= fz; mz += fx; }
       const ml = Math.hypot(mx,mz), moving = ml > 0;
       const speed = 6 * (1 + .12*S.upg.boots) * (keys.ShiftLeft || keys.ShiftRight ? 1.6 : 1);
-      if(moving){ P.pos.x += mx/ml*speed*dt; P.pos.z += mz/ml*speed*dt; walkPhase += dt*speed*1.6; }
+      if(moving){ P.pos.x += mx/ml*speed*dt; P.pos.z += mz/ml*speed*dt; walkPhase += dt*speed*1.6;
+        if(P.ground && Math.floor(walkPhase/Math.PI) !== lastStep){ lastStep = Math.floor(walkPhase/Math.PI); SFX.step(); } }
       if(keys.Space && P.ground){ P.vy = 7; P.ground = false; }
       P.vy -= 20*dt; P.pos.y += P.vy*dt;
       if(P.pos.y <= 0){ P.pos.y = 0; P.vy = 0; P.ground = true; }
       collide(P.pos, .45);
 
-      target = findTarget();
+      target = build ? null : findTarget();
       let msg = '', prog = -1;
       if(target){
         if(target.type === 'stack'){
           const s = target.s, full = S.bag.length >= cap(S.upg.bag) && !S.upg.cart;
-          if(full) msg = 'Rugzak vol! Verkoop bij de markt (of koop een verkoopkar)';
+          if(s.crow) msg = 'Er zit een kraai op dit hooi! Druk E om hem weg te jagen';
+          else if(full) msg = 'Rugzak vol! Verkoop bij de markt (of koop een verkoopkar)';
           else if(keys.KeyE || (keys.Mouse && locked)){
             if(s.busy){ s.busy.t = null; s.busy = null; }   // jij neemt het over van een knecht
             s.p += searchSpeed(s) * dt; prog = s.p; msg = s.gold > 0 ? 'Zoeken in GOUD...' : 'Zoeken...';
             s.g.rotation.z = Math.sin(now*40)*.04;
             if(Math.random() < dt*14) puff(s.x, 1.5*(1-s.p*.5), s.z, FIELDS[s.f].hay, 1);
-            if(Math.random() < dt*6) beep(rnd(120,200), .04, 'sawtooth', .02);
+            if(Math.random() < dt*7) SFX.rustle();
             if(s.p >= 1) finishStack(s, 'player');
           } else { msg = (s.gold > 0 ? 'Gouden hooiberg! ' : '') + (s.p > 0 ? 'Houd E ingedrukt om verder te zoeken' : `Houd E ingedrukt om te zoeken (${FIELDS[s.f].n})`); prog = s.p > 0 ? s.p : -1; }
         }
         else if(target.type === 'station') msg = `E: ${target.st.label}` + (target.st.can ? ' (je kunt iets kopen!)' : '');
         else if(target.type === 'market') msg = S.bag.length ? `E: alles verkopen voor ${eur(bagValue())}` : 'Markt: hier verkoop je je vondsten';
         else if(target.type === 'field') msg = `E: ${FIELDS[target.i].n} kopen voor ${eur(FIELDS[target.i].cost)}`;
-      }
+        else if(target.type === 'tractor') msg = 'F: instappen in je trekker';
+        else if(target.type === 'npc') msg = `E: praten met ${target.n.name}`;
+        else if(target.type === 'facbuy') msg = `E: fabrieksterrein kopen voor ${eur(FAC.cost)}`;
+        else if(target.type === 'hopper') msg = S.bag.length ? `E: je rugzak in de stortbak gooien (${S.bag.length} schatten)` : 'Stortbak: hier komt de oogst van je hooimachines';
+      } else if(!build && S.fac.own && nearFactory(2)) msg = 'B: bouwen in je fabriek';
       $('ptxt').textContent = msg;
       $('bar').style.display = prog >= 0 ? 'block' : 'none';
       if(prog >= 0) $('barfill').style.width = Math.min(100, prog*100) + '%';
+      if(build) updateBuild();
 
       player.position.copy(P.pos); player.rotation.y = P.yaw;
       const swing = moving && P.ground ? Math.sin(walkPhase)*.7 : 0;
       animLimbs(pLimbs, swing, (keys.KeyE && target && target.type==='stack') ? Math.sin(now*14)*.9 : undefined);
     }
-    player.visible = thirdPerson;
+    player.visible = thirdPerson && !TR.on;
     const head = new THREE.Vector3(P.pos.x, P.pos.y + 1.7, P.pos.z);
-    if(thirdPerson){
+    if(TR.on) driveCamera();
+    else if(thirdPerson){
       const back = new THREE.Vector3(Math.sin(P.yaw)*Math.cos(P.pitch), -Math.sin(P.pitch), Math.cos(P.yaw)*Math.cos(P.pitch));
       camera.position.copy(head).addScaledVector(back, 5.5); camera.position.y = Math.max(.5, camera.position.y + .6);
       camera.lookAt(head.x, head.y + .4, head.z);
@@ -1226,6 +2102,8 @@ function frame(){
     // automatisering loopt altijd door, ook als de schuur open is
     updateWorkers(dt, now);
     updateGold(dt);
+    updateFactory(dt, now);
+    updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateCompass(); updateWorld(dt, now);
     rateTimer += dt; if(rateTimer > .5){ updateRate(); checkGoal(); updateStations(); rateTimer = 0; $('money').textContent = eur(S.money); if(menuOpen) $('mmoney').textContent = eur(S.money) + (S.stars ? `  ★${S.stars}` : ''); }
     saveTimer += dt; if(saveTimer > 5){ save(); saveTimer = 0; }
   } else {
@@ -1259,7 +2137,7 @@ function frame(){
   }
   STATIONS.forEach(st => { st.ring.scale.setScalar(st.can ? 1 + Math.sin(now*5)*.1 : 1); });
   spinners.forEach(o => { o.rotation.y += dt*1.5; o.position.y = 1.7 + Math.sin(now*2)*.1; });
-  clouds.forEach(c => { c.position.x += dt*1.5; if(c.position.x > 160) c.position.x = -160; });
+  clouds.forEach(c => { c.position.x += dt*1.5; if(c.position.x > 260) c.position.x = -260; });
   renderer.render(scene, camera);
 }
 frame();
