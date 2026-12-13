@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function(){var t;try{t=localStorage.getItem('va-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})()</script>
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<title>Mijn planning</title>
+<link rel="icon" href="/img/icoon.svg">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/inter-latin-wght-normal.woff2) format('woff2-variations'),url(/fonts/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations'),url(/fonts/inter-latin-ext-wght-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--navy:#1E3A5F;--blue:#0284C7;--sky:#38BDF8;--ink:#252a31;--muted:#5d6876;--line:#e4e8ee;--surface:#f6f8fb;--bg:#fff;--card:#fff;--accent:#e8f4fd;
+--tpi-bg:#fdf3c7;--tpi-fg:#7a4a06;--gym-bg:#d9f5e6;--gym-fg:#0d5a3c;--scr-bg:#ece6fb;--scr-fg:#4c2a9e;--ex-bg:#fde4e1;--ex-fg:#8f2219;--warn:#b45309}
+html[data-theme=dark]{--navy:#8fd0f7;--blue:#38BDF8;--ink:#e7ecf3;--muted:#9eabbc;--line:#223047;--surface:#0f1828;--bg:#0b1220;--card:#121c2d;--accent:#15304a;
+--tpi-bg:#3b2f0b;--tpi-fg:#f6d77a;--gym-bg:#0d3326;--gym-fg:#8ee4b9;--scr-bg:#2a1f4d;--scr-fg:#c9b8ff;--ex-bg:#43181a;--ex-fg:#ffb4ad;--warn:#f0a35b;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--surface);-webkit-font-smoothing:antialiased;line-height:1.45}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:1000px;margin:0 auto;padding:40px 20px 56px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
+.eyebrow:before{content:"";width:22px;height:1px;background:var(--blue)}
+h1{margin-top:12px;font-size:clamp(28px,5vw,38px);font-weight:650;letter-spacing:-.02em;color:var(--ink)}
+.sub{margin-top:6px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(20,30,50,.04)}
+.stats{display:grid;gap:14px;margin-top:28px}
+@media(min-width:720px){.stats{grid-template-columns:repeat(3,1fr)}}
+.stat{padding:18px 20px}
+.stat .k{font-size:14px;color:var(--muted)}
+.stat .v{margin-top:4px;font-size:30px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .s{margin-top:2px;font-size:12px;color:var(--muted)}
+.row{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-top:6px}
+.row b{font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar>i{display:block;height:100%;background:var(--blue);border-radius:99px;transition:width .3s}
+.today{margin-top:28px;padding:22px 24px}
+.th{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.th h2{font-size:20px;font-weight:650;letter-spacing:-.01em}
+.pill{display:inline-block;border-radius:99px;background:var(--accent);color:var(--blue);font-size:12px;font-weight:500;padding:2px 10px}
+ul.tasks{list-style:none;display:grid;gap:12px;margin-top:18px}
+li.task{display:flex;gap:12px;align-items:flex-start}
+.cb{margin-top:1px;width:20px;height:20px;flex:none;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--line);border-radius:5px;background:var(--card);transition:background .15s,border-color .15s}
+.cb:hover{border-color:var(--blue)}
+.cb.on{background:var(--navy);border-color:var(--navy);color:var(--bg)}
+html[data-theme=dark] .cb.on{background:var(--blue);border-color:var(--blue)}
+.cb svg{width:14px;height:14px}
+.tbody{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:flex-start;min-width:0}
+.badge{display:inline-flex;align-items:center;border-radius:5px;padding:1px 6px;font-size:11px;font-weight:650;flex:none}
+.k-omc{background:var(--accent);color:var(--blue)}.k-tpi{background:var(--tpi-bg);color:var(--tpi-fg)}.k-gym{background:var(--gym-bg);color:var(--gym-fg)}.k-scr{background:var(--scr-bg);color:var(--scr-fg)}.k-ex{background:var(--ex-bg);color:var(--ex-fg)}
+.tl{font-size:14px}.tl.done{color:var(--muted);text-decoration:line-through}
+.mut{color:var(--muted)}
+.note{margin-top:14px;font-size:14px;color:var(--muted)}
+.hrs{display:flex;align-items:center;gap:8px;font-size:14px}
+.sep{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.sb{width:28px;height:28px;border:1px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1}
+.sb:hover{border-color:var(--blue);color:var(--blue)}
+.hv{min-width:78px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+label.nt{display:block;margin-top:14px;font-size:14px;color:var(--muted)}
+textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;resize:vertical}
+textarea:focus{outline:none;border-color:var(--blue)}
+h2.sec{margin-top:40px;font-size:20px;font-weight:650;letter-spacing:-.01em}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding-bottom:6px}
+.tab{flex:none;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;font-size:14px}
+.tab:hover{border-color:var(--blue);color:var(--blue)}
+.tab.cur{border-color:var(--blue)}
+.tab.on{background:var(--navy);border-color:var(--navy);color:var(--bg)}
+html[data-theme=dark] .tab.on{background:var(--blue);border-color:var(--blue)}
+.week{margin-top:10px;overflow:hidden}
+.wh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:12px 20px;border-bottom:1px solid var(--line);font-size:14px}
+.wh b{font-weight:600}
+ul.days{list-style:none}
+li.day{display:grid;gap:10px;padding:16px 20px;border-top:1px solid var(--line)}
+li.day:first-child{border-top:0}
+@media(min-width:640px){li.day{grid-template-columns:150px 1fr}}
+li.day.is-today{background:var(--accent)}
+li.day.rest:not(.is-today){background:var(--surface)}
+.dl{font-weight:600}.rest .dl{color:var(--muted)}
+.dl small{margin-left:6px;font-size:12px;color:var(--blue);font-weight:600}
+.dp{font-size:12px;color:var(--muted)}
+.open{margin-top:4px;font-size:12px;color:var(--warn)}
+.dc{display:grid;gap:10px}
+.dc ul.tasks{margin-top:0;gap:10px}
+details.rit{margin-top:40px;padding:18px 20px}
+details.rit summary{cursor:pointer;list-style:none;font-size:18px;font-weight:650;display:flex;justify-content:space-between}
+details.rit summary::-webkit-details-marker{display:none}
+details.rit summary:after{content:"▾";color:var(--muted)}
+details[open].rit summary:after{content:"▴"}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+td{padding:8px 12px 8px 0;border-top:1px solid var(--line);vertical-align:top}
+td:first-child{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+td:nth-child(2){font-weight:500}
+@media(max-width:600px){td:nth-child(3){display:none}}
+.foot{margin-top:36px;font-size:12px;color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.bar>i,.cb{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p class="eyebrow">Mijn planning</p>
+  <h1>Eén dag tegelijk</h1>
+  <p class="sub">14 december – 5 maart · OMC-tentamen, TPI-opdrachten en scriptie</p>
+
+  <section class="stats" aria-label="Overzicht">
+    <div class="card stat"><p class="k">Tot het OMC-tentamen</p><p class="v" id="cd-exam">–</p><p class="s">do 28 jan · 08:30–10:30</p></div>
+    <div class="card stat"><p class="k">Tot je scriptie af is</p><p class="v" id="cd-thesis">–</p><p class="s">doel: vr 5 mrt</p></div>
+    <div class="card stat"><p class="k">Deze week</p><div id="thisweek"></div></div>
+  </section>
+
+  <section class="card today" id="today" aria-live="polite"><p class="mut">Even laden…</p></section>
+
+  <h2 class="sec" id="weken">Per week</h2>
+  <div class="tabs" id="tabs" role="tablist" aria-labelledby="weken"></div>
+  <div class="card week" id="week"></div>
+
+  <details class="card rit">
+    <summary>Dagritme op een werkdag (7 uur)</summary>
+    <table><tbody id="ritme"></tbody></table>
+  </details>
+
+  <p class="foot">Je vinkjes, uren en notities worden alleen in deze browser bewaard. Op een ander apparaat begin je met een lege lijst.</p>
+</main>
+
+<script>
+var PLAN = [{"date": "2026-12-14", "label": "ma 14 dec", "week": 51, "phase": "Opstart", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2026-12-14-omc-1", "kind": "omc", "label": "Opstart: typ 'studeer' in Claude Code (intake), Mock Exam 1 doorbladeren (niet maken), gemarkeerd boek laten printen + tabs regelen", "hours": 2}, {"id": "2026-12-14-omc-2", "kind": "omc", "label": "Blok 1: prestatie-indicatoren + reader (Lecture 1a/1b)", "hours": 5}, {"id": "2026-12-14-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2026-12-15", "label": "di 15 dec", "week": 51, "phase": "Ronde 1: stof", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2026-12-15-omc-1", "kind": "omc", "label": "Blok 1 afmaken: samenvatting + Tutorial 1", "hours": 3}, {"id": "2026-12-15-omc-2", "kind": "omc", "label": "Blok 2: definities en variabiliteit (FP 7.1, 7.2.1, 8.1–8.3)", "hours": 4}]}, {"date": "2026-12-16", "label": "wo 16 dec", "week": 51, "phase": "Ronde 1: stof", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2026-12-16-omc-1", "kind": "omc", "label": "Blok 2 afmaken: samenvatting + opgaven", "hours": 3}, {"id": "2026-12-16-omc-2", "kind": "omc", "label": "Blok 3: wachtrijen op één station (FP 8.6, Lecture 2)", "hours": 4}, {"id": "2026-12-16-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2026-12-17", "label": "do 17 dec", "week": 51, "phase": "Ronde 1: stof", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2026-12-17-omc-1", "kind": "omc", "label": "Blok 3 verder: Lecture 2 with practice + Tutorial 2", "hours": 4}, {"id": "2026-12-17-tpi-2", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vr 18 dec)", "hours": 3}]}, {"date": "2026-12-18", "label": "vr 18 dec", "week": 51, "phase": "Ronde 1: stof", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2026-12-18-omc-1", "kind": "omc", "label": "Blok 3 afmaken: opgaven 8.2 en 8.5 + samenvatting", "hours": 7}, {"id": "2026-12-18-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2026-12-19", "label": "za 19 dec", "week": 51, "phase": "Ronde 1: stof", "dayType": "zaterdag", "target": 4, "tasks": [{"id": "2026-12-19-omc-1", "kind": "omc", "label": "Weekreview + inhalen + overhoor blok 1–3", "hours": 4}]}, {"date": "2026-12-20", "label": "zo 20 dec", "week": 51, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij. Zondagavond 15 min: kijk de week vooruit."}, {"date": "2026-12-21", "label": "ma 21 dec", "week": 52, "phase": "Ronde 1: stof", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2026-12-21-omc-1", "kind": "omc", "label": "Blok 4: variabiliteit, flow en pooling (FP 8.4, 8.5, 8.8.1, 8.8.3, 8.9) + opgaven 8.6 en 8.8", "hours": 7}, {"id": "2026-12-21-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2026-12-22", "label": "di 22 dec", "week": 52, "phase": "Ronde 1: stof", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2026-12-22-omc-1", "kind": "omc", "label": "Blok 5: variabiliteits-, flow- en batchingwetten (FP 9.1–9.4) + opgaven 9.3 en 9.4", "hours": 7}]}, {"date": "2026-12-23", "label": "wo 23 dec", "week": 52, "phase": "Ronde 1: stof", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2026-12-23-tpi-1", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vóór kerst; do en vr zijn vrij)", "hours": 3}, {"id": "2026-12-23-omc-2", "kind": "omc", "label": "Blok 6: Little's Law, best/worst/practical worst case (FP 7.2–7.5)", "hours": 4}, {"id": "2026-12-23-gym", "kind": "gym", "label": "Gym", "hours": 0}], "note": "Laatste werkdag voor kerst."}, {"date": "2026-12-24", "label": "do 24 dec", "week": 52, "phase": "Feestdagen", "dayType": "feestdag", "target": 0, "tasks": [], "rest": "Kerstavond — vrij"}, {"date": "2026-12-25", "label": "vr 25 dec", "week": 52, "phase": "Feestdagen", "dayType": "feestdag", "target": 0, "tasks": [], "rest": "Eerste Kerstdag — vrij"}, {"date": "2026-12-26", "label": "za 26 dec", "week": 52, "phase": "Feestdagen", "dayType": "feestdag", "target": 0, "tasks": [], "rest": "Tweede Kerstdag — vrij"}, {"date": "2026-12-27", "label": "zo 27 dec", "week": 52, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [{"id": "2026-12-27-gym", "kind": "gym", "label": "Gym (als de sportschool open is)", "hours": 0}], "rest": "Vrij. Zondagavond 15 min: kijk de week vooruit."}, {"date": "2026-12-28", "label": "ma 28 dec", "week": 53, "phase": "Ronde 1: stof", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2026-12-28-omc-1", "kind": "omc", "label": "Blok 6 afmaken: Lecture 5, Tutorial 5 + opgaven 7.1, 7.4 en 7.5", "hours": 7}, {"id": "2026-12-28-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2026-12-29", "label": "di 29 dec", "week": 53, "phase": "Ronde 1: stof", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2026-12-29-omc-1", "kind": "omc", "label": "Blok 7: cycle time en verbeteren (FP 9.5–9.8, Lecture 6, Tutorial 6)", "hours": 7}]}, {"date": "2026-12-30", "label": "wo 30 dec", "week": 53, "phase": "Ronde 1: stof", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2026-12-30-tpi-1", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vóór Nieuwjaar; vr is vrij)", "hours": 3}, {"id": "2026-12-30-omc-2", "kind": "omc", "label": "Blok 7 afmaken: opgaven 9.10, 9.12 en 9.16", "hours": 4}, {"id": "2026-12-30-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2026-12-31", "label": "do 31 dec", "week": 53, "phase": "Feestdagen", "dayType": "feestdag", "target": 0, "tasks": [], "rest": "Oudejaarsdag — vrij"}, {"date": "2027-01-01", "label": "vr 1 jan", "week": 53, "phase": "Feestdagen", "dayType": "feestdag", "target": 0, "tasks": [], "rest": "Nieuwjaarsdag — vrij"}, {"date": "2027-01-02", "label": "za 2 jan", "week": 53, "phase": "Ronde 1: stof", "dayType": "zaterdag", "target": 4, "tasks": [{"id": "2027-01-02-omc-1", "kind": "omc", "label": "Blok 8: Assignments 1–3 (ontwerpvragen) + per blok je zekerheid (1–5) invullen", "hours": 4}, {"id": "2027-01-02-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-01-03", "label": "zo 3 jan", "week": 53, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij. Zondagavond 15 min: kijk de week vooruit."}, {"date": "2027-01-04", "label": "ma 4 jan", "week": 1, "phase": "Ronde 1: stof", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-04-omc-1", "kind": "omc", "label": "Blok 8 afmaken: MCQs 2025-2026 + sample solutions", "hours": 7}, {"id": "2027-01-04-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-01-05", "label": "di 5 jan", "week": 1, "phase": "Ronde 2: oefenen", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-05-omc-1", "kind": "omc", "label": "Opgaven door elkaar blok 1–4 + snel opzoeken in je boek oefenen", "hours": 7}]}, {"date": "2027-01-06", "label": "wo 6 jan", "week": 1, "phase": "Ronde 2: oefenen", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-06-omc-1", "kind": "omc", "label": "Opgaven door elkaar blok 5–8", "hours": 7}, {"id": "2027-01-06-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-01-07", "label": "do 7 jan", "week": 1, "phase": "Ronde 2: oefenen", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-07-omc-1", "kind": "omc", "label": "Je zwakste blok opnieuw", "hours": 4}, {"id": "2027-01-07-tpi-2", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vr 8 jan)", "hours": 3}]}, {"date": "2027-01-08", "label": "vr 8 jan", "week": 1, "phase": "Ronde 2: oefenen", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-08-omc-1", "kind": "omc", "label": "Oefententamen 1: Mock Exam 1, 08:30–10:30 + nakijken + fouten noteren", "hours": 7}, {"id": "2027-01-08-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-01-09", "label": "za 9 jan", "week": 1, "phase": "Ronde 2: oefenen", "dayType": "zaterdag", "target": 4, "tasks": [{"id": "2027-01-09-omc-1", "kind": "omc", "label": "Fouten uit Mock Exam 1 opnieuw maken + zwakke punten", "hours": 4}]}, {"date": "2027-01-10", "label": "zo 10 jan", "week": 1, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij. Zondagavond 15 min: kijk de week vooruit."}, {"date": "2027-01-11", "label": "ma 11 jan", "week": 2, "phase": "Ronde 2: oefenen", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-11-omc-1", "kind": "omc", "label": "Zwakke punten uit Mock Exam 1", "hours": 7}, {"id": "2027-01-11-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-01-12", "label": "di 12 jan", "week": 2, "phase": "Ronde 2: oefenen", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-12-omc-1", "kind": "omc", "label": "Practice Questions WTBT/WIBT, deel 1", "hours": 7}]}, {"date": "2027-01-13", "label": "wo 13 jan", "week": 2, "phase": "Ronde 2: oefenen", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-13-omc-1", "kind": "omc", "label": "Samenvattingen blok 1–8 herhalen + tabs en opzoeken checken", "hours": 7}, {"id": "2027-01-13-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-01-14", "label": "do 14 jan", "week": 2, "phase": "Ronde 2: oefenen", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-14-omc-1", "kind": "omc", "label": "Practice Questions, deel 2", "hours": 4}, {"id": "2027-01-14-tpi-2", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vr 15 jan)", "hours": 3}]}, {"date": "2027-01-15", "label": "vr 15 jan", "week": 2, "phase": "Ronde 3: oefententamens", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-15-omc-1", "kind": "omc", "label": "Oefententamen 2: Practice Exam A, 08:30–10:30 + nakijken", "hours": 7}, {"id": "2027-01-15-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-01-16", "label": "za 16 jan", "week": 2, "phase": "Ronde 3: oefententamens", "dayType": "zaterdag", "target": 4, "tasks": [{"id": "2027-01-16-omc-1", "kind": "omc", "label": "Foutenanalyse oefententamen 2", "hours": 4}]}, {"date": "2027-01-17", "label": "zo 17 jan", "week": 2, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij. Zondagavond 15 min: kijk de week vooruit."}, {"date": "2027-01-18", "label": "ma 18 jan", "week": 3, "phase": "Ronde 3: oefententamens", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-18-omc-1", "kind": "omc", "label": "Zwakke punten uit oefententamen 2", "hours": 7}, {"id": "2027-01-18-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-01-19", "label": "di 19 jan", "week": 3, "phase": "Ronde 3: oefententamens", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-19-omc-1", "kind": "omc", "label": "Zwakke punten + de lastigste opgaven nog een keer", "hours": 7}]}, {"date": "2027-01-20", "label": "wo 20 jan", "week": 3, "phase": "Ronde 3: oefententamens", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-20-omc-1", "kind": "omc", "label": "Oefententamen 3 (stelt de coach samen) + nakijken", "hours": 7}, {"id": "2027-01-20-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-01-21", "label": "do 21 jan", "week": 3, "phase": "Ronde 3: oefententamens", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-21-omc-1", "kind": "omc", "label": "Foutenanalyse 3 + gericht herhalen", "hours": 4}, {"id": "2027-01-21-tpi-2", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vr 22 jan)", "hours": 3}]}, {"date": "2027-01-22", "label": "vr 22 jan", "week": 3, "phase": "Ronde 3: oefententamens", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-22-omc-1", "kind": "omc", "label": "Generale repetitie: oefententamen 4, 08:30–10:30 + nakijken", "hours": 7}, {"id": "2027-01-22-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-01-23", "label": "za 23 jan", "week": 3, "phase": "Ronde 3: oefententamens", "dayType": "zaterdag", "target": 4, "tasks": [{"id": "2027-01-23-omc-1", "kind": "omc", "label": "Foutenanalyse 4, laatste gaten dichten", "hours": 4}]}, {"date": "2027-01-24", "label": "zo 24 jan", "week": 3, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij. Zondagavond 15 min: kijk de week vooruit."}, {"date": "2027-01-25", "label": "ma 25 jan", "week": 4, "phase": "Laatste loodjes", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-25-omc-1", "kind": "omc", "label": "Herhalen blok 1–4 + formules en tabs", "hours": 7}, {"id": "2027-01-25-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-01-26", "label": "di 26 jan", "week": 4, "phase": "Laatste loodjes", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-01-26-omc-1", "kind": "omc", "label": "Herhalen blok 5–8 + al je fouten nalezen", "hours": 7}]}, {"date": "2027-01-27", "label": "wo 27 jan", "week": 4, "phase": "Laatste loodjes", "dayType": "werkdag", "target": 4, "tasks": [{"id": "2027-01-27-omc-1", "kind": "omc", "label": "Lichte dag: kernpunten, geen nieuwe stof. Collegekaart, rekenmachine en boek klaarleggen. Vroeg naar bed.", "hours": 4}, {"id": "2027-01-27-gym", "kind": "gym", "label": "Gym (licht)", "hours": 0}]}, {"date": "2027-01-28", "label": "do 28 jan", "week": 4, "phase": "Tentamen", "dayType": "tentamen", "target": 0, "tasks": [{"id": "2027-01-28-tentamen-1", "kind": "tentamen", "label": "OMC-tentamen 08:30–10:30, zaal 5263.0202", "hours": 2}], "note": "Goed ontbijt, op tijd vertrekken."}, {"date": "2027-01-29", "label": "vr 29 jan", "week": 4, "phase": "Rust + scriptie", "dayType": "werkdag", "target": 3, "tasks": [{"id": "2027-01-29-tpi-1", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vandaag)", "hours": 3}, {"id": "2027-01-29-gym", "kind": "gym", "label": "Gym", "hours": 0}], "note": "Na de TPI-opdracht: vrij. Vier dat je het gedaan hebt."}, {"date": "2027-01-30", "label": "za 30 jan", "week": 4, "phase": "Rust + scriptie", "dayType": "zaterdag", "target": 3, "tasks": [{"id": "2027-01-30-scriptie-1", "kind": "scriptie", "label": "Scriptie opstarten: laatste versie teruglezen, opschrijven waar je staat, begeleider mailen", "hours": 3}]}, {"date": "2027-01-31", "label": "zo 31 jan", "week": 4, "phase": "Rust + scriptie", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij. Plan week 1 van je scriptie (15 min)."}, {"date": "2027-02-01", "label": "ma 1 feb", "week": 5, "phase": "Scriptie: plan + onderzoek", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-01-scriptie-1", "kind": "scriptie", "label": "Start scriptie: stand van zaken per hoofdstuk, lijst van wat er nog moet, afspraak met je begeleider plannen", "hours": 7}, {"id": "2027-02-01-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-02", "label": "di 2 feb", "week": 5, "phase": "Scriptie: plan + onderzoek", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-02-scriptie-1", "kind": "scriptie", "label": "Onderzoek/analyse verder (eerste punt van je lijst)", "hours": 7}]}, {"date": "2027-02-03", "label": "wo 3 feb", "week": 5, "phase": "Scriptie: plan + onderzoek", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-03-scriptie-1", "kind": "scriptie", "label": "Onderzoek/analyse verder", "hours": 7}, {"id": "2027-02-03-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-04", "label": "do 4 feb", "week": 5, "phase": "Scriptie: plan + onderzoek", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-04-scriptie-1", "kind": "scriptie", "label": "Onderzoek/analyse verder", "hours": 4}, {"id": "2027-02-04-tpi-2", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vr 5 feb)", "hours": 3}]}, {"date": "2027-02-05", "label": "vr 5 feb", "week": 5, "phase": "Scriptie: plan + onderzoek", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-05-scriptie-1", "kind": "scriptie", "label": "Analyse afronden", "hours": 7}, {"id": "2027-02-05-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-06", "label": "za 6 feb", "week": 5, "phase": "Scriptie: plan + onderzoek", "dayType": "zaterdag", "target": 4, "tasks": [{"id": "2027-02-06-scriptie-1", "kind": "scriptie", "label": "Weekreview + inhalen", "hours": 4}]}, {"date": "2027-02-07", "label": "zo 7 feb", "week": 5, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij. Zondagavond 15 min: kijk de week vooruit."}, {"date": "2027-02-08", "label": "ma 8 feb", "week": 6, "phase": "Scriptie: resultaten", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-08-scriptie-1", "kind": "scriptie", "label": "Resultaten uitwerken (tabellen/figuren)", "hours": 7}, {"id": "2027-02-08-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-09", "label": "di 9 feb", "week": 6, "phase": "Scriptie: resultaten", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-09-scriptie-1", "kind": "scriptie", "label": "Hoofdstuk resultaten schrijven", "hours": 7}]}, {"date": "2027-02-10", "label": "wo 10 feb", "week": 6, "phase": "Scriptie: resultaten", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-10-scriptie-1", "kind": "scriptie", "label": "Hoofdstuk resultaten schrijven", "hours": 7}, {"id": "2027-02-10-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-11", "label": "do 11 feb", "week": 6, "phase": "Scriptie: resultaten", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-11-scriptie-1", "kind": "scriptie", "label": "Hoofdstuk resultaten afmaken", "hours": 4}, {"id": "2027-02-11-tpi-2", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vr 12 feb)", "hours": 3}]}, {"date": "2027-02-12", "label": "vr 12 feb", "week": 6, "phase": "Scriptie: resultaten", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-12-scriptie-1", "kind": "scriptie", "label": "Resultaten nalezen + naar begeleider voor feedback", "hours": 7}, {"id": "2027-02-12-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-13", "label": "za 13 feb", "week": 6, "phase": "Scriptie: resultaten", "dayType": "zaterdag", "target": 4, "tasks": [{"id": "2027-02-13-scriptie-1", "kind": "scriptie", "label": "Weekreview + inhalen", "hours": 4}]}, {"date": "2027-02-14", "label": "zo 14 feb", "week": 6, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij. Zondagavond 15 min: kijk de week vooruit."}, {"date": "2027-02-15", "label": "ma 15 feb", "week": 7, "phase": "Scriptie: discussie + conclusie", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-15-scriptie-1", "kind": "scriptie", "label": "Discussie schrijven", "hours": 7}, {"id": "2027-02-15-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-16", "label": "di 16 feb", "week": 7, "phase": "Scriptie: discussie + conclusie", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-16-scriptie-1", "kind": "scriptie", "label": "Discussie schrijven", "hours": 7}]}, {"date": "2027-02-17", "label": "wo 17 feb", "week": 7, "phase": "Scriptie: discussie + conclusie", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-17-scriptie-1", "kind": "scriptie", "label": "Conclusie + aanbevelingen schrijven", "hours": 7}, {"id": "2027-02-17-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-18", "label": "do 18 feb", "week": 7, "phase": "Scriptie: discussie + conclusie", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-18-scriptie-1", "kind": "scriptie", "label": "Conclusie afmaken", "hours": 4}, {"id": "2027-02-18-tpi-2", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vr 19 feb)", "hours": 3}]}, {"date": "2027-02-19", "label": "vr 19 feb", "week": 7, "phase": "Scriptie: discussie + conclusie", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-19-scriptie-1", "kind": "scriptie", "label": "Inleiding en methode bijwerken zodat alles op elkaar aansluit", "hours": 7}, {"id": "2027-02-19-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-20", "label": "za 20 feb", "week": 7, "phase": "Scriptie: discussie + conclusie", "dayType": "zaterdag", "target": 4, "tasks": [{"id": "2027-02-20-scriptie-1", "kind": "scriptie", "label": "Weekreview + inhalen", "hours": 4}]}, {"date": "2027-02-21", "label": "zo 21 feb", "week": 7, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij. Zondagavond 15 min: kijk de week vooruit."}, {"date": "2027-02-22", "label": "ma 22 feb", "week": 8, "phase": "Scriptie: complete versie", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-22-scriptie-1", "kind": "scriptie", "label": "Samenvatting/abstract + referenties compleet", "hours": 7}, {"id": "2027-02-22-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-23", "label": "di 23 feb", "week": 8, "phase": "Scriptie: complete versie", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-23-scriptie-1", "kind": "scriptie", "label": "Hele scriptie doorlezen en verbeteren, deel 1", "hours": 7}]}, {"date": "2027-02-24", "label": "wo 24 feb", "week": 8, "phase": "Scriptie: complete versie", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-24-scriptie-1", "kind": "scriptie", "label": "Hele scriptie doorlezen en verbeteren, deel 2", "hours": 7}, {"id": "2027-02-24-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-25", "label": "do 25 feb", "week": 8, "phase": "Scriptie: complete versie", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-25-scriptie-1", "kind": "scriptie", "label": "Laatste check conceptversie", "hours": 4}, {"id": "2027-02-25-tpi-2", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vr 26 feb)", "hours": 3}]}, {"date": "2027-02-26", "label": "vr 26 feb", "week": 8, "phase": "Scriptie: complete versie", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-02-26-scriptie-1", "kind": "scriptie", "label": "Conceptversie naar je begeleider", "hours": 7}, {"id": "2027-02-26-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-02-27", "label": "za 27 feb", "week": 8, "phase": "Scriptie: complete versie", "dayType": "zaterdag", "target": 4, "tasks": [{"id": "2027-02-27-scriptie-1", "kind": "scriptie", "label": "Weekreview + inhalen", "hours": 4}]}, {"date": "2027-02-28", "label": "zo 28 feb", "week": 8, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij. Zondagavond 15 min: kijk de week vooruit."}, {"date": "2027-03-01", "label": "ma 1 mrt", "week": 9, "phase": "Scriptie: afronden", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-03-01-scriptie-1", "kind": "scriptie", "label": "Feedback van je begeleider verwerken", "hours": 7}, {"id": "2027-03-01-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-03-02", "label": "di 2 mrt", "week": 9, "phase": "Scriptie: afronden", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-03-02-scriptie-1", "kind": "scriptie", "label": "Feedback verwerken", "hours": 7}]}, {"date": "2027-03-03", "label": "wo 3 mrt", "week": 9, "phase": "Scriptie: afronden", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-03-03-scriptie-1", "kind": "scriptie", "label": "Opmaak, figuren, bijlagen en bronnen controleren", "hours": 7}, {"id": "2027-03-03-gym", "kind": "gym", "label": "Gym", "hours": 0}]}, {"date": "2027-03-04", "label": "do 4 mrt", "week": 9, "phase": "Scriptie: afronden", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-03-04-scriptie-1", "kind": "scriptie", "label": "Laatste controle (spelling, nummering, voorblad)", "hours": 4}, {"id": "2027-03-04-tpi-2", "kind": "tpi", "label": "TPI-opdracht maken en inleveren (deadline vr 5 mrt)", "hours": 3}]}, {"date": "2027-03-05", "label": "vr 5 mrt", "week": 9, "phase": "Scriptie: afronden", "dayType": "werkdag", "target": 7, "tasks": [{"id": "2027-03-05-scriptie-1", "kind": "scriptie", "label": "Laatste puntjes + scriptie inleveren", "hours": 7}, {"id": "2027-03-05-gym", "kind": "gym", "label": "Gym", "hours": 0}], "note": "Doel: scriptie af."}, {"date": "2027-03-06", "label": "za 6 mrt", "week": 9, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij — scriptie is af"}, {"date": "2027-03-07", "label": "zo 7 mrt", "week": 9, "phase": "Rustdag", "dayType": "vrij", "target": 0, "tasks": [], "rest": "Vrij"}];
+var WEEKS = [{"week": 51, "label": "Week 51", "range": "14 dec – 20 dec"}, {"week": 52, "label": "Week 52", "range": "21 dec – 27 dec"}, {"week": 53, "label": "Week 53", "range": "28 dec – 3 jan"}, {"week": 1, "label": "Week 1", "range": "4 jan – 10 jan"}, {"week": 2, "label": "Week 2", "range": "11 jan – 17 jan"}, {"week": 3, "label": "Week 3", "range": "18 jan – 24 jan"}, {"week": 4, "label": "Week 4", "range": "25 jan – 31 jan"}, {"week": 5, "label": "Week 5", "range": "1 feb – 7 feb"}, {"week": 6, "label": "Week 6", "range": "8 feb – 14 feb"}, {"week": 7, "label": "Week 7", "range": "15 feb – 21 feb"}, {"week": 8, "label": "Week 8", "range": "22 feb – 28 feb"}, {"week": 9, "label": "Week 9", "range": "1 mrt – 7 mrt"}];
+var RITME = [{"time": "07:30", "what": "Opstaan + ontbijt", "tip": "Eerste half uur geen telefoon"}, {"time": "08:30", "what": "Dagstart (15 min)", "tip": "Kijk hier wat vandaag af moet"}, {"time": "08:45–10:15", "what": "Focusblok 1 (90 min)", "tip": "Moeilijkste stof eerst, telefoon in een andere kamer"}, {"time": "10:15–10:30", "what": "Pauze", "tip": "Bewegen, water, niet scrollen"}, {"time": "10:30–12:00", "what": "Focusblok 2 (90 min)", "tip": ""}, {"time": "12:00–13:00", "what": "Lunch + even naar buiten", "tip": ""}, {"time": "13:00–14:30", "what": "Focusblok 3 (90 min)", "tip": "Op TPI-dagen: TPI-opdracht"}, {"time": "14:30–14:45", "what": "Pauze", "tip": ""}, {"time": "14:45–16:15", "what": "Focusblok 4 (90 min)", "tip": "Op TPI-dagen: TPI-opdracht afmaken"}, {"time": "16:15–16:30", "what": "Pauze", "tip": ""}, {"time": "16:30–17:15", "what": "Focusblok 5 (45 min)", "tip": "Herhaal kort wat je vandaag deed"}, {"time": "17:15", "what": "Afsluiten", "tip": "Vinkjes en uren hier invullen"}, {"time": "17:45–19:00", "what": "Gym (ma / wo / vr)", "tip": ""}, {"time": "23:00", "what": "Slapen", "tip": "7–8 uur slaap"}];
+var EXAM = "2027-01-28", THESIS = "2027-03-05", KEY = "mijneigenplanning-v1";
+var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+var KIND = { omc:["OMC","k-omc"], tpi:["TPI","k-tpi"], gym:["Gym","k-gym"], scriptie:["Scriptie","k-scr"], tentamen:["Tentamen","k-ex"] };
+
+function load() {
+  try {
+    var p = JSON.parse(localStorage.getItem(KEY) || "{}");
+    return { done: p.done || {}, hours: p.hours || {}, notes: p.notes || {} };
+  } catch (e) { return { done: {}, hours: {}, notes: {} }; }
+}
+var state = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+function todayStr() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+function daysBetween(a, b) {
+  var x = a.split("-").map(Number), y = b.split("-").map(Number);
+  return Math.round((Date.UTC(y[0], y[1] - 1, y[2]) - Date.UTC(x[0], x[1] - 1, x[2])) / 864e5);
+}
+function fmt(n) { return n.toLocaleString("nl-NL", { maximumFractionDigits: 1 }); }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function countdown(target) {
+  var n = daysBetween(TODAY, target);
+  return n > 1 ? n + " dagen" : n === 1 ? "morgen" : n === 0 ? "vandaag" : "gehaald";
+}
+
+var TODAY = todayStr();
+var FIRST = PLAN[0], LAST = PLAN[PLAN.length - 1];
+function focusDay() {
+  if (TODAY < FIRST.date) return { day: FIRST, head: daysBetween(TODAY, FIRST.date) === 1 ? "Morgen" : "Eerste dag" };
+  if (TODAY > LAST.date) return { day: LAST, head: "Laatste dag" };
+  for (var i = 0; i < PLAN.length; i++) if (PLAN[i].date === TODAY) return { day: PLAN[i], head: "Vandaag" };
+  return { day: FIRST, head: "Eerste dag" };
+}
+var FOCUS = focusDay();
+var CURWEEK = FOCUS.day.week;
+var selWeek = CURWEEK;
+
+function weekStats(w) {
+  var days = PLAN.filter(function (d) { return d.week === w; });
+  var tasks = [].concat.apply([], days.map(function (d) { return d.tasks; }));
+  function count(kind) {
+    var l = kind ? tasks.filter(function (t) { return t.kind === kind; }) : tasks;
+    return { done: l.filter(function (t) { return state.done[t.id]; }).length, total: l.length };
+  }
+  return {
+    days: days,
+    target: days.reduce(function (s, d) { return s + d.target; }, 0),
+    hours: days.reduce(function (s, d) { return s + (state.hours[d.date] || 0); }, 0),
+    all: count(), gym: count("gym"), tpi: count("tpi")
+  };
+}
+
+function taskHTML(t) {
+  var d = !!state.done[t.id], k = KIND[t.kind];
+  return '<li class="task"><button type="button" class="cb' + (d ? " on" : "") + '" role="checkbox" aria-checked="' + d + '" aria-label="' + esc(t.label) + '" data-toggle="' + t.id + '">' + (d ? CHECK : "") + '</button>' +
+    '<div class="tbody"><span class="badge ' + k[1] + '">' + k[0] + '</span><span class="tl' + (d ? " done" : "") + '">' + esc(t.label) +
+    (t.hours > 0 && t.kind !== "tentamen" ? ' <span class="mut">· ' + fmt(t.hours) + ' u</span>' : "") + '</span></div></li>';
+}
+function stepperHTML(day) {
+  var v = state.hours[day.date] || 0;
+  return '<div class="hrs"><span class="mut">Gewerkt</span>' +
+    '<button type="button" class="sb" data-step="' + day.date + '" data-delta="-0.5" aria-label="Half uur minder">−</button>' +
+    '<span class="hv">' + fmt(v) + ' / ' + fmt(day.target) + ' u</span>' +
+    '<button type="button" class="sb" data-step="' + day.date + '" data-delta="0.5" aria-label="Half uur meer">+</button></div>';
+}
+
+function renderStats() {
+  document.getElementById("cd-exam").textContent = countdown(EXAM);
+  document.getElementById("cd-thesis").textContent = countdown(THESIS);
+  var w = weekStats(CURWEEK);
+  var pct = w.target ? Math.min(100, Math.round(w.hours / w.target * 100)) : 0;
+  var tpi = w.tpi.total === 0 ? "geen" : w.tpi.done >= w.tpi.total ? "ingeleverd" : "nog doen";
+  document.getElementById("thisweek").innerHTML =
+    '<div class="row"><span>Uren</span><b>' + fmt(w.hours) + ' / ' + fmt(w.target) + '</b></div>' +
+    '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="row"><span>Gym</span><b>' + w.gym.done + ' / ' + w.gym.total + '</b></div>' +
+    '<div class="row"><span>TPI-opdracht</span><b>' + tpi + '</b></div>';
+}
+
+function renderToday() {
+  var d = FOCUS.day, h = "";
+  h += '<div class="th"><h2>' + FOCUS.head + ' · ' + esc(d.label) + '</h2><span class="pill">' + esc(d.phase) + '</span></div>';
+  if (d.rest) h += '<p class="note">' + esc(d.rest) + '</p>';
+  if (d.tasks.length) h += '<ul class="tasks">' + d.tasks.map(taskHTML).join("") + '</ul>';
+  if (d.note) h += '<p class="note">' + esc(d.note) + '</p>';
+  if (d.target > 0) h += '<div class="sep">' + stepperHTML(d) + '</div>';
+  h += '<label class="nt">Notitie voor vandaag<textarea id="note" rows="2" placeholder="Wat ging goed, wat bleef liggen?"></textarea></label>';
+  document.getElementById("today").innerHTML = h;
+  var ta = document.getElementById("note");
+  ta.value = state.notes[d.date] || "";
+  ta.addEventListener("input", function () { state.notes[d.date] = ta.value; save(); });
+}
+
+function renderTabs() {
+  document.getElementById("tabs").innerHTML = WEEKS.map(function (w) {
+    var cls = "tab" + (w.week === selWeek ? " on" : "") + (w.week === CURWEEK ? " cur" : "");
+    return '<button type="button" role="tab" aria-selected="' + (w.week === selWeek) + '" class="' + cls + '" data-week="' + w.week + '">' + esc(w.label) + '</button>';
+  }).join("");
+}
+
+function renderWeek() {
+  var info = WEEKS.filter(function (w) { return w.week === selWeek; })[0];
+  var s = weekStats(selWeek);
+  var h = '<div class="wh"><b>' + esc(info.label) + ' · ' + esc(info.range) + '</b><span class="mut">Uren ' + fmt(s.hours) + '/' + fmt(s.target) +
+    ' · Taken ' + s.all.done + '/' + s.all.total + ' · Gym ' + s.gym.done + '/' + s.gym.total + '</span></div><ul class="days">';
+  s.days.forEach(function (d) {
+    var isToday = d.date === TODAY, rest = d.dayType === "vrij" || d.dayType === "feestdag";
+    var open = d.tasks.filter(function (t) { return !state.done[t.id]; }).length;
+    h += '<li class="day' + (isToday ? " is-today" : "") + (rest ? " rest" : "") + '"><div><p class="dl">' + esc(d.label) + (isToday ? '<small>vandaag</small>' : "") + '</p>' +
+      '<p class="dp">' + esc(d.phase) + '</p>' + (d.date < TODAY && open > 0 && !rest ? '<p class="open">' + open + ' niet afgevinkt</p>' : "") + '</div><div class="dc">';
+    if (d.rest) h += '<p class="mut" style="font-size:14px">' + esc(d.rest) + '</p>';
+    if (d.tasks.length) h += '<ul class="tasks">' + d.tasks.map(taskHTML).join("") + '</ul>';
+    if (d.note) h += '<p class="mut" style="font-size:12px">' + esc(d.note) + '</p>';
+    if (d.target > 0) h += stepperHTML(d);
+    h += '</div></li>';
+  });
+  document.getElementById("week").innerHTML = h + '</ul>';
+}
+
+function renderAll() { renderStats(); renderToday(); renderTabs(); renderWeek(); }
+
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.toggle) {
+    state.done[b.dataset.toggle] = !state.done[b.dataset.toggle]; save();
+    renderStats(); refreshTasks();
+  } else if (b.dataset.step) {
+    var k = b.dataset.step, v = (state.hours[k] || 0) + parseFloat(b.dataset.delta);
+    state.hours[k] = Math.min(14, Math.max(0, v)); save();
+    renderStats(); refreshTasks();
+  } else if (b.dataset.week) {
+    selWeek = Number(b.dataset.week); renderTabs(); renderWeek();
+  }
+});
+
+// Ververs vinkjes en uren zonder het notitieveld opnieuw op te bouwen
+function refreshTasks() {
+  var note = document.getElementById("note"), had = document.activeElement === note;
+  var d = FOCUS.day, box = document.getElementById("today");
+  var ul = box.querySelector("ul.tasks");
+  if (ul) ul.innerHTML = d.tasks.map(taskHTML).join("");
+  var sep = box.querySelector(".sep");
+  if (sep) sep.innerHTML = stepperHTML(d);
+  renderWeek();
+  if (had) note.focus();
+}
+
+document.getElementById("ritme").innerHTML = RITME.map(function (r) {
+  return '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.what) + '</td><td class="mut">' + esc(r.tip) + '</td></tr>';
+}).join("");
+renderAll();
+</script>
+</body>
+</html>
