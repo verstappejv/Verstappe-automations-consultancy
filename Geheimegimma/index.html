@@ -578,6 +578,20 @@ function labelSprite(text, bg='#fff8e7', fg='#2b1d0e'){
   sp.userData.setText = (t, b, f) => { if(t === text && (!b || b === bg)) return; text = t; if(b) bg = b; if(f) fg = f; draw(); tex.needsUpdate = true; };
   return sp;
 }
+// groot bord met tekst over twee regels (voor waarschuwingen)
+function warnSprite(){
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 256; let text = '', bg = '#ffb3a8';
+  const draw = () => { const g = c.getContext('2d'); g.clearRect(0,0,1024,256); g.font = 'bold 52px "Lilita One", sans-serif';
+    const words = text.split(' '), lines = []; let cur = '';
+    words.forEach(wd => { const t = cur ? cur + ' ' + wd : wd; if(g.measureText(t).width > 900 && cur){ lines.push(cur); cur = wd; } else cur = t; }); if(cur) lines.push(cur);
+    const ls = lines.slice(0,2), w = Math.min(1010, Math.max(...ls.map(l => g.measureText(l).width)) + 70), h = ls.length*66 + 44, y0 = 256 - h - 6;
+    g.fillStyle = bg; g.fillRect((1024-w)/2,y0,w,h); g.strokeStyle = '#2b1d0e'; g.lineWidth = 8; g.strokeRect((1024-w)/2,y0,w,h);
+    g.fillStyle = '#2b1d0e'; g.textAlign = 'center'; g.textBaseline = 'middle'; ls.forEach((l,k) => g.fillText(l, 512, y0 + 22 + 33 + k*66)); };
+  const tex = new THREE.CanvasTexture(c);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true})); sp.scale.set(4.4,1.1,1);
+  sp.userData.setText = (t, b) => { if(t === text && b === bg) return; text = t; bg = b || bg; draw(); tex.needsUpdate = true; };
+  return sp;
+}
 function station(label, x, z, keys, build, o={}){
   const g = new THREE.Group(); g.position.set(x,0,z); g.rotation.y = o.rot || 0; scene.add(g); build(g);
   // interactie-plek: een ring op de vloer voor het object
@@ -1901,7 +1915,7 @@ const cellX = i => FAC.x0 + FAC.cs*(i+.5), cellZ = j => FAC.z0 + FAC.cs*(j+.5);
 const PIECES = [
   {k:'belt',   n:'Lopende band',  base:10,   f:1,    col:'#5f6a75', d:'Vervoert spullen. Houd de muis ingedrukt en sleep: dan leg je een hele rij, ook met bochten.'},
   {k:'split',  n:'Splitser',      base:150,  f:1,    col:'#ffcc33', d:'Verdeelt de spullen om de beurt naar links, rechtdoor en rechts.'},
-  {k:'press',  n:'Hooipers',      base:600,  f:2,    col:'#3a8f5c', d:'Perst los hooi van je beste veld tot balen. In elke baal zitten schatten.', time:4},
+  {k:'press',  n:'Hooipers',      base:600,  f:2,    col:'#3a8f5c', d:'Perst los hooi van je beste veld tot balen. In elke baal zitten schatten.', time:3.3},
   {k:'hopper', n:'Stortbak',      base:3000, f:1.6,  col:'#e0a020', d:'Hier brengen je knechten en hooimachines hun hooibalen. Druk E om je rugzak erin te gooien.', time:.6},
   {k:'sorter', n:'Sorteermachine',base:1200, f:1.7,  col:'#2a7bb3', d:'Haalt de schatten uit een baal hooi.', time:1.6},
   {k:'polish', n:'Poetsmachine',  base:6000, f:1.8,  col:'#7b4fa0', d:'Poetst schatten tot ze glimmen: 40% meer waard.', time:1.2},
@@ -2013,8 +2027,8 @@ function makePiece(k, i, j, dir){
   if(k !== 'belt' && k !== 'seller' && k !== 'split') arrowMesh(g, 0xffcc33);
   const e = {k, i, j, dir, g, item:null, t:0, inq:[], out:[], busy:null, timer:0, inRel:-1, rr:0};
   if(k === 'split') beltVisual(e);
-  if(k !== 'belt' && k !== 'split'){ const sp = labelSprite(PK[k].n); sp.position.set(0, 3.05, 0); sp.scale.set(2.2,.55,1); g.add(sp);
-    e.rate = labelSprite('...'); e.rate.position.set(0, 2.5, 0); e.rate.scale.set(2.4,.6,1); g.add(e.rate); e.born = facClock; e.rateT = Math.random();
+  if(k !== 'belt' && k !== 'split'){ const sp = labelSprite(PK[k].n); sp.position.set(0, 3.4, 0); sp.scale.set(2.2,.55,1); g.add(sp);
+    e.rate = labelSprite('...'); e.rate.position.set(0, 2.85, 0); e.rate.scale.set(2.4,.6,1); g.add(e.rate); e.born = facClock; e.rateT = Math.random();
     e.col = {b:[cellX(i)-.95, cellX(i)+.95, cellZ(j)-.95, cellZ(j)+.95]}; colliders.push(e.col); }
   if(k === 'hopper') hoppers.push(e);
   grid[i+','+j] = e; if(!facLoading) refreshBelts(); return e;
@@ -2104,6 +2118,29 @@ function rateLabel(e, now){
   const col = e.stuck > 2 ? '#ffb3a8' : m >= max*.75 ? '#c8f0a8' : m > 0 ? '#ffe7a0' : '#fff8e7';
   return [`${perMin(m)} / ${perMin(max)} ${u} per min`, col];
 }
+// waarom kan deze machine zijn spullen niet kwijt? [tekst, echt probleem?]
+function blockReason(e){
+  const at = (x, d) => grid[(x.i+DIRS[d][0])+','+(x.j+DIRS[d][1])];
+  const why = (n, d, via) => {
+    if(!n) return [via ? '! De band loopt dood: zet aan het eind een machine of verzendluik' : '! Niks voor de gele pijl: leg er een band neer', true];
+    const nm = PK[n.k].n;
+    if(n.k === 'press') return [`! ${via ? 'De band' : 'De pijl'} gaat naar een hooipers, die neemt niks aan`, true];
+    if((n.k === 'belt' || n.k === 'split') && n.dir === (d+2)%4) return [via ? '! Twee banden lopen tegen elkaar in' : '! De band voor de pijl loopt de verkeerde kant op', true];
+    if(n.k === 'split' && d !== n.dir) return ['! Je komt van opzij een splitser in: dat kan alleen van achteren', true];
+    if(n.k !== 'belt' && n.k !== 'split' && n.k !== 'hopper' && n.k !== 'seller' && d === (n.dir+2)%4) return [`! ${via ? 'De band' : 'De pijl'} komt bij de uitgang van de ${nm} binnen: draai die met R`, true];
+    if(n.k === 'hopper') return ['Wacht: de stortbak verderop zit vol', false];
+    return [`Wacht: de ${nm} verderop is vol (te langzaam)`, false];
+  };
+  let d = e.dir, n = at(e, d);
+  if(!n || !(n.k === 'belt' || n.k === 'split') || n.dir === (d+2)%4 || !n.item) return why(n, d, false);
+  for(let k=0;k<80;k++){                                    // volg de volle band tot waar hij vastloopt
+    const od = n.k === 'split' ? (n.od === undefined ? n.dir : n.od) : n.dir, nx = at(n, od);
+    if(nx && (nx.k === 'belt' || nx.k === 'split') && nx.item && nx.dir !== (od+2)%4 && !(nx.k === 'split' && od !== nx.dir)){ n = nx; continue; }
+    if(n.k === 'split'){ const ok = [3,0,1].some(r => { const dd = (n.dir+r)%4; return accepts(at(n, dd), dd); }); if(!ok) return ['! Alle uitgangen van de splitser zitten vast', true]; }
+    return why(nx, od, true);
+  }
+  return ['Wacht: de band staat helemaal vol', false];
+}
 function machineWork(e, o){
   tick(e);
   if(e.k === 'sorter' && o.k === 'bale'){ o.items.forEach(it => e.out.push(newItem({k:'item', it}))); dropItem(o); if(Math.random() < .06) givePart(rollPart(), e.g.position.x, e.g.position.z, true); return; }
@@ -2162,8 +2199,9 @@ function updateFactory(dt, now){
       if(od >= 0){ e.out.shift(); giveTo(grid[(e.i+DIRS[od][0])+','+(e.j+DIRS[od][1])], o, od); e.stuck = 0; }
       else e.stuck = (e.stuck||0) + dt;
     } else e.stuck = 0;
-    if(e.stuck > 2 && !e.warn){ e.warn = labelSprite('! Uitgang zit vast'); e.warn.position.set(0, 3.7, 0); e.warn.scale.set(2.8,.7,1); e.g.add(e.warn); }
-    if(e.warn) e.warn.visible = e.stuck > 2 && Math.sin(now*6) > -.3;
+    if(e.stuck > 2){ if(!e.warn){ e.warn = warnSprite(); e.warn.position.set(0, 4.3, 0); e.g.add(e.warn); e.whyT = 0; }
+      e.whyT -= dt; if(e.whyT <= 0){ e.whyT = .5; e.why = blockReason(e); e.warn.userData.setText(e.why[0], e.why[1] ? '#ffb3a8' : '#ffe7a0'); } }
+    if(e.warn) e.warn.visible = e.stuck > 2 && (e.why && !e.why[1] ? e.stuck > 4 : Math.sin(now*6) > -.3);
   }
   sellSfx -= dt; if(sellSum > 0 && sellSfx <= 0){ floater('+' + eur(sellSum), sellAt.g.position.x, 2.6, sellAt.g.position.z, '#f2c14e', true); SFX.coin(); popMoney(); sellSum = 0; sellSfx = .8; }
 }
@@ -2254,7 +2292,7 @@ function updateBuild(){
   ghost.visible = !!aim;
   if(aim){ ghost.position.set(cellX(aim.i), 0, cellZ(aim.j)); ghost.rotation.y = -buildDir*Math.PI/2;
     const has = grid[aim.i+','+aim.j]; ghost.userData.m.material.color.setHex(has ? 0xff8a1a : canPlace() ? 0x7ccf43 : 0xd63b2f);
-    $('ptxt').textContent = has ? `${PK[has.k].n}${has.rate ? ' · ' + rateLabel(has, facClock)[0] : ''} · R = draaien · rechts klikken = weghalen` : `${PIECES[buildSel].n} · klik = neerzetten (${eur(pieceCost(PIECES[buildSel].k))}) · R = draaien`; }
+    $('ptxt').textContent = has ? `${PK[has.k].n}${has.rate ? ' · ' + rateLabel(has, facClock)[0] : ''}${has.stuck > 2 && has.why ? ' · ' + has.why[0] : ''} · R = draaien · rechts klikken = weghalen` : `${PIECES[buildSel].n} · klik = neerzetten (${eur(pieceCost(PIECES[buildSel].k))}) · R = draaien`; }
   else $('ptxt').textContent = 'Kijk naar het fabrieksterrein om te bouwen';
   $('bar').style.display = 'none';
 }
