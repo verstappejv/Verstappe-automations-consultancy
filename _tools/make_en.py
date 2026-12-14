@@ -1,7 +1,7 @@
 import re, sys
 import os
 root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')+'/'
-s=open(root+'index.html').read()
+s=open(root+'nl/index.html').read()  # bron: Nederlandse homepage op /nl/
 # drop JSON-LD
 s=re.sub(r'<script type="application/ld\+json">.*?</script>\n','',s,flags=re.S)
 T=[
@@ -9,8 +9,8 @@ T=[
 ('<title>Verstappe Interim &amp; Consultancy | Interim leiderschap voor het MKB</title>','<title>Verstappe Interim &amp; Consultancy | Interim leadership for SMEs</title>'),
 ('content="Interim leiderschap voor het MKB, versterkt met slimme automatisering: strategie, operations, finance en data."','content="Interim leadership for SMEs, strengthened by smart automation: strategy, operations, finance and data."'),
 ('content="Interim leiderschap voor het MKB: strategie, operations, finance &amp; automatisering."','content="Interim leadership for SMEs: strategy, operations, finance &amp; automation."'),
-('<meta property="og:url" content="https://verstappe.com/">','<meta property="og:url" content="https://verstappe.com/en/">'),
-('<link rel="canonical" href="https://verstappe.com/">','<link rel="canonical" href="https://verstappe.com/en/">'),
+('<meta property="og:url" content="https://verstappe.com/nl/">','<meta property="og:url" content="https://verstappe.com/en/">'),
+('<link rel="canonical" href="https://verstappe.com/nl/">','<link rel="canonical" href="https://verstappe.com/en/">'),
 ('aria-label="Naar boven"','aria-label="Back to top"'),
 ('<a class="l" href="#werkwijze">Werkwijze</a>','<a class="l" href="#werkwijze">Approach</a>'),
 ('<a class="l" href="#samenwerkingen">Samenwerkingen</a>','<a class="l" href="#samenwerkingen">Partners</a>'),
@@ -78,11 +78,11 @@ T=[
 ('>Liever eerst mailen of appen?<','>Prefer to email or message first?<'),
 ('aria-label="Stuur een WhatsApp-bericht"','aria-label="Send a WhatsApp message"'),
 ('https://wa.me/31619610546?text=Hallo%20Joep%2C%20ik%20kwam%20via%20verstappe.com%20en%20wil%20graag%20kennismaken.','https://wa.me/31619610546?text=Hi%20Joep%2C%20I%20found%20you%20via%20verstappe.com%20and%20would%20like%20to%20get%20acquainted.'),
-('href="privacy.html">Privacyverklaring<','href="privacy.html">Privacy statement<'),
+('href="/privacy.html">Privacyverklaring<','href="privacy.html">Privacy statement<'),
 ('>Cookie-instellingen<','>Cookie settings<'),
 ('aria-label="Cookiemelding"','aria-label="Cookie notice"'),
 ('Deze website zelf plaatst geen tracking- of marketingcookies. De ingebouwde agenda van Cal.com kan wel cookies plaatsen. Kiest u voor alleen noodzakelijk, dan opent de agenda in een apart venster.','This website itself does not place any tracking or marketing cookies. The embedded Cal.com calendar may place cookies. If you choose essential only, the calendar opens in a separate window.'),
-('>Lees meer<','>Read more<'),
+('href="/privacy.html">Lees meer<','href="privacy.html">Read more<'),
 ('>Alleen noodzakelijk<','>Essential only<'),
 ('>Accepteren<','>Accept<'),
 ('De agenda wordt niet ingeladen omdat u alleen noodzakelijke cookies heeft gekozen.','The calendar is not loaded because you chose essential cookies only.'),
@@ -90,15 +90,15 @@ T=[
 ("'Toch hier laden'","'Load here anyway'"),
 ("'Toestaan en hier laden'","'Allow and load here'"),
 ('De agenda laadt pas nadat u toestemming geeft voor de cookies van Cal.com.','The calendar only loads after you consent to cookies from Cal.com.'),
-('<a class="l lang" href="/en/" hreflang="en" lang="en" title="English">EN</a>','<a class="l lang" href="/" hreflang="nl" lang="nl" title="Nederlands">NL</a>'),
+('<a class="l lang" href="/en/" hreflang="en" lang="en" title="English">EN</a>','<a class="l lang" href="/nl/" hreflang="nl" lang="nl" title="Nederlands">NL</a>'),
 ('aria-label="Donkere modus" title="Donkere modus"','aria-label="Dark mode" title="Dark mode"'),
-('<link rel="alternate" hreflang="x-default" href="https://verstappe.com/">','<link rel="alternate" hreflang="x-default" href="https://verstappe.com/">'),
+('<link rel="alternate" hreflang="x-default" href="https://verstappe.com/nl/">','<link rel="alternate" hreflang="x-default" href="https://verstappe.com/nl/">'),
 ]
 miss=[a for a,b in T if a not in s]
 if miss:
     print('MISSING:'); [print(' ',m[:90]) for m in miss]
 for a,b in T: s=s.replace(a,b)
 s=s.replace('https://verstappe.com/img/og.png?v=2','https://verstappe.com/img/og-en.png?v=2')
-# relative paths
+# relative paths (nl/ gebruikt al ../img/; dit vangt eventuele oude img/-paden af)
 s=s.replace('src="img/','src="../img/').replace('href="img/','href="../img/')
 open(root+'en/index.html','w').write(s)
