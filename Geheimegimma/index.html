@@ -2673,7 +2673,8 @@ function speedText(k){
   const m = maxRate(k), sec = (Math.round(60/m*10)/10).toString().replace('.', ',');
   return `Snelheid: ${sec} sec per ${k === 'sorter' ? 'baal' : 'stuk'} = max ${perMin(m)} per minuut`;
 }
-const beltPerMin = 60/.55;
+const BELT_T = .22;                       // seconden per vakje
+const beltPerMin = 60/BELT_T;
 function measured(e, now){ const h = e.hist || []; while(h.length && h[0] < now - 30) h.shift();
   const win = Math.min(30, Math.max(5, now - (e.born === undefined ? now : e.born))); return h.length * 60 / win; }
 function rateLabel(e, now){
@@ -2715,9 +2716,9 @@ function machineWork(e, o){
 }
 function updateFactory(dt, now){
   if(!S.fac.own) return;
-  beltTex.offset.y -= dt*1.6;
+  beltTex.offset.y -= dt*1.6*.55/BELT_T;
   facClock += dt;
-  const beltSpeed = 1/.55;
+  const beltSpeed = 1/BELT_T;
   for(const key in grid){
     const e = grid[key], A = e.g.userData.anim;
     if(e.k === 'belt' || e.k === 'split'){
