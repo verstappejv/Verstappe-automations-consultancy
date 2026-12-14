@@ -1567,8 +1567,7 @@ $('bbody').onclick = e => {
 };
 function openMenu(st){ if(invOpen) closeInv(); curSt = st; menuOpen = true; resetArm = prestArm = false; unlock(); renderMenu(); updateRate(); $('menu').classList.remove('hidden'); }
 function becomeGod(){
-  const keep = {stars:S.stars + starsFor(S.run), found:S.found, earned:S.earned, parts:S.parts, crafted:S.crafted, gun:S.gun, q:S.q, stats:S.stats, talked:S.talked, music:S.music, weap:S.weap, wsel:S.wsel, time:8, day:S.day,
-    pow:S.pow, armor:S.armor, pets:S.pets, veh:S.veh, tune:S.tune, tuneOff:S.tuneOff, paint:S.paint, race:S.race, boss:S.boss, chal:S.chal, world:(S.world||0) + 1, newWorld:true};
+  const keep = {music:S.music, pow:S.pow, world:(S.world||0) + 1, newWorld:true};   // alleen je superkrachten gaan mee
   S = Object.assign(fresh(), keep); save(); location.reload();
 }
 function closeMenu(){ menuOpen = false; $('menu').classList.add('hidden'); }
@@ -2184,7 +2183,7 @@ function renderTalk(){
       + '<h2>Superkrachten</h2><div class="cards">' + POWERS.map(pw => { const own = (S.pow||{})[pw.k], can = !own && S.money >= pw.cost;
         return `<div class="card${can?' can':''}${own?' max':''}"><div class="ic" style="--bgc:${pw.bg}">${svg(POW_IC[pw.k],42)}</div><div class="nm">${pw.n}</div><div class="ds">${pw.d}</div>
           <button class="buy" data-pow="${pw.k}" ${can?'':'disabled'}>${own ? 'Heb je!' : (can ? 'Kopen voor ' : 'Nog ') + eur(can ? pw.cost : pw.cost - S.money)}</button></div>`; }).join('') + '</div>'
-      + `<h2>Godskind worden</h2><div class="req">${svg(POW_IC.god,34)}<div>Je bent nu in <b>wereld ${(S.world||0)+1}: ${W.n}</b>. Word Godskind voor <b>${eur(GODCHILD)}</b> en reis naar <b>wereld ${(S.world||0)+2}: ${NW.n}</b>. ${NW.d}<br>Je begint daar opnieuw met € 0, maar alles is er <b>4x zoveel waard</b>. Je houdt je superkrachten, sterren, wapens, voertuigen, huisdieren en harnassen.</div></div>
+      + `<h2>Godskind worden</h2><div class="req">${svg(POW_IC.god,34)}<div>Je bent nu in <b>wereld ${(S.world||0)+1}: ${W.n}</b>. Word Godskind voor <b>${eur(GODCHILD)}</b> en reis naar <b>wereld ${(S.world||0)+2}: ${NW.n}</b>. ${NW.d}<br>Je begint daar opnieuw met € 0, maar alles is er <b>4x zoveel waard</b>. Let op: je raakt <b>alles</b> kwijt (geld, velden, fabriek, wapens, voertuigen, huisdieren, harnassen en sterren). Alleen je <b>superkrachten</b> neem je mee.</div></div>
         <button class="buy" data-god="1" ${S.money >= GODCHILD ? '' : 'disabled'}>${godArm ? 'Echt waar? Klik nog een keer!' : S.money >= GODCHILD ? 'Word Godskind!' : 'Nog ' + eur(GODCHILD - S.money)}</button>`; }
   if(n.role === 'armor'){ const cur = armorBest();
     h = say(n, 'Welkom in mijn molen! Naast meel maak ik ook harnassen. Met een harnas doen ganzen, honden, wachters, bazen en dieven je veel minder pijn.')
