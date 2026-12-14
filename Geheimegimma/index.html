@@ -124,12 +124,17 @@ h2{font:26px/1.1 'Lilita One',sans-serif;margin:16px 0 8px}
 
 /* ===== v4: praten, onderdelen, kompas, bouwen ===== */
 .crew{display:flex;flex-direction:column;gap:8px}
-.crewrow{display:grid;grid-template-columns:22px 90px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 10px}
+.crewrow{display:grid;grid-template-columns:22px 90px minmax(0,1fr) 150px 190px 170px;gap:10px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 10px}
 .crewrow i{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink)}
 .crewrow small{font-weight:700;color:#6b5a3e}
 .crewrow button,.crewall button{min-height:36px;padding:4px 10px;font-size:14px}
+.crewrow button{width:100%;white-space:nowrap}
+.crewrow .arm{background:#e08a2e;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px}
+.crewrow .arm:disabled{background:#d8cbb0;color:#7a6a50}
+.crewrow .armed{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border:3px solid var(--ink);border-radius:12px;background:#ffe7a0;font-weight:800;font-size:14px}
+.gunic{width:26px;height:14px;flex:none}
 .crewall{display:flex;gap:8px;align-items:center;margin-bottom:10px;font-weight:800}
-@media (max-width:700px){.crewrow{grid-template-columns:22px minmax(0,1fr)}.crewrow small{grid-column:1/-1}}
+@media (max-width:900px){.crewrow{grid-template-columns:22px minmax(0,1fr)}.crewrow button,.crewrow .armed{grid-column:1/-1}.crewrow small{grid-column:1/-1}}
 .say{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
 .face{flex:none;width:70px;height:70px;border:3px solid var(--ink);border-radius:50%;background:#bfe6ff;display:grid;place-items:center;overflow:hidden}
 .bubble{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px 14px;font-weight:700;font-size:16px}
@@ -1376,17 +1381,18 @@ function renderMenu(){
   $('bbody').innerHTML = h;
 }
 const shirtCss = i => '#' + shirts[i % shirts.length].toString(16).padStart(6,'0');
+const GUN_IC = '<svg class="gunic" viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="3" width="20" height="4" rx="1" fill="#9aa3ad" stroke="#2b1d0e" stroke-width="1.4"/><path d="M8 7h6l-2 6H6z" fill="#8b5a2b" stroke="#2b1d0e" stroke-width="1.4"/><circle cx="23" cy="5" r="2" fill="#e8c9a0" stroke="#2b1d0e" stroke-width="1.2"/></svg>';
 function crewHtml(){
   const hs = workers.filter(w => w.kind === 'helper');
   if(!hs.length) return '<h2>Knechten indelen</h2><p class="intro">Je hebt nog geen knechten.</p>';
   const all = '<div class="crewall"><span>Allemaal:</span><button data-crewall="f">ander veld</button><button data-crewall="to">andere bestemming</button></div>';
   return '<h2>Knechten indelen</h2><p class="intro">Klik op een knop om te wisselen. Naar de fabriek brengen ze <b>hooibalen</b> naar je stortbak, die gaan dan de lopende band op. Geef een knecht een <b>geweer</b>, dan kan hij je <b>volgen</b> en meevechten bij een overval.' + (hoppers.length ? '' : ' <b>Je hebt nog geen stortbak in je fabriek</b>, dus ze gaan nu nog naar de markt.') + '</p>' + all + '<div class="crew">' + hs.map(w => {
     const c = crewOf(w), carrying = w.load.reduce((a,x) => a + (x.bale ? 1 : 1), 0);
-    const doing = w.mode === 'sell' ? (w.load[0] && w.load[0].bale && hoppers.length ? 'loopt naar de fabriek' : 'loopt naar de markt') : w.t ? `zoekt in de ${FIELDS[w.t.f].n}` : 'wacht op hooi';
+    const doing = c.to === 'follow' && isArmed(w) ? 'loopt met jou mee' : w.sl === 'zz' ? 'slaapt' : w.sl ? 'loopt naar bed' : w.mode === 'sell' ? (w.load[0] && w.load[0].bale && hoppers.length ? 'loopt naar de fabriek' : 'loopt naar de markt') : w.t ? `zoekt in de ${FIELDS[w.t.f].n}` : 'wacht op hooi';
     return `<div class="crewrow"><i style="background:${shirtCss(w.idx)}"></i><b>Knecht ${w.idx+1}</b><small>${doing}${carrying ? ` · draagt ${carrying}` : ''}</small>
       <button data-crew="${w.idx}" data-k="f">Veld: ${c.f >= 0 && S.fields[c.f] ? FIELDS[c.f].n : 'beste veld'}</button>
       <button data-crew="${w.idx}" data-k="to">${c.to === 'follow' && isArmed(w) ? 'Volgt jou (raid)' : 'Brengt naar: ' + (c.to === 'factory' ? 'fabriek' : 'markt')}</button>
-      ${isArmed(w) ? '' : `<button data-arm="${w.idx}" ${S.money >= ARM_COST ? '' : 'disabled'}>Geweer geven (${eur(ARM_COST)})</button>`}</div>`; }).join('') + '</div>';
+      ${isArmed(w) ? `<span class="armed">${GUN_IC} Gewapend</span>` : `<button class="arm" data-arm="${w.idx}" ${S.money >= ARM_COST ? '' : 'disabled'}>${GUN_IC} Geweer ${eur(ARM_COST)}</button>`}</div>`; }).join('') + '</div>';
 }
 function cycleCrew(c, k, armed){
   if(k === 'f'){ const opts = [-1, ...FIELDS.map((f,i) => i).filter(i => S.fields[i])]; c.f = opts[(opts.indexOf(c.f) + 1) % opts.length]; }
