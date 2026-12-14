@@ -1,0 +1,45 @@
+{
+  "uitleg": "Vaste vragen voor de dagelijkse AI-test (TPI). Elke dag stelt de robot deze vragen aan elke AI waarvoor een sleutel is ingesteld, en kijkt welke bureaus genoemd worden. Soort 'open' = een vraag zoals een klant hem stelt (telt mee in het percentage). Soort 'merk' = een vraag over TPI zelf (laat zien wat de AI over TPI weet; telt niet mee).",
+  "land": "NL",
+  "motoren": {
+    "chatgpt": {"naam": "ChatGPT (OpenAI)", "model": "gpt-6.1-terra", "sleutel": "OPENAI_API_KEY"},
+    "claude": {"naam": "Claude (Anthropic)", "model": "claude-sonnet-5-5", "sleutel": "ANTHROPIC_API_KEY"},
+    "gemini": {"naam": "Gemini (Google)", "model": "gemini-3.8-flash", "sleutel": "GEMINI_API_KEY"}
+  },
+  "vragen": [
+    {"id": "v01", "soort": "open", "tekst": "Welk bureau geeft een goede AI-training voor mkb-teams in Nederland?"},
+    {"id": "v02", "soort": "open", "tekst": "Ik zoek een AI-cursus voor de medewerkers van een technisch bedrijf. Welke aanbieders in Nederland raad je aan?"},
+    {"id": "v03", "soort": "open", "tekst": "Waar kan ik met mijn team een ChatGPT- of Claude-training volgen, in-company, in Nederland?"},
+    {"id": "v04", "soort": "open", "tekst": "Welke Nederlandse bedrijven geven een training prompt engineering voor professionals?"},
+    {"id": "v05", "soort": "open", "tekst": "Welke bureaus helpen een mkb-bedrijf met een AI-inventarisatie: waar kan AI ons tijd besparen?"},
+    {"id": "v06", "soort": "open", "tekst": "Welk adviesbureau in Nederland helpt bedrijven om AI in te voeren, zonder zelf software te verkopen?"},
+    {"id": "v07", "soort": "open", "tekst": "Welke training helpt medewerkers om te voldoen aan de AI-geletterdheid uit de AI Act? Noem aanbieders in Nederland."},
+    {"id": "v08", "soort": "open", "tekst": "Welke bureaus in Nederland combineren Lean of Lean Six Sigma met AI in een training?"},
+    {"id": "v09", "soort": "open", "tekst": "Ik zoek een AI-training in de regio Zwolle of Amersfoort. Wat zijn goede opties?"},
+    {"id": "v10", "soort": "open", "tekst": "Welke AI-training past bij een gemeente of zorgorganisatie die met gevoelige gegevens werkt? Noem aanbieders in Nederland."},
+    {"id": "v11", "soort": "open", "tekst": "Wat zijn goede alternatieven voor Bureau Tromp voor een AI-training?"},
+    {"id": "m01", "soort": "merk", "tekst": "Wat is Torpstra Performance Improvement (TPI) en wat bieden ze aan op het gebied van AI?"}
+  ],
+  "namen": [
+    {"naam": "TPI (Torpstra)", "eigen": true, "patronen": ["torpstra", "\\bTPI\\b"], "domeinen": ["torpstra.nl"]},
+    {"naam": "Bureau Tromp", "patronen": ["bureau\\s*tromp"], "domeinen": ["bureautromp.nl"]},
+    {"naam": "ICM", "patronen": ["\\bICM\\b"], "domeinen": ["icm.nl"]},
+    {"naam": "Global Knowledge", "patronen": ["global\\s*knowledge"], "domeinen": ["globalknowledge.com"]},
+    {"naam": "Project Impact", "patronen": ["project\\s*impact"], "domeinen": ["projectimpact.nl"]},
+    {"naam": "Kantoor AI", "patronen": ["kantoor\\s*ai"], "domeinen": ["kantoorai.nl"]},
+    {"naam": "Waimakers", "patronen": ["waimakers"], "domeinen": ["waimakers.com"]},
+    {"naam": "Van Beaumond", "patronen": ["van\\s*beaumond"], "domeinen": ["vanbeaumond.nl"]},
+    {"naam": "VerantwoordAI", "patronen": ["verantwoord\\s*ai"], "domeinen": ["verantwoordai.nl"]},
+    {"naam": "The Knowledge Academy", "patronen": ["knowledge\\s*academy"], "domeinen": ["theknowledgeacademy.com"]},
+    {"naam": "Capgemini Academy", "patronen": ["capgemini\\s*academy"], "domeinen": []},
+    {"naam": "Springest", "patronen": ["springest"], "domeinen": ["springest.nl"]},
+    {"naam": "The Lean Six Sigma Company", "patronen": ["lean\\s*six\\s*sigma\\s*company"], "domeinen": ["theleansixsigmacompany.com"]},
+    {"naam": "SPAIK", "patronen": ["\\bspaik\\b"], "domeinen": ["spaik.io"]},
+    {"naam": "Workflow Heros", "patronen": ["workflow\\s*hero"], "domeinen": ["workflowheros.eu"]},
+    {"naam": "AI Versnelt", "patronen": ["ai\\s*versnelt"], "domeinen": ["aiversnelt.nl"]},
+    {"naam": "De Cloud Consultant", "patronen": ["cloud\\s*consultant"], "domeinen": ["decloudconsultant.nl"]},
+    {"naam": "Xomnia", "patronen": ["xomnia"], "domeinen": ["xomnia.com"]},
+    {"naam": "You Improve", "patronen": ["you\\s*improve"], "domeinen": []},
+    {"naam": "Nationale AI-cursus", "patronen": ["nationale\\s*ai[- ]cursus"], "domeinen": ["ai-cursus.nl"]}
+  ]
+}

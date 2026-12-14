@@ -1,0 +1,37 @@
+name: AI-zichtbaarheid TPI (dagelijkse test)
+on:
+  schedule:
+    - cron: '13 5 * * *'   # elke dag 06:13 Nederlandse wintertijd (07:13 zomertijd)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: ai-zichtbaarheid
+  cancel-in-progress: false
+jobs:
+  meten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Benodigdheden
+        run: pip install cryptography==51.0.1
+      - name: Vragen stellen en pagina bouwen
+        env:
+          TPI_PW: ${{ secrets.TPI_PW }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python _tools/ai_zichtbaarheid.py
+      - name: Opslaan als er iets veranderd is
+        run: |
+          if [ -n "$(git status --porcelain TPI/ai-zichtbaarheid)" ]; then
+            git config user.name "ai-test-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add TPI/ai-zichtbaarheid
+            git commit -m "TPI AI-zichtbaarheid: dagelijkse meting"
+            for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done
+          fi

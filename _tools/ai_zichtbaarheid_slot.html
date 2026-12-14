@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>TPI · beveiligd document</title><link rel="icon" type="image/png" href="/TPI/assets/tpi-icon-32.png">
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#005AAB;font-family:Calibri,Carlito,"Segoe UI",system-ui,sans-serif}
+form{background:#fff;padding:36px 40px;border-radius:12px;width:min(380px,90vw);border-top:6px solid #FFC611;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+h1{margin:0 0 4px;color:#005AAB;font-size:24px}p{margin:0 0 20px;color:#5a6b7d}
+input[type=password]{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:10px 12px;border:1px solid #cdd6e0;border-radius:8px}
+label{display:block;margin:12px 0;color:#5a6b7d;font-size:15px}
+button{width:100%;font:inherit;font-size:17px;font-weight:700;padding:11px;border:0;border-radius:8px;background:#DE6A10;color:#fff;cursor:pointer}
+#e{color:#c0392b;min-height:1.2em;margin:10px 0 0;font-size:15px}</style></head><body>
+<form id="f"><img src="/TPI/assets/tpi-logo.png" alt="Torpstra Performance Improvement" style="height:56px;display:block;margin:0 0 18px"><h1>TPI Consultancy</h1><p>Dit document is beveiligd. Vul het wachtwoord in.</p>
+<input type="password" id="p" autofocus autocomplete="current-password" placeholder="Wachtwoord">
+<label><input type="checkbox" id="r"> Onthouden op dit apparaat</label>
+<button>Openen</button><div id="e"></div></form>
+<script>
+var S="%S%",I="%I%",C="%C%",N=%N%;
+function d(x){return Uint8Array.from(atob(x),function(c){return c.charCodeAt(0)})}
+async function open_(pw){
+ var km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+ var k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:d(S),iterations:N,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
+ var pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:d(I)},k,d(C));
+ var h=new TextDecoder().decode(pt);document.open();document.write(h);document.close();
+}
+var saved=localStorage.getItem("tpi-pw");
+if(saved)open_(saved).catch(function(){localStorage.removeItem("tpi-pw")});
+document.getElementById("f").onsubmit=function(ev){ev.preventDefault();var pw=document.getElementById("p").value,rem=document.getElementById("r").checked,e=document.getElementById("e");
+ e.textContent="Bezig...";
+ open_(pw).then(function(){if(rem)localStorage.setItem("tpi-pw",pw)},function(){e.textContent="Onjuist wachtwoord."});};
+</script></body></html>
