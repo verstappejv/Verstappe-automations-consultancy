@@ -39,7 +39,7 @@ button.red{background:var(--barn);color:#fff}
 #bagdots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);background:#fff}
 #tools{position:fixed;top:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
 
-.wsts{display:flex;flex-direction:column;gap:3px;margin:6px 0;font-size:12px;font-weight:800}
+.wsts{display:flex;flex-direction:column;gap:3px;margin:6px 0;font-size:12px;font-weight:800;max-width:300px}
 .wst{display:grid;grid-template-columns:78px 1fr 46px;gap:6px;align-items:center}
 .wst i{height:9px;border:2px solid var(--ink);border-radius:6px;background:#fff;overflow:hidden}.wst i b{display:block;height:100%;background:#e08a2e}
 .wst em{font-style:normal;text-align:right}
@@ -352,7 +352,7 @@ const UPG = [
   {k:'luck',    t:'me',   bg:'#b8e6a0', n:'Klavertje vier',  base:300,  f:2,  max:15, d:l=>`geluk <b>${l}</b>: zeldzame schatten vaker`},
   {k:'boots',   t:'me',   bg:'#d7b48a', n:'Snelle laarzen',  base:150,   f:2,  max:8,  d:l=>`<b>${100+l*12}%</b> loopsnelheid`},
   // Automatisering
-  {k:'helpers', t:'auto', bg:'#a8e0b8', n:'Knecht inhuren',  base:400,  f:1.75,  max:20, d:l=>`<b>${l}</b> knecht${l==1?'':'en'} die zoeken en hun oogst wegbrengen (naar de markt of je fabriek)`},
+  {k:'helpers', t:'auto', bg:'#a8e0b8', n:'Knecht inhuren',  base:400,  f:1.75,  max:12, d:l=>`<b>${l}</b> knecht${l==1?'':'en'} die zoeken en hun oogst wegbrengen (naar de markt of je fabriek)`},
   {k:'train',   t:'auto', bg:'#fff1b8', n:'Knecht-training', base:1200,  f:1.9,  max:20, d:l=>`knechten zoeken <b>${Math.round((1+.3*l)*100)}%</b> zo snel en lopen <b>${Math.round((1+.08*l)*100)}%</b> zo hard`},
   {k:'hbag',    t:'auto', bg:'#e0b47a', n:'Knecht-mand',     base:800,  f:2,  max:12, d:l=>`knechten dragen <b>${hcap(l)}</b> schatten voor ze naar de markt lopen`},
   {k:'cart',    t:'auto', bg:'#f5c49a', n:'Verkoopkar',      base:1500,  f:2.6,  max:5,  d:l=>l ? `jouw volle rugzak wordt vanzelf verkocht voor <b>${cartPct(l)}%</b>` : `nog niet: volle rugzak = naar de markt lopen`},
@@ -1974,7 +1974,7 @@ function renderTalk(){
         <div class="lv">niv. ${l}<span class="track"><i style="width:${l/u.max*100}%"></i></span>${u.max}</div>
         <div class="ds">${u.d(l)}${maxed ? '' : `<br>daarna: ${u.d(l+1)}`}</div>${maxed ? '' : `<div class="needs">${chips(need)}</div>`}
         <button class="buy" data-gun="${u.k}" ${can?'':'disabled'}>${maxed ? 'Maximaal!' : (can ? 'Bouwen voor ' : 'Nodig: ') + eur(c)}</button></div>`; }).join('') + '</div>'
-      + '<h2>Nieuwe wapens</h2><p class="intro">Upgrades gelden voor al je wapens. Kies je wapen met de toetsen 1 tot en met 5. Ter vergelijking, je kurkgeweer:</p>' + wstats(WEAPONS[0]) + '<div class="cards">' + WEAPONS.slice(1).map(w => { const own = hasW(w.k), can = !own && S.money >= w.cost && Object.entries(w.need).every(([i,c]) => (S.parts[i]||0) >= c);
+      + '<h2>Nieuwe wapens</h2><p class="intro">Upgrades gelden voor al je wapens. Kies je wapen met de toetsen 1 tot en met 6. Ter vergelijking, je kurkgeweer:</p>' + wstats(WEAPONS[0]) + '<div class="cards">' + WEAPONS.slice(1).map(w => { const own = hasW(w.k), can = !own && S.money >= w.cost && Object.entries(w.need).every(([i,c]) => (S.parts[i]||0) >= c);
         return `<div class="card${can?' can':''}${own?' max':''}"><div class="ic" style="--bgc:${w.bg}">${svg(WEAP_ICON[w.k],42)}</div><div class="nm">${w.n}</div><div class="ds">${w.d}</div>${wstats(w)}${own ? '' : `<div class="needs">${chips(w.need)}</div>`}
           <button class="buy" data-weap="${w.k}" ${can?'':'disabled'}>${own ? 'Heb je! Toets ' + (WEAPONS.indexOf(w)+1) : (can ? 'Maken voor ' : 'Nodig: ') + eur(w.cost)}</button></div>`; }).join('') + '</div>'
       : '<p class="intro">Als ik je kurkgeweer heb gebouwd, kan ik het ook nog sneller en sterker maken. En daarna maak ik nog veel gekkere wapens!</p>');
@@ -2026,7 +2026,7 @@ $('tbody').onclick = e => {
   if(b.dataset.chal){ closeTalk(); startChal(CHAL.find(c => c.k === b.dataset.chal)); return; }
   if(b.dataset.weap){ const w = WEAPONS.find(w => w.k === b.dataset.weap); if(hasW(w.k) || S.money < w.cost) return;
     S.money -= w.cost; Object.entries(w.need).forEach(([i,c]) => { S.parts[i] -= c; }); (S.weap = S.weap || {})[w.k] = true; S.wsel = w.k; drawWeap();
-    SFX.clang(); setTimeout(SFX.clang, 250); setTimeout(SFX.clang, 500); coins(b); toast(`Smid Henk heeft je ${w.n} gemaakt! Wissel van wapen met 1 tot en met 5`, '#ffcc33', true); }
+    SFX.clang(); setTimeout(SFX.clang, 250); setTimeout(SFX.clang, 500); coins(b); toast(`Smid Henk heeft je ${w.n} gemaakt! Wissel van wapen met 1 tot en met 6`, '#ffcc33', true); }
   if(b.dataset.veh){ const k = b.dataset.veh, D = VDEF[k]; if((S.veh || {})[k] || S.money < D.cost) return;
     S.money -= D.cost; (S.veh = S.veh || {})[k] = true; spawnVehicle(k); coins(b); SFX.coin(); toast(`Je ${D.n.toLowerCase()} staat klaar in de garage! Loop erheen en druk F`, '#ffcc33', true); }
   if(b.dataset.tune){ const t = TUNE.find(t => t.k === b.dataset.tune); S.tune = S.tune || {}; S.tuneOff = S.tuneOff || {};
@@ -2060,7 +2060,7 @@ function makeTractor(){
     const hub = cyl(r*.45,r*.45,w+.02,yel,x,r,z,10,g); hub.rotation.z = Math.PI/2; wheels.push({m:hub, r}); });
   cyl(.1,.1,1.3,0x444444,.55,2.5,-1.4,8,g);                                           // uitlaat
   box(1.4,.5,.1,0xffe680,0,1.4,-1.82,g);                                               // grille
-  const driver = new THREE.Group(); farmer(0xd63b2f, driver); driver.position.set(0,1.4,1.1); driver.rotation.y = Math.PI; driver.scale.setScalar(.9); g.add(driver); driver.visible = false;
+  const driver = new THREE.Group(); farmer(0xd63b2f, driver); driver.position.set(0,1.4,1.1); driver.rotation.y = 0; driver.scale.setScalar(.9); g.add(driver); driver.visible = false;
   const plough = new THREE.Group(); plough.position.set(0,0,2.6); g.add(plough); plough.visible = false;
   box(2.6,.25,.25,tmat(0x5f6a75,'metal',1,1),0,.9,0,plough); box(.2,.2,1,tmat(0x5f6a75),0,.9,-.6,plough);
   [-.9,0,.9].forEach(x => { const sh = box(.15,.9,.7,tmat(0xc0c7cf,null,1,1,{metalness:.6,roughness:.3}),x,.45,.3,plough); sh.rotation.x = -.4; });
@@ -2090,7 +2090,7 @@ const VEH_ICON = {
   combine:`<rect x="9" y="8" width="18" height="12" rx="2" fill="#3a9a3a" ${K}/><rect x="12" y="3" width="8" height="6" fill="#bfe6ff" ${K}/><rect x="2" y="17" width="10" height="5" fill="#f2c14e" ${K}/><circle cx="14" cy="25" r="4" fill="#3b3b3b" ${K}/><circle cx="25" cy="25" r="3" fill="#3b3b3b" ${K}/>`,
   monster:`<rect x="5" y="8" width="22" height="8" rx="2" fill="#7b4fa0" ${K}/><rect x="10" y="4" width="11" height="5" fill="#bfe6ff" ${K}/><circle cx="9" cy="23" r="6" fill="#3b3b3b" ${K}/><circle cx="23" cy="23" r="6" fill="#3b3b3b" ${K}/><circle cx="9" cy="23" r="2.5" fill="#d63b2f"/><circle cx="23" cy="23" r="2.5" fill="#d63b2f"/>`,
 };
-function seatDriver(g, y, z, sc=.9){ const d = new THREE.Group(); farmer(0xd63b2f, d); d.position.set(0,y,z); d.rotation.y = Math.PI; d.scale.setScalar(sc); g.add(d); d.visible = false; return d; }
+function seatDriver(g, y, z, sc=.9){ const d = new THREE.Group(); farmer(0xd63b2f, d); d.position.set(0,y,z); d.rotation.y = 0; d.scale.setScalar(sc); g.add(d); d.visible = false; return d; }
 function wheel(g, wh, x, y, z, r, w, rimC){ const m = cyl(r,r,w,tmat(0x2b2b2b),x,y,z,16,g); m.rotation.z = Math.PI/2; wh.push({m, r}); const hb = cyl(r*.5,r*.5,w+.02,tmat(rimC,'metal',1,1),x,y,z,10,g); hb.rotation.z = Math.PI/2; wh.push({m:hb, r}); }
 const VMODEL = {
   quad: () => { const g = new THREE.Group(), wh = [], c = tmat(0x2a9bb3,'metal',1,1);
@@ -2312,26 +2312,29 @@ function updateCrows(dt, now){
 scene.add(camera);
 const GUN = new THREE.Group(); camera.add(GUN); GUN.position.set(.36,-.34,-.75); GUN.scale.setScalar(.6); GUN.visible = false;
 const WEAPONS = [
-  {k:'cork',     n:'Kurkgeweer',       rate:.4,  dmg:1,   range:60,  splash:0,   spd:80,  col:0xd4a017, bg:'#ffd9a0', d:'Je eerste geweertje. Zwak, maar het werkt.'},
-  {k:'egg',      n:'Eierblaster',      rate:.1,  dmg:.5,  range:45,  splash:0,   spd:70,  col:0xfff8e7, bg:'#fff1d0', cost:40000,   need:{2:3,3:2}, d:'Een machinegeweer met eitjes: elk eitje doet weinig, maar het zijn er heel veel. Alleen dichtbij.'},
-  {k:'tomato',   n:'Tomatenkanon',     rate:.6,  dmg:2.5, range:70,  splash:3.5, spd:50,  col:0xe02a1a, bg:'#ffc0b0', cost:150000,  need:{4:2,1:4}, d:'Tomaten spatten uit elkaar en raken alles in de buurt. Goed tegen groepjes.'},
-  {k:'cucumber', n:'Komkommer-sniper', rate:1.1, dmg:7,   range:250, splash:0,   spd:300, col:0x3a9a3a, bg:'#c8f0a8', cost:600000,  need:{3:3,6:1}, d:'Langzaam, maar elk schot is raak en heel hard, ook van heel ver. Rechter muisknop = scope.', zoom:true},
-  {k:'mest',     n:'Mestbazooka',      rate:1.6, dmg:10,  range:110, splash:7,   spd:45,  col:0x6b4a2b, bg:'#d8b890', cost:3000000, need:{5:2,6:2}, d:'Een raket vol mest. BOEM! Het sterkste wapen: enorme schade in een grote kring.'},
+  {k:'cork',     n:'Kurkgeweer',       rate:.45, dmg:1,   range:40,  splash:0, spd:70,  spread:.004, col:0xd4a017, bg:'#ffd9a0', d:'Je eerste geweertje. Zwak en niet ver, maar het werkt.'},
+  {k:'egg',      n:'Eierblaster',      rate:.12, dmg:.3,  range:25,  splash:0, spd:55,  spread:.03,  col:0xfff8e7, bg:'#fff1d0', cost:40000,   need:{2:3,3:2}, d:'Spuit snel kleine eitjes, maar ze doen weinig, schieten alle kanten op en komen niet ver.'},
+  {k:'shotgun',  n:'Hagelgeweer',      rate:1,   dmg:.8,  range:25,  splash:0, spd:90,  spread:.07,  pellets:7, col:0x9aa3ad, bg:'#dfe3e8', cost:90000, need:{0:4,3:2}, d:'Schiet 7 hagelkorrels in een waaier. Dichtbij heel sterk, van ver mis je bijna alles.'},
+  {k:'tomato',   n:'Tomatenkanon',     rate:.9,  dmg:3,   range:35,  splash:3, spd:35,  spread:.01,  col:0xe02a1a, bg:'#ffc0b0', cost:150000,  need:{4:2,1:4}, d:'Tomaten vliegen in een boog en spatten uit elkaar. Goed tegen groepjes.'},
+  {k:'cucumber', n:'Komkommer-sniper', rate:1.4, dmg:8,   range:300, splash:0, spd:320, spread:0,    col:0x3a9a3a, bg:'#c8f0a8', cost:600000,  need:{3:3,6:1}, d:'Langzaam herladen, maar hard en heel precies tot 300 meter. Rechter muisknop = scope.', zoom:true},
+  {k:'mest',     n:'Mestbazooka',      rate:2.2, dmg:12,  range:150, splash:6, spd:45,  spread:.005, col:0x6b4a2b, bg:'#d8b890', cost:3000000, need:{5:2,6:2}, d:'Een raket vol mest. BOEM! Het sterkste wapen: enorme schade in een grote kring.'},
 ];
 const WEAP_ICON = {
+  shotgun:`<rect x="2" y="11" width="22" height="3.5" fill="#9aa3ad" ${K}/><rect x="2" y="15" width="22" height="3.5" fill="#9aa3ad" ${K}/><path d="M18 18L28 17L27 24L20 23Z" fill="#8b5a2b" ${K}/>`,
   egg:`<rect x="3" y="12" width="18" height="8" rx="4" fill="#fff8e7" ${K}/><path d="M14 20L11 28H6L9 20Z" fill="#a0703a" ${K}/><ellipse cx="26" cy="16" rx="3" ry="4" fill="#fff8e7" ${K}/>`,
   tomato:`<rect x="3" y="12" width="17" height="9" rx="3" fill="#3a8f5c" ${K}/><circle cx="25" cy="16" r="5" fill="#e02a1a" ${K}/><path d="M23 11L25 9L27 11" stroke="#2e6b1f" stroke-width="2" fill="none"/><path d="M12 21L9 28H5L8 21Z" fill="#a0703a" ${K}/>`,
   cucumber:`<path d="M2 15H22V18H2Z" fill="#2b2b2b" ${K}/><rect x="8" y="9" width="10" height="4" rx="2" fill="#3a9a3a" ${K}/><path d="M24 12Q31 16 24 21Q27 16 24 12Z" fill="#3a9a3a" ${K}/><path d="M10 18L7 28H3L6 18Z" fill="#3a9a3a" ${K}/>`,
   mest:`<rect x="2" y="11" width="22" height="9" rx="4" fill="#5a6a3a" ${K}/><circle cx="27" cy="15.5" r="4" fill="#6b4a2b" ${K}/><path d="M10 20L8 27H4L6 20Z" fill="#6b4a2b" ${K}/><rect x="9" y="7" width="4" height="4" fill="#ffcc33" ${K}/>`,
 };
 // eigenschappen als balkjes in de smederij (schade per seconde, bereik, spat)
-const wstats = w => { const dps = w.dmg / w.rate, row = (n, v, max, txt) => `<div class="wst"><span>${n}</span><i><b style="width:${Math.min(100, v/max*100)}%"></b></i><em>${txt}</em></div>`;
-  return '<div class="wsts">' + row('Schade', w.dmg, 10, w.dmg) + row('Per seconde', dps, 7, dps.toFixed(1)) + row('Bereik', w.range, 250, w.range + ' m') + row('Spat', w.splash, 7, w.splash ? w.splash + ' m' : '-') + '</div>'; };
+const wstats = w => { const pl = w.pellets || 1, dps = w.dmg * pl / w.rate, row = (n, v, max, txt) => `<div class="wst"><span>${n}</span><i><b style="width:${Math.min(100, v/max*100)}%"></b></i><em>${txt}</em></div>`;
+  return '<div class="wsts">' + row('Schade', w.dmg*pl, 12, pl > 1 ? pl + 'x' + w.dmg : w.dmg) + row('Per seconde', dps, 7, dps.toFixed(1)) + row('Bereik', w.range, 300, w.range + ' m') + row('Precisie', 1 - Math.min(1, w.spread/.07), 1, w.spread <= .005 ? 'top' : w.spread <= .03 ? 'matig' : 'slecht') + row('Spat', w.splash, 6, w.splash ? w.splash + ' m' : '-') + '</div>'; };
 const hasW = k => k === 'cork' ? !!S.crafted.gun : !!(S.weap && S.weap[k]);
 const curW = () => WEAPONS.find(w => w.k === S.wsel && hasW(w.k)) || WEAPONS[0];
 const WM = {};
 const wmod = (k, build) => { const g = new THREE.Group(); GUN.add(g); build(g); WM[k] = g; g.visible = false; };
 wmod('cork', g => { box(.09,.09,.65,tmat(0x9aa3ad,'metal',1,1),0,0,-.15,g); box(.12,.14,.4,tmat(0xa0703a,'plankH',1,1),0,-.04,.25,g); box(.08,.2,.1,tmat(0x6b4a2b),0,-.16,.12,g); });
+wmod('shotgun', g => { [-.045,.045].forEach(x => cyl(.04,.04,.8,tmat(0x9aa3ad,'metal',1,1),x,0,-.2,8,g).rotation.x = Math.PI/2); box(.14,.14,.45,tmat(0x8b5a2b,'plankH',1,1),0,-.04,.3,g); box(.08,.2,.1,tmat(0x6b4a2b),0,-.16,.15,g); });
 wmod('egg', g => { cyl(.12,.12,.5,tmat(0xfff8e7),0,0,-.1,10,g).rotation.x = Math.PI/2; box(.3,.18,.3,tmat(0xf2c14e,'metal',1,1),0,.02,.25,g); box(.08,.2,.1,tmat(0x6b4a2b),0,-.16,.2,g);
   [0,1,2].forEach(i => { const e = new THREE.Mesh(new THREE.SphereGeometry(.07,8,6), tmat(0xfff8e7)); e.scale.y = 1.3; e.position.set(-.06+i*.06,.17,.25); g.add(e); }); });
 wmod('tomato', g => { cyl(.16,.2,.7,tmat(0x3a8f5c,'metal',1,1),0,0,-.15,10,g).rotation.x = Math.PI/2; const t = new THREE.Mesh(new THREE.SphereGeometry(.15,10,8), tmat(0xe02a1a)); t.position.set(0,.2,.15); g.add(t); box(.08,.2,.1,tmat(0x6b4a2b),0,-.18,.15,g); });
@@ -2343,28 +2346,27 @@ function selectWeapon(i){
   S.wsel = W.k; SFX.pop(); drawWeap();
 }
 function drawWeap(){ const el = $('weap'), on = !!S.crafted.gun && !TR.on && !build; el.classList.toggle('hidden', !on);
-  if(on){ const W = curW(); el.innerHTML = `${W.n} <kbd>${WEAPONS.indexOf(W)+1}</kbd>` + (WEAPONS.some(w => w !== W && hasW(w.k)) ? ' <small>1-5 wisselen</small>' : ''); } }
+  if(on){ const W = curW(); el.innerHTML = `${W.n} <kbd>${WEAPONS.indexOf(W)+1}</kbd>` + (WEAPONS.some(w => w !== W && hasW(w.k)) ? ' <small>1-6 wisselen</small>' : ''); } }
 const corkM = tmat(0xd4a017);
 const corks = []; let gunCool = 0, recoil = 0;
 const gunLv = k => (S.gun && S.gun[k]) || 0;
 const GUNUP = [
   {k:'rate',  n:'Snelvuur',       bg:'#ffd9a0', max:3, d:l => `je schiet <b>${Math.round((1+.5*l)*100)}%</b> zo snel`,              cost:[2000,15000,90000],  need:[{2:2,1:2},{2:3,5:1},{2:4,5:2}]},
-  {k:'multi', n:'Meerdere lopen', bg:'#ffe9a0', max:2, d:l => `<b>${1+l}</b> kurk${l?'en':''} per schot`,                          cost:[8000,80000],        need:[{3:2,0:4},{3:4,5:1}]},
   {k:'power', n:'Sterke kurken',  bg:'#ffb38a', max:3, d:l => `ganzen liggen <b>${(4*(1+.6*l)).toFixed(1)}</b> sec knock-out`,     cost:[3000,25000,150000], need:[{4:1,1:2},{4:2,6:1},{4:3,6:2}]},
-  {k:'scope', n:'Vizier',         bg:'#cfe9ff', max:2, d:l => `bereik <b>${70+30*l}</b> meter`,                                    cost:[5000,40000],        need:[{3:1,2:1},{3:2,2:3}]},
+  {k:'scope', n:'Vizier',         bg:'#cfe9ff', max:2, d:l => `bereik <b>+${15*l}%</b> en iets preciezer`,                                    cost:[5000,40000],        need:[{3:1,2:1},{3:2,2:3}]},
 ];
 const corkGeo = new THREE.CylinderGeometry(.06,.08,.14,8), upY = new THREE.Vector3(0,1,0);
-const projGeo = {cork:corkGeo, egg:new THREE.SphereGeometry(.09,8,6), tomato:new THREE.SphereGeometry(.16,10,8), cucumber:new THREE.CylinderGeometry(.07,.07,.5,8), mest:new THREE.SphereGeometry(.22,10,8)};
+const projGeo = {shotgun:new THREE.SphereGeometry(.05,6,4), cork:corkGeo, egg:new THREE.SphereGeometry(.09,8,6), tomato:new THREE.SphereGeometry(.16,10,8), cucumber:new THREE.CylinderGeometry(.07,.07,.5,8), mest:new THREE.SphereGeometry(.22,10,8)};
 const projMat = {}; WEAPONS.forEach(w => { projMat[w.k] = w.k === 'cork' ? corkM : tmat(w.col); });
 function shoot(){
   if(gunCool > 0) return; const W = curW(); gunCool = W.rate / (1 + .5*gunLv('rate')); recoil = W.k === 'mest' ? 2 : 1;
   if(W.k === 'mest') sweep(220, 50, .45, 'sawtooth', .09); else if(W.k === 'cucumber') sweep(1500, 250, .16, 'square', .05); else if(W.k === 'egg') sweep(900, 500, .05, 'square', .03); else SFX.pop();
   const o = new THREE.Vector3(), dir0 = new THREE.Vector3(); camera.getWorldPosition(o); camera.getWorldDirection(dir0);
-  const n = W.k === 'mest' ? 1 : 1 + gunLv('multi'), power = 1 + .5*gunLv('power');
+  const n = W.pellets || 1, power = 1 + .5*gunLv('power');
   for(let s=0;s<n;s++){
-    const dir = dir0.clone(); if(n > 1) dir.applyAxisAngle(upY, (s - (n-1)/2) * .06);
-    if(W.k === 'egg') dir.add(new THREE.Vector3(rnd(-.015,.015), rnd(-.015,.015), rnd(-.015,.015))).normalize();
-    let hit = null, best = W.range + 30*gunLv('scope');
+    const dir = dir0.clone(), sp = W.spread * (scoped ? .3 : 1);
+    if(sp) dir.add(new THREE.Vector3(rnd(-sp,sp), rnd(-sp,sp), rnd(-sp,sp))).normalize();
+    let hit = null, best = W.range * (1 + .15*gunLv('scope'));
     if(W.splash && dir.y < -.01) best = Math.min(best, (o.y - .1) / -dir.y);           // spat op de grond
     const test = (pos, obj, r) => { const v = pos.clone().sub(o), t = v.dot(dir); if(t < 0 || t > best) return; if(v.sub(dir.clone().multiplyScalar(t)).length() < r){ best = t; hit = obj; } };
     crows.forEach(c => { if(c.state !== 'out') test(c.g.position, c, 1.1); });
@@ -2372,7 +2374,7 @@ function shoot(){
     swans.forEach(sw => { if(!(sw.dead > 0) && !(sw.gone > 0)) test(sw.g.position.clone().setY(.7), sw, 1.3); });
     cows.forEach(cw => { if(!cw.dead && !cw.gone) test(cw.g.position.clone().setY(1.2), cw, 1.3); });
     thieves.forEach(t => { if(t.state !== 'down') test(t.g.position.clone().setY(1.5), t, 1.2); });
-    if(CH.on) CH.tg.forEach(t => { if(t.up > 0 && !t.hit) test(t.disc.getWorldPosition(new THREE.Vector3()), t, .85); });
+    if(CH.on) CH.tg.forEach(t => { if(t.up > 0 && !t.hit) test(t.disc.getWorldPosition(new THREE.Vector3()), t, .8 * t.sz); });
     const m = new THREE.Mesh(projGeo[W.k], projMat[W.k]); m.quaternion.setFromUnitVectors(upY, dir);
     m.position.copy(new THREE.Vector3(.36,-.3,-1.1).applyMatrix4(camera.matrixWorld)); scene.add(m);
     corks.push({m, v:dir.clone().multiplyScalar(W.spd), life:best/W.spd, hit, pt:o.clone().addScaledVector(dir, best), W, dmg:W.dmg*power});
@@ -3208,9 +3210,9 @@ function defendTick(w, dt, now){
 // =====================================================================
 const RANGE = {x:-74, z:2};                  // de toonbank; je schiet naar het westen
 const CHAL = [
-  {k:'brons', n:'Brons',  bg:'#e8b080', cnt:10, need:7,  time:40, up:4,   d0:14, d1:28, move:0,   prize:4000,   mult:30,  d:'Stilstaande schijven dichtbij.'},
-  {k:'zilver',n:'Zilver', bg:'#d8dde4', cnt:12, need:9,  time:40, up:3.4, d0:22, d1:42, move:2.5, prize:30000,  mult:90,  d:'Schijven die heen en weer schuiven.'},
-  {k:'goud',  n:'Goud',   bg:'#ffd84a', cnt:15, need:12, time:45, up:2.6, d0:35, d1:62, move:4,   prize:250000, mult:250, d:'Ver weg, snel en bewegend. Een sniper helpt!'},
+  {k:'brons', n:'Brons',  bg:'#e8b080', cnt:12, need:9,  time:36, up:2.6, d0:22, d1:38, move:0,   sz:.7,   prize:4000,   mult:30,  d:'Kleine stilstaande schijven die snel weer zakken.'},
+  {k:'zilver',n:'Zilver', bg:'#d8dde4', cnt:14, need:11, time:36, up:2,   d0:35, d1:55, move:3.5, sz:.55, prize:30000,  mult:90,  d:'Schijven die heen en weer schuiven.'},
+  {k:'goud',  n:'Goud',   bg:'#ffd84a', cnt:16, need:14, time:36, up:1.5, d0:50, d1:66, move:5,   sz:.4,   prize:250000, mult:250, d:'Piepkleine schijven, ver weg, razendsnel en bewegend. Alleen voor echte scherpschutters.'},
 ];
 const chalPrize = c => Math.round(Math.max(c.prize, rates().all * c.mult));
 const CH = {on:null, tg:[]};
@@ -3228,12 +3230,12 @@ const ringTex = (() => { const c = document.createElement('canvas'); c.width = c
   [[62,'#2b1d0e'],[58,'#fff'],[46,'#e02a1a'],[34,'#fff'],[22,'#e02a1a'],[10,'#fff']].forEach(([r,f]) => { g.fillStyle = f; g.beginPath(); g.arc(64,64,r,0,7); g.fill(); });
   return new THREE.CanvasTexture(c); })();
 const ringMat = new THREE.MeshBasicMaterial({map:ringTex, transparent:true});
-function makeTarget(){
+function makeTarget(sz=1){
   const g = new THREE.Group(); scene.add(g); box(.15,1,.15,0x6b4a2b,0,.5,0,g);
   const hinge = new THREE.Group(); hinge.position.y = 1; g.add(hinge);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(.75,24), ringMat); disc.position.y = .75; disc.rotation.y = Math.PI/2; hinge.add(disc);
   const back = new THREE.Mesh(new THREE.CircleGeometry(.75,24), tmat(0x8b5a2b)); back.position.set(-.02,.75,0); back.rotation.y = -Math.PI/2; hinge.add(back);
-  hinge.rotation.z = Math.PI/2; return {g, hinge, disc, up:0, hit:false};
+  hinge.rotation.z = Math.PI/2; disc.scale.setScalar(sz); back.scale.setScalar(sz); return {g, hinge, disc, up:0, hit:false, sz};
 }
 { const n = NPCS.length, st = {id:'stien', name:'Schietmeester Stien', role:'range', shirt:0x3a5f2a, hair:'#d4a017', x:RANGE.x + 1.2, z:RANGE.z + 6.5, stay:true, face:{x:RANGE.x + 10, z:RANGE.z + 10}};
   initNPC(st); NPCS.push(st); }
@@ -3259,7 +3261,7 @@ function updateChal(dt, now){
   const c = CH.on; CH.t -= dt; CH.next -= dt;
   if(Math.hypot(P.pos.x - RANGE.x, P.pos.z - RANGE.z) > 25){ CH.hits = 0; toast('Je liep weg van de schietbaan: challenge gestopt.', '#fff'); CH.t = 0; }
   if(CH.next <= 0 && CH.shown < c.cnt){ CH.shown++; CH.next = (c.time - 3) / c.cnt;
-    const t = makeTarget(), d = rnd(c.d0, c.d1); t.bx = RANGE.x - d; t.bz = RANGE.z + rnd(-11, 11); t.g.position.set(t.bx, 0, t.bz); t.up = c.up; t.ph = rnd(0,6); CH.tg.push(t); }
+    const t = makeTarget(c.sz), d = rnd(c.d0, c.d1); t.bx = RANGE.x - d; t.bz = RANGE.z + rnd(-11, 11); t.g.position.set(t.bx, 0, t.bz); t.up = c.up; t.ph = rnd(0,6); CH.tg.push(t); }
   CH.tg.forEach(t => { const want = t.up > 0 && !t.hit ? 0 : Math.PI/2; t.hinge.rotation.z += (want - t.hinge.rotation.z) * Math.min(1, dt*10);
     if(t.up > 0){ t.up -= dt; if(c.move && !t.hit) t.g.position.z = t.bz + Math.sin(now*1.6 + t.ph)*c.move; } });
   const el = $('chal'); el.classList.remove('hidden'); el.classList.toggle('red', CH.t < 8);
