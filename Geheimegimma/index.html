@@ -341,10 +341,10 @@ const ITEMS = [
 // ---- Velden: mult = waarde-vermenigvuldiger, hard = hoe lang zoeken --
 const FIELDS = [
   {n:'Weide',       cost:0,      mult:1,   hard:1,   x:0,   z:36,  w:36, d:24, g:0xa8d070, hay:0xf2d27a},
-  {n:'Graanveld',   cost:1500,    mult:3,   hard:1.5, x:-46, z:8,   w:26, d:36, g:0xe0c878, hay:0xf5b04a},
-  {n:'Goudakker',   cost:25000,   mult:10,  hard:2.2, x:46,  z:8,   w:26, d:36, g:0xc09858, hay:0xffd84a},
-  {n:'Sterrenveld', cost:300000,  mult:35,  hard:3.2, x:46,  z:-46, w:28, d:28, g:0x8c9ad0, hay:0xe2ccff},
-  {n:'Maanveld',    cost:3000000, mult:120, hard:4.5, x:-46, z:-46, w:28, d:28, g:0x7a86a8, hay:0xc8f0ff},
+  {n:'Graanveld',   cost:3000,    mult:3,   hard:1.5, x:-46, z:8,   w:26, d:36, g:0xe0c878, hay:0xf5b04a},
+  {n:'Goudakker',   cost:60000,   mult:10,  hard:2.2, x:46,  z:8,   w:26, d:36, g:0xc09858, hay:0xffd84a},
+  {n:'Sterrenveld', cost:750000,  mult:35,  hard:3.2, x:46,  z:-46, w:28, d:28, g:0x8c9ad0, hay:0xe2ccff},
+  {n:'Maanveld',    cost:8000000, mult:120, hard:4.5, x:-46, z:-46, w:28, d:28, g:0x7a86a8, hay:0xc8f0ff},
 ];
 
 // ---- Werelden: als Godskind reis je naar een nieuwe wereld (zelfde spel, ander thema) --
@@ -368,11 +368,11 @@ const UPG = [
   {k:'luck',    t:'me',   bg:'#b8e6a0', n:'Klavertje vier',  base:300,  f:2,  max:15, d:l=>`geluk <b>${l}</b>: zeldzame schatten vaker`},
   {k:'boots',   t:'me',   bg:'#d7b48a', n:'Snelle laarzen',  base:150,   f:2,  max:8,  d:l=>`<b>${100+l*12}%</b> loopsnelheid`},
   // Automatisering
-  {k:'helpers', t:'auto', bg:'#a8e0b8', n:'Knecht inhuren',  base:400,  f:1.75,  max:12, d:l=>`<b>${l}</b> knecht${l==1?'':'en'} die zoeken en hun oogst wegbrengen (naar de markt of je fabriek)`},
+  {k:'helpers', t:'auto', bg:'#a8e0b8', n:'Knecht inhuren',  base:500,  f:1.85,  max:12, d:l=>`<b>${l}</b> knecht${l==1?'':'en'} die zoeken en hun oogst wegbrengen (naar de markt of je fabriek)`},
   {k:'train',   t:'auto', bg:'#fff1b8', n:'Knecht-training', base:1200,  f:1.9,  max:20, d:l=>`knechten zoeken <b>${Math.round((1+.3*l)*100)}%</b> zo snel en lopen <b>${Math.round((1+.08*l)*100)}%</b> zo hard`},
   {k:'hbag',    t:'auto', bg:'#e0b47a', n:'Knecht-mand',     base:800,  f:2,  max:12, d:l=>`knechten dragen <b>${hcap(l)}</b> schatten voor ze naar de markt lopen`},
   {k:'cart',    t:'auto', bg:'#f5c49a', n:'Verkoopkar',      base:1500,  f:2.6,  max:5,  d:l=>l ? `jouw volle rugzak wordt vanzelf verkocht voor <b>${cartPct(l)}%</b>` : `nog niet: volle rugzak = naar de markt lopen`},
-  {k:'machines',t:'auto', bg:'#bfe6ff', n:'Hooimachine',     base:20000, f:4,  max:5,  d:l=>`<b>${l}</b> machine${l==1?'':'s'} op je eigen trekkerveld die net zoveel oogsten als op je beste veld (met een stortbak gaat de oogst naar je fabriek)`},
+  {k:'machines',t:'auto', bg:'#bfe6ff', n:'Hooimachine',     base:20000, f:3.2, get max(){ return 5*trfOwned(); },  d:l=>`<b>${l}</b> machine${l==1?'':'s'} op je eigen trekkerveld die net zoveel oogsten als op je beste veld (met een stortbak gaat de oogst naar je fabriek)`},
   {k:'turbo',   t:'auto', bg:'#ffe680', n:'Turbomotor',      base:30000, f:2.1,    max:15, d:l=>`machines <b>${Math.round((1+.35*l)*100)}%</b> zo snel`},
   {k:'fert',    t:'auto', bg:'#c9f0a8', n:'Kunstmest',       base:3000,  f:2,  max:10, d:l=>`hooi groeit terug in <b>${(12/(1+.3*l)).toFixed(1)}</b> sec`},
   {k:'gold',    t:'auto', bg:'#ffe9a0', n:'Goudzoeker',      base:8000, f:2.4,  max:8,  d:l=>`gouden hooibergen elke ~<b>${Math.round(65/(1+.2*l))}</b> sec, <b>${5+l}x</b> waard`},
@@ -388,7 +388,7 @@ const SAVE_KEY = 'hooibergHoeve.v1';
 const fresh = () => ({money:0, bag:[], upg:Object.fromEntries(UPG.map(u => [u.k,0])), fields:FIELDS.map((f,i) => i===0),
   found:{}, earned:0, run:0, stars:0, autoRate:0, last:0, goal:0,
   parts:{}, crafted:{}, stats:{crows:0, plough:0, drive:0, facSold:0, packed:0}, q:{fenna:0, truus:0}, talked:{}, music:true, fac:{own:false, cells:[], v:2}, gun:{}, raidAt:{}, crew:[],
-  hp:100, food:100, time:8, day:1, pow:{}, armor:{}, world:0, bank:0, weap:{}, wsel:'cork', veh:{}, tune:{}, tuneOff:{}, paint:'red', armed:{}, vh:[], kh:[]});
+  hp:100, food:100, time:8, day:1, pow:{}, armor:{}, world:0, bank:0, rod:0, fishBag:[], trf:0, autoComb:false, weap:{}, wsel:'cork', veh:{}, tune:{}, tuneOff:{}, paint:'red', armed:{}, vh:[], kh:[]});
 function load(){
   try{
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -976,6 +976,7 @@ $('invBtn').onclick = $('bagbox').onclick = () => openInv();
 function collide(p, rad, skip, noStacks){
   for(const c of colliders){
     if(c === skip) continue;
+    if(c.pier && p.x > c.pier[0] && p.x < c.pier[1] && p.z > c.pier[2] - 1 && p.z < c.pier[3] + 1){ p.z = Math.max(c.pier[2] + rad, Math.min(c.pier[3] - rad, p.z)); continue; }
     if(c.c){ const dx = p.x-c.c[0], dz = p.z-c.c[1], d = Math.hypot(dx,dz), m = c.c[2]+rad;
       if(d < m && d > 0){ p.x = c.c[0] + dx/d*m; p.z = c.c[1] + dz/d*m; } }
     else { const [x1,x2,z1,z2] = c.b;
@@ -1078,15 +1079,21 @@ function findTarget(){
   plots.forEach(p => { if(p.marker) consider({type:'plot', p}, p.x, p.z, 5.2); });
   BOSSES.forEach(b => consider({type:'gong', b}, b.gx, b.gz, 2.6));
   fieldObjs.forEach((o,i) => { if(!S.fields[i] && o.sign) consider({type:'field', i}, o.sign.pos.x, o.sign.pos.z, 3.8); });
+  TRFS.forEach((F,i) => { if(i >= trfOwned() && F.signPos) consider({type:'trfbuy', i}, F.signPos.x, F.signPos.z, 3.8); });
+  if(fishSpot()) consider({type:'fish'}, P.pos.x + fx*2, P.pos.z + fz*2, 3);
   return best;
 }
 function interact(){
-  if(paused() || !target) return;
+  if(paused()) return;
+  if(FISH.st !== 'idle'){ fishAct(); return; }
+  if(!target) return;
   if(target.type === 'station') openMenu(target.st);
   else if(target.type === 'market') sell();
   else if(target.type === 'field'){ if(!unlockField(target.i)) toast(`Je hebt ${eur(FIELDS[target.i].cost)} nodig`, '#fff'); }
   else if(target.type === 'npc') openTalk(target.n);
   else if(target.type === 'tractor') enterVehicle(target.v);
+  else if(target.type === 'trfbuy'){ if(!buyTrf(target.i) && target.i === trfOwned()) toast(`Je hebt ${eur(TRFS[target.i].cost)} nodig`, '#fff'); }
+  else if(target.type === 'fish') fishAct();
   else if(target.type === 'facbuy'){ if(!buyFactory()) toast(`Je hebt ${eur(FAC.cost)} nodig`, '#fff'); }
   else if(target.type === 'hopper') dumpBag(target.h);
   else if(target.type === 'bed') sleep();
@@ -1125,24 +1132,33 @@ function syncWorkers(){
     workers.push({kind:'helper', g, limbs, sack, bale, gun, zzz, t:null, walk:0, load:[], mode:'work', idx:i, cool:0});
   }
   for(let i=nM;i<S.upg.machines;i++){
-    const m = makeMachine(), lz = TRF.z - TRF.d/2 + 2.4 + i*4.2; m.g.position.set(TRF.x + rnd(-12,12), 0, lz); scene.add(m.g);
-    workers.push(Object.assign({kind:'machine', t:null, idx:i, acc:Math.random()*.5, lz, vx:i%2 ? -1 : 1}, m));
+    const F = TRFS[Math.min(TRFS.length-1, Math.floor(i/5))], m = makeMachine(), lz = F.z - F.d/2 + 2.4 + (i%5)*4.2; m.g.position.set(F.x + rnd(-12,12), 0, lz); scene.add(m.g);
+    workers.push(Object.assign({kind:'machine', t:null, idx:i, acc:Math.random()*.5, lz, F, vx:i%2 ? -1 : 1}, m));
   }
   const owned = FIELDS.map((f,i) => i).filter(i => S.fields[i]).reverse();
   workers.filter(w => w.kind === 'machine').forEach(w => { w.field = owned[w.idx % owned.length]; });
 }
 // Trekkerveld: hier rijden je hooimachines, zodat ze je knechten niet in de weg zitten
 const TRF = {x:0, z:68, w:46, d:24};
-{ const patch = new THREE.Mesh(new THREE.PlaneGeometry(TRF.w, TRF.d), tmat(0xd8c070,'soil',TRF.w/4,TRF.d/4)); patch.rotation.x = -Math.PI/2; patch.position.set(TRF.x,.03,TRF.z); patch.receiveShadow = true; scene.add(patch);
-  for(let i=0;i<6;i++){ const strip = new THREE.Mesh(new THREE.PlaneGeometry(TRF.w-4, .7), tmat(0xc9a84a,'hay',8,1)); strip.rotation.x = -Math.PI/2; strip.position.set(TRF.x,.05,TRF.z - TRF.d/2 + 4.5 + i*4.2 - 2.1); scene.add(strip); }
-  const post = tmat(0x8b6a43,'plankV',.3,1), rail = tmat(0xb08a5a,'plankH',4,.2), L = TRF.x-TRF.w/2, Rr = TRF.x+TRF.w/2, T = TRF.z-TRF.d/2, B = TRF.z+TRF.d/2;
+const TRFS = [TRF, {x:0, z:96, w:46, d:24, cost:400000}, {x:0, z:124, w:46, d:24, cost:6000000}];   // 5 hooimachines per veld
+const trfOwned = () => 1 + ((S && S.trf) || 0);
+TRFS.forEach((F, fi) => { const patch = new THREE.Mesh(new THREE.PlaneGeometry(F.w, F.d), tmat(0xd8c070,'soil',F.w/4,F.d/4)); patch.rotation.x = -Math.PI/2; patch.position.set(F.x,.03,F.z); patch.receiveShadow = true; scene.add(patch);
+  for(let i=0;i<5;i++){ const strip = new THREE.Mesh(new THREE.PlaneGeometry(F.w-4, .7), tmat(0xc9a84a,'hay',8,1)); strip.rotation.x = -Math.PI/2; strip.position.set(F.x,.05,F.z - F.d/2 + 2.4 + i*4.2); scene.add(strip); }
+  const post = tmat(0x8b6a43,'plankV',.3,1), rail = tmat(0xb08a5a,'plankH',4,.2), L = F.x-F.w/2, Rr = F.x+F.w/2, T = F.z-F.d/2, B = F.z+F.d/2;
   const fence = (x1,z1,x2,z2) => { const len = Math.hypot(x2-x1,z2-z1), n = Math.max(1,Math.round(len/2.5)), horiz = Math.abs(x2-x1) > 1;
     for(let i=0;i<=n;i++) box(.24,1.35,.24,post,x1+(x2-x1)*i/n,.67,z1+(z2-z1)*i/n);
     [.5,1.05].forEach(y => box(horiz?len:.1,.16,horiz?.1:len,rail,(x1+x2)/2,y,(z1+z2)/2));
     colliders.push({b:[Math.min(x1,x2)-.15, Math.max(x1,x2)+.15, Math.min(z1,z2)-.15, Math.max(z1,z2)+.15]}); };
-  fence(L,T,TRF.x-3,T); fence(TRF.x+3,T,Rr,T); fence(Rr,T,Rr,B); fence(Rr,B,L,B); fence(L,B,L,T);
-  sign(['TREKKERVELD','voor je hooimachines'], TRF.x + 6, T - 1.5, TRF.x + 6, T - 8, '#2f8f3a', '#fff8e7');
-  path(0,48.5,0,T); }
+  if(fi === 0){ fence(L,T,F.x-3,T); fence(F.x+3,T,Rr,T); } else fence(L,T,Rr,T);
+  fence(Rr,T,Rr,B); fence(L,B,L,T); if(fi === TRFS.length-1) fence(Rr,B,L,B);
+  if(fi === 0) sign(['TREKKERVELD','voor je hooimachines'], F.x + 6, T - 1.5, F.x + 6, T - 8, '#2f8f3a', '#fff8e7');
+  else { F.sign = sign(['TREKKERVELD ' + (fi+1), `${eur(F.cost)} · +5 machines`], L - 2.5, F.z, L - 9, F.z, '#2f8f3a', '#fff8e7'); F.signPos = {x:L - 2.5, z:F.z}; F.sign.g.visible = trfOwned() <= fi; } });
+path(0,48.5,0,TRF.z - TRF.d/2);
+function buyTrf(fi){
+  const F = TRFS[fi]; if(fi !== trfOwned()) { toast('Koop eerst het trekkerveld ervoor.', '#fff'); return false; }
+  if(S.money < F.cost) return false; S.money -= F.cost; S.trf = (S.trf||0) + 1; if(F.sign) F.sign.g.visible = false;
+  toast(`Trekkerveld ${fi+1} is van jou! Je kunt nu ${5*trfOwned()} hooimachines hebben (koop ze bij de trekker in de schuur).`, '#2f8f3a', true); SFX.coin(); save(); updateHUD(); return true;
+}
 // Maaiveld: een eigen graanveld voor de maaidorser (rechts van de Goudakker)
 const MAF = {x:88, z:14, w:39.2, d:32.2, cs:1.4};
 MAF.nx = Math.round(MAF.w / MAF.cs); MAF.nz = Math.round(MAF.d / MAF.cs); MAF.grow = new Float32Array(MAF.nx * MAF.nz).fill(1);
@@ -1197,7 +1213,20 @@ function updateMaaiveld(dt){
   if(M.n > 0){ MILL.t = (MILL.t||0) + dt; while(MILL.t > .35 && M.n > 0){ MILL.t -= .35; const v = M.v / M.n; M.n--; M.v -= v; mafCash += v * 3; } if(M.n <= 0){ M.n = 0; M.v = 0; } }
   mafT -= dt; if(mafCash > 0 && mafT <= 0){ addMoney(mafCash, false); floater('+' + eur(mafCash) + ' meel', MILL.x, 9, MILL.z + 4, '#fff8e7', true); SFX.coin(); popMoney(); mafCash = 0; mafT = 1.5; updateHUD(); }
 }
-const GRAIN_CAP = 150;
+const GRAIN_CAP = 150, AUTOCOMB = 1500000;
+const ACP = {lane:0, dir:1, ld:1};
+function updateAutoCombine(dt, now){
+  if(!S.autoComb) return; const v = VEH.find(q => q.k === 'combine'); if(!v || v.on) return;
+  const p = v.g.position; if(Math.abs(p.x - MAF.x) > MAF.w/2 + 2 || Math.abs(p.z - MAF.z) > MAF.d/2 + 2) return;
+  const nl = Math.floor((MAF.d - 3) / 4.4), lz = MAF.z - MAF.d/2 + 2.6 + ACP.lane*4.4, x0 = MAF.x - MAF.w/2 + 3.2, x1 = MAF.x + MAF.w/2 - 3.2, tx = ACP.dir > 0 ? x1 : x0;
+  if(Math.abs(p.x - tx) < 1.2){ ACP.lane += ACP.ld; if(ACP.lane >= nl || ACP.lane < 0){ ACP.ld = -ACP.ld; ACP.lane += 2*ACP.ld; } ACP.dir = -ACP.dir; return; }
+  const want = Math.atan2(-(tx - p.x), -(lz - p.z) * 3); v.yaw += angDiff(want, v.yaw) * Math.min(1, dt*2.5);
+  const sp = 4.5; p.x += -Math.sin(v.yaw)*sp*dt; p.z += -Math.cos(v.yaw)*sp*dt; v.g.rotation.y = v.yaw; v.col.c[0] = p.x; v.col.c[1] = p.z;
+  v.wheels.forEach(w => w.m.rotation.x -= sp*dt/w.r); if(v.reel) v.reel.rotation.x -= dt*6;
+  if((S.grain||0) >= GRAIN_CAP - 4){ const M = S.mill || (S.mill = {n:0, v:0}); M.n += S.grain; M.v += S.grainV*.75; floater('Graantruck: graan naar de molen', p.x, 4, p.z, '#f0c850', true); S.grain = 0; S.grainV = 0; }
+  mafMow(p.x - Math.sin(v.yaw)*2.8, p.z - Math.cos(v.yaw)*2.8, 2.6);
+  if(Math.random() < dt*8) puff(p.x + Math.sin(v.yaw)*2.5, 2.5, p.z + Math.cos(v.yaw)*2.5, 0xe8d08a, 1);
+}
 function unloadGrain(){
   if(!(S.grain > 0)) return; const M = S.mill || (S.mill = {n:0, v:0});
   M.n += S.grain; M.v += S.grainV; toast(`${S.grain} balen graan in de molen. De molen maalt er meel van: ${eur(S.grainV*3)}!`, '#f0c850', true);
@@ -1289,7 +1318,7 @@ function updateWorkers(dt, now){
     if(w.kind === 'machine'){
       w.acc += machineSpeed({f:w.field}) * dt * .85;
       // rijdt heen en weer over zijn eigen baan op het trekkerveld
-      const p = w.g.position, sp = 3.2 * (1 + .1*S.upg.turbo), x0 = TRF.x - TRF.w/2 + 3, x1 = TRF.x + TRF.w/2 - 3;
+      const p = w.g.position, sp = 3.2 * (1 + .1*S.upg.turbo), x0 = w.F.x - w.F.w/2 + 3, x1 = w.F.x + w.F.w/2 - 3;
       p.x += w.vx * sp * dt; if(p.x > x1){ p.x = x1; w.vx = -1; } if(p.x < x0){ p.x = x0; w.vx = 1; }
       p.z += (w.lz - p.z) * Math.min(1, dt*2);
       w.g.rotation.y += angDiff(Math.atan2(w.vx, 0) + Math.PI, w.g.rotation.y) * Math.min(1, dt*3);
@@ -1627,9 +1656,9 @@ function checkGoal(){
 // =====================================================================
 // Plekken waar geen bomen/gras mogen (dorp, weg, meer, wei, molen)
 function blocked(x,z){
-  return (x>-45 && x<45 && z>-140 && z<-78) || (Math.abs(x)<6 && z>-86 && z<-27) || Math.hypot(x+80,z+100)<25 ||
+  return (x>-45 && x<45 && z>-140 && z<-78) || (Math.abs(x)<6 && z>-86 && z<-27) || Math.hypot(x+104,z+100)<25 ||
          (x>66 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+122)<9 || (x>5 && x<35 && z>-80 && z<-30) || (x>-34 && x<-13 && z>-60 && z<-28) ||
-         (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || Math.hypot(x-165,z+150) < 27 || Math.hypot(x+165,z+165) < 27 || (x>-26 && x<26 && z>52 && z<84) || (x>62 && x<114 && z>-8 && z<36) || (x>-148 && x<-70 && z>-18 && z<22) || (x>-68 && x<74 && z>-170 && z<-66) || (x>98 && x<214 && z>-136 && z<22);
+         (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || Math.hypot(x-165,z+150) < 27 || Math.hypot(x+165,z+165) < 27 || (x>-26 && x<26 && z>52 && z<140) || (x>62 && x<114 && z>-8 && z<36) || (x>-148 && x<-70 && z>-18 && z<22) || (x>-68 && x<74 && z>-170 && z<-66) || (x>98 && x<214 && z>-136 && z<22);
 }
 
 // ---- Geluid: effecten en muziek (alles gemaakt met WebAudio) -------------
@@ -1964,12 +1993,15 @@ const BANK = {x:52, z:-93};
   [-2.6,2.6].forEach(dz => box(.1,1.6,1.2,winMat,bx-4.03,2.8,bz+dz));
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2,1.3), plateMat(['BOERENBANK','sinds 1888'],'#2b1d0e','#ffd700')); m.rotation.y = -Math.PI/2; m.position.set(bx-5.55,4.95,bz); scene.add(m); }
   BANK.spot = {x:bx - 8, z:bz - 3}; }
-const LAKE_COL = {c:[-80,-100,19.5]};
+const LAKE_COL = {c:[-104,-100,19.5], pier:[-93,-84.2,-101.2,-98.8]};
 { // meer met riet
   const lake = new THREE.Mesh(new THREE.CircleGeometry(20, 40), new THREE.MeshStandardMaterial({color:0x3f8fd0, roughness:.15, metalness:.25, transparent:true, opacity:.9}));
-  lake.rotation.x = -Math.PI/2; lake.position.set(-80,.05,-100); scene.add(lake); LAKE_COL.c = [-80,-100,19.5]; colliders.push(LAKE_COL); LAKE_COL.mat = lake.material;
-  for(let i=0;i<70;i++){ const a = rnd(0,7), r = rnd(19.5,22); cyl(.04,.06,rnd(1,2),0x6b8a3a,-80+Math.cos(a)*r,.6,-100+Math.sin(a)*r,4); }
-  box(2,.2,7,tmat(0x8b6a43,'plankH',1,3),-80,.3,-78.5); 
+  lake.rotation.x = -Math.PI/2; lake.position.set(-104,.05,-100); scene.add(lake); LAKE_COL.c = [-104,-100,19.5]; colliders.push(LAKE_COL); LAKE_COL.mat = lake.material;
+  for(let i=0;i<70;i++){ const a = rnd(0,7), r = rnd(19.5,22); if(Math.abs(Math.sin(a)) < .2 && Math.cos(a) > 0) continue; cyl(.04,.06,rnd(1,2),0x6b8a3a,-104+Math.cos(a)*r,.6,-100+Math.sin(a)*r,4); }
+  box(2,.2,7,tmat(0x8b6a43,'plankH',1,3),-104,.3,-78.5);
+  // visvlonder aan de kant van het dorp
+  const pl = tmat(0x8b6a43,'plankH',1,4); box(9,.25,2.4,pl,-88.5,.35,-100); [-85,-89,-93].forEach(x => [-1.1,1.1].forEach(dz => cyl(.12,.12,1.2,0x6b4a2b,x,.1,-100+dz,6)));
+  path(-62,-100,-84,-100);
 }
 const cows = [], COWM = {w:new THREE.MeshStandardMaterial({color:0xf4f4ee, roughness:.95, flatShading:true}), b:new THREE.MeshStandardMaterial({color:0x222222, roughness:.95, flatShading:true})};
 { // koeienwei
@@ -2160,6 +2192,8 @@ function renderTalk(){
     + '<h2>Voertuigen</h2><div class="cards">' + VKEYS.map(k => { const D = VDEF[k], own = S.veh && S.veh[k], can = !own && S.money >= D.cost;
       return `<div class="card${can?' can':''}${own?' max':''}"><div class="ic" style="--bgc:${D.bg}">${svg(VEH_ICON[k],42)}</div><div class="nm">${D.n}</div><div class="ds">${D.d}<br>topsnelheid <b>${Math.round(D.maxV*3.6)} km/u</b></div>
         <button class="buy" data-veh="${k}" ${can?'':'disabled'}>${own ? 'Staat in de garage' : (can ? 'Kopen voor ' : 'Nog ') + eur(can ? D.cost : D.cost - S.money)}</button></div>`; }).join('') + '</div>'
+    + (S.veh && S.veh.combine ? `<h2>Automatische maaidorser</h2><div class="req"><div>${S.autoComb ? 'Je maaidorser rijdt vanzelf zolang hij op het <b>Maaiveld</b> staat en jij er niet in zit. Een graantruck brengt het graan naar de molen (de truck rekent 25% van de opbrengst).' : `Laat je maaidorser zelf maaien! Hij rijdt baan voor baan over het Maaiveld, en een graantruck brengt het graan naar de molen.`}</div></div>
+      <button class="buy" data-ac="1" ${S.autoComb || S.money < AUTOCOMB ? 'disabled' : ''}>${S.autoComb ? 'Staat aan!' : (S.money >= AUTOCOMB ? 'Inbouwen voor ' : 'Nog ') + eur(S.money >= AUTOCOMB ? AUTOCOMB : AUTOCOMB - S.money)}</button>` : '')
     + '<h2>Pimp je trekker</h2><p class="intro">Wat je gekocht hebt, kun je hier ook weer uit- en aanzetten.</p><div class="cards">' + TUNE.map(t => { const own = t.k === 'red' || (S.tune && S.tune[t.k]), on = t.paint ? (S.paint || 'red') === t.k : tuneOn(t.k), can = !own && S.money >= t.cost;
       return `<div class="card${can?' can':''}${own && on?' max':''}"><div class="ic" style="--bgc:#ffe9f2">${svg(TUNE_ICON(t),42)}</div><div class="nm">${t.n}</div><div class="ds">${t.d}</div>
         <button class="buy" data-tune="${t.k}" ${own || can ? '' : 'disabled'}>${own ? (t.paint ? (on ? 'In gebruik' : 'Gebruiken') : (on ? 'Uitzetten' : 'Aanzetten')) : (can ? 'Kopen voor ' : 'Nog ') + eur(can ? t.cost : t.cost - S.money)}</button></div>`; }).join('') + '</div>';
@@ -2190,6 +2224,13 @@ function renderTalk(){
       + `<p class="vit">Je draagt nu: <b>${cur ? cur.n : 'niks'}</b> · je krijgt nog <b>${Math.round(dmgMult()*100)}%</b> schade</p><div class="cards">` + ARMOR.map(a => { const own = (S.armor||{})[a.k], can = !own && S.money >= a.cost;
         return `<div class="card${can?' can':''}${own?' max':''}"><div class="ic" style="--bgc:#eef2f6">${svg(ARMOR_IC('#' + a.col.toString(16).padStart(6,'0')),42)}</div><div class="nm">${a.n}</div><div class="ds">${a.d}<br><b>${Math.round(a.red*100)}%</b> minder schade</div>
           <button class="buy" data-armor="${a.k}" ${can?'':'disabled'}>${own ? 'Heb je!' : (can ? 'Kopen voor ' : 'Nog ') + eur(can ? a.cost : a.cost - S.money)}</button></div>`; }).join('') + '</div>'; }
+  if(n.role === 'fish'){ const bag = S.fishBag || [], tot = bag.reduce((a,f) => a + fishVal(f), 0);
+    h = say(n, S.rod ? 'Hoe bijten ze vandaag? Ik koop al je vis. Hoe beter je hengel, hoe sneller ze bijten en hoe groter de vissen!' : 'Hoi! Zin om te vissen? Koop een hengel, ga aan de waterkant of op de vlonder staan en druk op E. Als je BEET ziet, druk je meteen nog een keer op E!')
+      + `<div class="req"><div>In je visemmer: <b>${bag.length}</b> van ${fishCap()}` + (bag.length ? `<br>${FISHES.map((f,i) => [f, bag.filter(x => x === i).length]).filter(q => q[1]).map(([f,c]) => `${c}x ${f.n}`).join(', ')}` : '') + `</div></div>
+        <button class="buy" data-fish="sell" ${bag.length ? '' : 'disabled'}>${bag.length ? 'Verkoop alles voor ' + eur(tot) : 'Nog geen vis'}</button>`
+      + '<h2>Hengels</h2><div class="cards">' + RODS.map((r,i) => { const own = (S.rod||0) > i, next = (S.rod||0) === i, can = next && S.money >= r.cost;
+        return `<div class="card${can?' can':''}${own?' max':''}"><div class="ic" style="--bgc:#d8f0ff">${svg(`<path d="M5 28L26 4" stroke="${['#c8a050','#e8e8e0','#2b2b2b','#ffd700'][i]}" stroke-width="3" stroke-linecap="round"/><path d="M26 4Q29 16 24 22" stroke="#2b1d0e" stroke-width="1" fill="none"/><circle cx="24" cy="23" r="2.2" fill="#d63b2f" ${K}/>`,42)}</div><div class="nm">${r.n}</div><div class="ds">${r.d}</div>
+          <button class="buy" data-rod="${i}" ${can?'':'disabled'}>${own ? 'Heb je!' : !next ? 'Eerst de vorige' : (can ? 'Kopen voor ' : 'Nog ') + eur(can ? r.cost : r.cost - S.money)}</button></div>`; }).join('') + '</div>'; }
   if(n.role === 'bank'){ const b = S.bank||0;
     h = say(n, 'Welkom bij de Boerenbank! Geld op de bank groeit elke dag met 5% rente. Maar pas op: dieven van andere boeren proberen de bank te beroven. Schiet ze neer, dan krijg je het geld terug.')
       + `<div class="req"><div>Op de bank: <b>${eur(b)}</b><br>In je portemonnee: <b>${eur(S.money)}</b><br>Rente: ongeveer <b>${eur(b*.05)}</b> per dag</div></div>
@@ -2227,6 +2268,9 @@ $('tbody').onclick = e => {
   if(b.dataset.god){ if(S.money < GODCHILD) return; if(!godArm){ godArm = true; renderTalk(); return; } becomeGod(); return; }
   if(b.dataset.armor){ const a = ARMOR.find(x => x.k === b.dataset.armor); if(!a || (S.armor||{})[a.k] || S.money < a.cost) return;
     S.money -= a.cost; (S.armor = S.armor || {})[a.k] = true; applyGear(); coins(b); SFX.clang(); setTimeout(SFX.clang, 250); toast(`Je draagt nu een ${a.n.toLowerCase()}! Je krijgt ${Math.round(a.red*100)}% minder schade.`, '#cfe0ff', true); }
+  if(b.dataset.fish){ const bag = S.fishBag || [], tot = bag.reduce((a,f) => a + fishVal(f), 0); if(!bag.length) return; S.fishBag = []; addMoney(tot, false); coins(b); SFX.coin(); toast(`Floris koopt je vis voor ${eur(tot)}!`, '#2a9bb3', true); }
+  if(b.dataset.rod){ const i = +b.dataset.rod, r = RODS[i]; if((S.rod||0) !== i || S.money < r.cost) return; S.money -= r.cost; S.rod = i + 1; coins(b); SFX.coin(); toast(`Je hebt een ${r.n.toLowerCase()}! Ga aan de waterkant staan en druk op E.`, '#2a9bb3', true); }
+  if(b.dataset.ac){ if(S.autoComb || S.money < AUTOCOMB) return; S.money -= AUTOCOMB; S.autoComb = true; coins(b); SFX.clang(); toast('Sjaak heeft een automatische piloot in je maaidorser gebouwd! Zet hem op het Maaiveld en stap uit.', '#f0c850', true); }
   if(b.dataset.bank){ const k = b.dataset.bank; S.bank = S.bank || 0;
     if(k === 'in' || k === 'half'){ const v = Math.floor(k === 'in' ? S.money : S.money/2); S.money -= v; S.bank += v; toast(`${eur(v)} op de bank gezet.`, '#ffd700'); }
     else { const v = Math.floor(S.bank); S.bank -= v; S.money += v; toast(`${eur(v)} van de bank gehaald.`, '#ffd700'); }
@@ -2336,7 +2380,7 @@ function enterVehicle(v){ TR = v; enterTractor(); }
 function enterTractor(){
   TR.on = true; TR.enterT = performance.now()/1000; TR.driver.visible = true; P.yaw = TR.yaw; P.pitch = -.2; SFX.door(); if(build) setBuild(false);
   if(!S.talked.tractor){ S.talked.tractor = true; toast('W gas · S rem/achteruit · A/D sturen · F uitstappen', '#c8302a', true); }
-  if(TR.k === 'monster' && !S.talked.monster){ S.talked.monster = true; toast('Spatie = springen! Zo kom je zelfs over hekken.', '#7b4fa0', true); }
+  if(TR.k === 'monster' && !S.talked.monster){ S.talked.monster = true; toast('Spatie = springen! (over hekken springen lukt niet)', '#7b4fa0', true); }
   if(TR === TRACTOR && tuneOn('horn') && !S.talked.horn){ S.talked.horn = true; toast('Druk op H om te toeteren', '#ffcc33', true); }
 }
 function exitTractor(){
@@ -2353,7 +2397,7 @@ function driveUpdate(dt, now){
   const steer = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
   TR.yaw += steer * dt * D.turn * Math.min(1, Math.abs(TR.speed)/4) * (TR.speed < 0 ? -1 : 1);
   const p = TR.g.position, ox = p.x, oz = p.z;
-  p.x += -Math.sin(TR.yaw)*TR.speed*dt; p.z += -Math.cos(TR.yaw)*TR.speed*dt;
+  const mvx = -Math.sin(TR.yaw)*TR.speed*dt, mvz = -Math.cos(TR.yaw)*TR.speed*dt;
   // springen met de monstertruck
   if(TR.k === 'monster' && keys.Space && TR.jy <= 0 && TR.vy <= 0){ TR.vy = 10; sweep(180, 520, .3, 'sawtooth', .06); }
   TR.vy -= 25*dt; TR.jy = Math.max(0, TR.jy + TR.vy*dt); if(TR.jy <= 0){ if(TR.vy < -9){ puff(p.x, .3, p.z, 0x9a8a6a, 14); noise(.2,'lowpass',200,1,.4); } TR.vy = 0; }
@@ -2372,7 +2416,7 @@ function driveUpdate(dt, now){
   if(TR.k === 'combine' && S.grain > 0 && Math.hypot(p.x - MILL.spot.x, p.z - MILL.spot.z) < 9) unloadGrain();
   if(TR.k === 'combine' && Math.abs(TR.speed) > 1 && Math.abs(p.x - MAF.x) < MAF.w/2 + 4 && Math.abs(p.z - MAF.z) < MAF.d/2 + 4){
     mafMow(p.x - Math.sin(TR.yaw)*2.8, p.z - Math.cos(TR.yaw)*2.8, 2.6); if(Math.random() < dt*10) puff(p.x + Math.sin(TR.yaw)*2.5, 2.5, p.z + Math.cos(TR.yaw)*2.5, 0xe8d08a, 1); }
-  if(TR.jy < 1.3) collide(p, D.rad, TR.col);
+  { const ns = Math.max(1, Math.ceil(Math.hypot(mvx, mvz)/.3)); for(let k=0;k<ns;k++){ p.x += mvx/ns; p.z += mvz/ns; collide(p, D.rad, TR.col); } }   // ook in de lucht: niet over hekken
   const moved = Math.hypot(p.x-ox, p.z-oz), want = Math.abs(TR.speed*dt);
   if(want > .02 && moved < want*.5) TR.speed *= .3;
   S.stats.drive += moved;
@@ -2766,7 +2810,7 @@ const FOOD = [
 ];
 
 // ---- Zwanen in het meer --------------------------------------------------
-const LAKE = {x:-80, z:-100};
+const LAKE = {x:-104, z:-100};
 const swans = [];
 function makeSwan(){
   const g = new THREE.Group(), wh = tmat(0xfbfbf6), or = tmat(0xff8a1a), blk = tmat(0x1b1b1b);
@@ -2789,11 +2833,59 @@ function updateSwans(dt, now){
     p.set(x, Math.sin(now*2 + s.a)*.04, z); if(Math.hypot(dx,dz) > 1e-4) s.g.rotation.y = Math.atan2(dx,dz) + Math.PI;
   });
 }
+// =====================================================================
+//  VISSEN in het meer
+// =====================================================================
+const RODS = [
+  {n:'Bamboe hengel',    cost:2500,     speed:1,   luck:0, d:'Een simpele hengel. Prima voor voorns en baarsjes.'},
+  {n:'Glasvezel hengel', cost:60000,    speed:1.4, luck:1, d:'Vissen bijten sneller en je vangt vaker grote vissen.'},
+  {n:'Carbon hengel',    cost:900000,   speed:1.9, luck:2, d:'Licht en sterk. Snoeken en palingen!'},
+  {n:'Gouden hengel',    cost:15000000, speed:2.6, luck:3, d:'De beste hengel van het land. Op jacht naar de gouden karper...'},
+];
+const FISHES = [
+  {n:'Oude laars', v:1, w:8, c:'#8a6a4a'}, {n:'Voorn', v:40, w:40, c:'#c8c8b8'}, {n:'Baars', v:90, w:26, c:'#8ab04a'}, {n:'Snoekbaars', v:250, w:13, c:'#9aa3ad'},
+  {n:'Karper', v:600, w:7, c:'#d8a03a'}, {n:'Snoek', v:1500, w:3.5, c:'#6a9a4a'}, {n:'Paling', v:3500, w:1.5, c:'#7a7a5a'}, {n:'Gouden karper', v:25000, w:.15, c:'#ffd700'},
+];
+const rod = () => RODS[(S.rod||0) - 1], fishCap = () => 6 + 4*(S.rod||0);
+const fishVal = f => Math.round(FISHES[f].v * (1 + FIELDS[bestField()].mult*.05) * worldMult());
+const FISH = {st:'idle', t:0, bob:null};
+{ const g = new THREE.Group(), r = new THREE.Mesh(new THREE.SphereGeometry(.14,10,8), tmat(0xd63b2f)); r.position.y = .05; g.add(r);
+  const w = new THREE.Mesh(new THREE.SphereGeometry(.14,10,8,0,Math.PI*2,0,Math.PI/2), tmat(0xffffff)); w.position.y = .05; g.add(w); g.visible = false; scene.add(g); FISH.bob = g; }
+function fishSpot(){
+  if(TR.on || !(S.rod > 0)) return false;
+  const d = Math.hypot(P.pos.x - LAKE.x, P.pos.z - LAKE.z), pr = LAKE_COL.pier, onPier = P.pos.x > pr[0] - .5 && P.pos.x < pr[1] + .3 && P.pos.z > pr[2] - .3 && P.pos.z < pr[3] + .3;
+  return onPier || (d > 18 && d < 23.5);
+}
+function fishMsg(){
+  if(FISH.st === 'wait') return 'Wachten tot er een vis bijt... (E: binnenhalen)';
+  if(FISH.st === 'bite') return 'BEET! Druk NU op E!';
+  return S.fishBag && S.fishBag.length >= fishCap() ? 'Je visemmer is vol! Verkoop je vis bij Visboer Floris' : `E: hengel uitwerpen (emmer ${(S.fishBag||[]).length}/${fishCap()})` + (curSeason === 3 ? ' · ijsvissen!' : '');
+}
+function fishAct(){
+  S.fishBag = S.fishBag || [];
+  if(FISH.st === 'wait'){ FISH.st = 'idle'; FISH.bob.visible = false; return; }
+  if(FISH.st === 'bite'){ FISH.st = 'idle'; FISH.bob.visible = false;
+    const lk = rod().luck, ws = FISHES.map((f,i) => f.w * Math.pow(1 + lk*.55, Math.max(0, i-2))), tot = ws.reduce((a,b) => a+b, 0); let r = Math.random()*tot, f = 0; while(r > ws[f]){ r -= ws[f]; f++; }
+    S.fishBag.push(f); S.stats.fish = (S.stats.fish||0) + 1; const F = FISHES[f], b = FISH.bob.position;
+    puff(b.x, .4, b.z, 0xbfe6ff, 14); floater(`${F.n}!`, b.x, 2, b.z, F.c, true); toast(`Gevangen: ${F.n} (${eur(fishVal(f))})${f === 7 ? ' WAUW!' : f === 0 ? ' ...jammer' : ''}`, F.c, f >= 5);
+    [0,.1,.2].forEach((t,k) => beep([660,880,1175][k], .15, 'triangle', .06, t)); save(); return; }
+  if(S.fishBag.length >= fishCap()){ toast('Je visemmer is vol! Verkoop je vis bij Visboer Floris bij het meer.', '#fff'); return; }
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw); let x = P.pos.x + fx*6, z = P.pos.z + fz*6; const dx = x - LAKE.x, dz = z - LAKE.z, d = Math.hypot(dx,dz);
+  if(d > 16){ x = LAKE.x + dx/d*16; z = LAKE.z + dz/d*16; }
+  FISH.bob.position.set(x, 0, z); FISH.bob.visible = true; FISH.st = 'wait'; FISH.t = rnd(3, 9) / rod().speed; SFX.whoosh();
+}
+function updateFishing(dt, now){
+  if(FISH.st === 'idle') return;
+  const b = FISH.bob.position;
+  if(TR.on || Math.hypot(P.pos.x - b.x, P.pos.z - b.z) > 14){ FISH.st = 'idle'; FISH.bob.visible = false; return; }
+  if(FISH.st === 'wait'){ FISH.t -= dt; b.y = .06 + Math.sin(now*2)*.03; if(FISH.t <= 0){ FISH.st = 'bite'; FISH.t = .8 + .15*S.rod; puff(b.x, .3, b.z, 0xbfe6ff, 8); beep(990, .12, 'square', .06); beep(990, .12, 'square', .06, .15); } }
+  else { FISH.t -= dt; b.y = -.12 + Math.sin(now*30)*.08; if(FISH.t <= 0){ FISH.st = 'wait'; FISH.t = rnd(3, 8) / rod().speed; floater('De vis is weg...', b.x, 1.6, b.z, '#fff', true); } }
+}
 function killCow(c){
   if(c.dead || c.gone) return;
   c.dead = .01; const p = c.g.position; c.g.rotation.z = Math.PI/2; p.y = .55; c.legs.forEach(l => l.rotation.x = 0);
   puff(p.x, 1.2, p.z, 0xf4f4ee, 22); sweep(300, 90, .7, 'sawtooth', .07);
-  const cash = Math.round(Math.max(400, rates().all*25)); addMoney(cash, false); popMoney();
+  const cash = Math.round(Math.max(150, rates().all*8)); addMoney(cash, false); popMoney();
   floater('+' + eur(cash) + ' biefstuk', p.x, 2.6, p.z, '#fff', true);
   S.stats.cows = (S.stats.cows||0) + 1; if(Math.random() < .3) givePart(rollPart(), p.x, p.z);
 }
@@ -3281,7 +3373,7 @@ const RAID_R = 19, RAID_COOL = 240, RAID_TIME = 3.5;
 const geese = [];                 // alle bewakers: ganzen, honden en de knokploeg
 let carrying = null;              // de buit die je draagt (bij een grijp-overval)
 const stars5 = r => '\u2605'.repeat(r.lvl) + '\u2606'.repeat(5 - r.lvl);
-const lootBase = r => Math.max(600, rates().all*40, S.autoRate*40) * r.loot;
+const lootBase = r => Math.max(300, rates().all*12, S.autoRate*12) * r.loot;       // overvallen: flink minder buit
 function makeGoose(){
   const g = new THREE.Group(), wh = tmat(0xf4f4ee), or = tmat(0xff9a1a);
   const body = new THREE.Mesh(new THREE.SphereGeometry(.45,10,8), wh); body.scale.set(1,.8,1.4); body.position.y = .65; body.castShadow = true; g.add(body);
@@ -3396,7 +3488,7 @@ function updateRaids(dt, now){
 function raidWin(r){
   r.raid = 0; (S.raidAt = S.raidAt || {})[r.id] = Date.now();
   const cash = Math.round(lootBase(r)); addMoney(cash, false);
-  const np = 1 + Math.floor(r.loot/2.5); for(let i=0;i<np;i++) givePart(rollPart(), P.pos.x, P.pos.z, true);
+  const np = 1 + Math.floor(r.loot/8); for(let i=0;i<np;i++) givePart(rollPart(), P.pos.x, P.pos.z, true);
   S.stats['raid_' + r.id] = (S.stats['raid_' + r.id]||0) + 1; S.stats.raids = (S.stats.raids||0) + 1;
   SFX.coin(); popMoney(); puff(P.pos.x, 1.5, P.pos.z, 0xffd700, 30);
   toast(`Buit van ${r.name}: ${eur(cash)} en ${np} onderdel${np>1?'en':''}!${r.kind === 'chest' ? ' Nu wegwezen!' : ''}`, '#ffd700', true);
@@ -3436,7 +3528,7 @@ function hitThief(t, dmg){
   if(t.hp > 0) return; t.bar.visible = false;
   const p = t.g.position; t.state = 'down'; t.t = 0; t.g.rotation.z = Math.PI/2; p.y = .35; t.stars.visible = true; t.sack.visible = false; if(t.lab) t.lab.visible = false;
   sweep(900, 300, .25, 'square', .05); puff(p.x, .8, p.z, 0xffffff, 12);
-  let cash = Math.round(Math.max(500, rates().all*10));
+  let cash = Math.round(Math.max(150, rates().all*3));
   if(t.loot){ if(t.fromBank){ S.bank = (S.bank||0) + t.loot; floater(`${eur(t.loot)} terug op de bank!`, p.x, 3.2, p.z, '#7ccf43', true); } else { cash += t.loot; floater(`${eur(t.loot)} terug!`, p.x, 3.2, p.z, '#7ccf43', true); } defRaid.stolen -= t.loot; t.loot = 0; }
   addMoney(cash, false); popMoney(); floater('+' + eur(cash), p.x, 2.6, p.z, '#f2c14e', true); S.stats.thieves = (S.stats.thieves||0) + 1;
   defRaid.down++;
@@ -3483,9 +3575,9 @@ function defendTick(w, dt, now){
 // =====================================================================
 const RANGE = {x:-74, z:2};                  // de toonbank; je schiet naar het westen
 const CHAL = [
-  {k:'brons', n:'Brons',  bg:'#e8b080', cnt:12, need:9,  time:36, up:2.6, d0:22, d1:38, move:0,   sz:.7,   prize:4000,   mult:30,  d:'Kleine stilstaande schijven die snel weer zakken.'},
-  {k:'zilver',n:'Zilver', bg:'#d8dde4', cnt:14, need:11, time:36, up:2,   d0:35, d1:55, move:3.5, sz:.55, prize:30000,  mult:90,  d:'Schijven die heen en weer schuiven.'},
-  {k:'goud',  n:'Goud',   bg:'#ffd84a', cnt:16, need:14, time:36, up:1.5, d0:50, d1:66, move:5,   sz:.4,   prize:250000, mult:250, d:'Piepkleine schijven, ver weg, razendsnel en bewegend. Alleen voor echte scherpschutters.'},
+  {k:'brons', n:'Brons',  bg:'#e8b080', cnt:12, need:9,  time:36, up:2.6, d0:22, d1:38, move:0,   sz:.7,   prize:4000,   mult:10,  d:'Kleine stilstaande schijven die snel weer zakken.'},
+  {k:'zilver',n:'Zilver', bg:'#d8dde4', cnt:14, need:11, time:36, up:2,   d0:35, d1:55, move:3.5, sz:.55, prize:30000,  mult:30,  d:'Schijven die heen en weer schuiven.'},
+  {k:'goud',  n:'Goud',   bg:'#ffd84a', cnt:16, need:14, time:36, up:1.5, d0:50, d1:66, move:5,   sz:.4,   prize:250000, mult:83, d:'Piepkleine schijven, ver weg, razendsnel en bewegend. Alleen voor echte scherpschutters.'},
 ];
 const chalPrize = c => Math.round(Math.max(c.prize, rates().all * c.mult));
 const CH = {on:null, tg:[]};
@@ -3589,8 +3681,8 @@ function updatePets(dt, now){
 // =====================================================================
 FOE.brutus = {hy:1.6, r:2.2}; FOE.gans = {hy:2.6, r:2.8};
 const BOSSES = [
-  {k:'brutus', n:'Reuzenhond Brutus',  rid:'bram',  hp:90,  sp:8.5, bite:20, sc:2.6, reach:3,   prize:60000,  mult:700,  bg:'#3a2a1a'},
-  {k:'gans',   n:'Gouden Reuzengans',  rid:'graaf', hp:260, sp:7,   bite:30, sc:3.6, reach:3.6, prize:600000, mult:2000, bg:'#ffd700'},
+  {k:'brutus', n:'Reuzenhond Brutus',  rid:'bram',  hp:90,  sp:8.5, bite:20, sc:2.6, reach:3,   prize:25000,  mult:250,  bg:'#3a2a1a'},
+  {k:'gans',   n:'Gouden Reuzengans',  rid:'graaf', hp:260, sp:7,   bite:30, sc:3.6, reach:3.6, prize:200000, mult:700, bg:'#ffd700'},
 ];
 const BOSS = {cur:null};
 const bossLeft = b => Math.max(0, 600 - (Date.now() - ((S.bossAt||{})[b.k] || 0))/1000);
@@ -3649,8 +3741,8 @@ const TRK = (() => { let L = 0; const cum = [0]; for(let i=0;i<TP.length;i++){ c
   return {L, cum, gi, gd:gi.map(k => cum[k])}; })();
 const TN = TP.map((q,k) => { const a = TP[(k+TP.length-1)%TP.length], b = TP[(k+1)%TP.length], dx = b[0]-a[0], dz = b[1]-a[1], l = Math.hypot(dx,dz); return [-dz/l, dx/l]; });
 const RACES = [
-  {k:'dorp', n:'Dorpsrace',     laps:2, ai:[9.5,10.5,11.5], prize:8000,   mult:80,  bg:'#c8f0a8', d:'Een gezellig rondje. Lukt prima met je trekker.'},
-  {k:'kamp', n:'Kampioenschap', laps:3, ai:[15,16.5,18],   prize:120000, mult:600, bg:'#ffd84a', d:'De dorpelingen hebben hun snelste karretjes gepakt. Je hebt een snel voertuig nodig!'},
+  {k:'dorp', n:'Dorpsrace',     laps:2, ai:[9.5,10.5,11.5], prize:4000,   mult:30,  bg:'#c8f0a8', d:'Een gezellig rondje. Lukt prima met je trekker.'},
+  {k:'kamp', n:'Kampioenschap', laps:3, ai:[15,16.5,18],   prize:50000,  mult:200, bg:'#ffd84a', d:'De dorpelingen hebben hun snelste karretjes gepakt. Je hebt een snel voertuig nodig!'},
 ];
 const racePrize = r => Math.round(Math.max(r.prize, rates().all * r.mult));
 const RACE = {on:null};
@@ -3727,6 +3819,7 @@ const RACEFX = {lamps:[], fans:null, fanBase:[]};
   path(TRACK[TRACK.length-1][0] - 6, -30, 100, -30); }
 [{id:'paulus', name:'Pastoor Paulus', role:'church', shirt:0x2b2b2b, hair:'#dddddd', x:-33, z:-150.2, stay:true, face:{x:-33, z:-130}},
  {id:'mien', name:'Molenaar Mien', role:'armor', shirt:0xf6eedc, hair:'#b8322a', x:58, z:-124.3, stay:true, face:{x:58, z:-110}},
+ {id:'floris', name:'Visboer Floris', role:'fish', shirt:0x2a9bb3, hair:'#d4a017', x:-81.5, z:-97.2, stay:true, face:{x:-90, z:-100}},
  {id:'bert', name:'Bankier Bert', role:'bank', shirt:0x2a3a5a, hair:'#5a3a1a', x:BANK.x - 7.4, z:BANK.z + 2.6, stay:true, face:{x:BANK.x - 20, z:BANK.z + 2.6}}].forEach(n => { initNPC(n); NPCS.push(n); });
 { const w = {id:'wim', name:'Wedstrijdleider Wim', role:'race', shirt:0xd63b2f, hair:'#2b1d0e', x:TP[TRK.gi[1] >> 1][0] - TN[TRK.gi[1] >> 1][0]*17 - 4, z:TP[TRK.gi[1] >> 1][1] - TN[TRK.gi[1] >> 1][1]*17, stay:true, face:{x:TP[TRK.gi[1] >> 1][0], z:TP[TRK.gi[1] >> 1][1]}};
   initNPC(w); NPCS.push(w); }
@@ -3817,7 +3910,7 @@ for(let i = trees.length-1; i >= 0; i--){ const t = trees[i];
 function bakeStatic(){
   const dyn = new Set([player, ...VEH.map(v => v.g), camera, MILL.hub, ...stacks.map(s => s.g), ...workers.map(w => w.g), ...NPCS.map(n => n.g), ...cows.map(c => c.g),
     ...clouds, ...spinners, ...STATIONS.map(s => s.ring), ...fieldObjs.flatMap(o => [o.gate, o.sign && o.sign.g]), facSign && facSign.g,
-    ...Object.values(grid).map(e => e.g), ...geese.map(g => g.g), ...RIVALS.flatMap(r => [r.npc, r.chest]), facPad, ...swans.map(s => s.g), STARS, SKY.sky, SKY.disc, facGrid, MAF.mesh, ...plots.map(p => p.marker)]);
+    ...Object.values(grid).map(e => e.g), ...geese.map(g => g.g), ...RIVALS.flatMap(r => [r.npc, r.chest]), facPad, ...swans.map(s => s.g), STARS, SKY.sky, SKY.disc, facGrid, MAF.mesh, ...plots.map(p => p.marker), ...TRFS.map(F => F.sign && F.sign.g), FISH.bob]);
   mergeTree(scene, dyn);
 }
 function mergeTree(root, dyn, into){
@@ -3904,7 +3997,7 @@ function frame(){
       if(keys.KeyD){ mx -= fz; mz += fx; }
       const ml = Math.hypot(mx,mz), moving = ml > 0;
       const speed = 6 * (1 + .12*S.upg.boots) * (keys.ShiftLeft || keys.ShiftRight ? 1.6 : 1) * (carrying ? .8 : 1) * ((S.pow||{}).speed ? 1.6 : 1);
-      if(moving){ P.pos.x += mx/ml*speed*dt; P.pos.z += mz/ml*speed*dt; walkPhase += dt*speed*1.6;
+      if(moving){ const st = speed*dt, ns = Math.max(1, Math.ceil(st/.25)); for(let k=0;k<ns;k++){ P.pos.x += mx/ml*st/ns; P.pos.z += mz/ml*st/ns; collide(P.pos, .45); } walkPhase += dt*speed*1.6;
         if(P.ground && Math.floor(walkPhase/Math.PI) !== lastStep){ lastStep = Math.floor(walkPhase/Math.PI); SFX.step(); } }
       const wg = (S.pow||{}).wings; if(keys.Space && P.ground){ P.vy = wg ? 10 : 7; P.ground = false; P.dj = false; P.sp = true; } else if(keys.Space && !P.ground && wg && !P.dj && !P.sp){ P.vy = 9; P.dj = true; puff(P.pos.x, P.pos.y + .6, P.pos.z, 0xffffff, 10); SFX.whoosh(); } if(!keys.Space) P.sp = false;
       P.vy -= 20*dt; P.pos.y += P.vy*dt;
@@ -3938,6 +4031,8 @@ function frame(){
         else if(target.type === 'plot'){ const p = target.p, c = plotCost(p);
           msg = p.kind === 'v' ? `E: dorpshuis bouwen voor ${eur(c)} · er komt een dorpeling wonen die ${eur(c/RENT*60)} huur per minuut betaalt`
             : `E: knechtenhuis bouwen voor ${eur(c)} · 4 knechten slapen hier en werken dan 25% sneller`; }
+        else if(target.type === 'trfbuy') msg = target.i === trfOwned() ? `E: trekkerveld ${target.i+1} kopen voor ${eur(TRFS[target.i].cost)} (plek voor 5 extra hooimachines)` : 'Koop eerst het trekkerveld ervoor';
+        else if(target.type === 'fish') msg = fishMsg();
         else if(target.type === 'facbuy') msg = `E: fabrieksterrein kopen voor ${eur(FAC.cost)}`;
         else if(target.type === 'chest' && target.r.kind === 'grab'){ const r = target.r, left = raidLeft(r);
           msg = carrying === r ? 'Ren het erf af met de buit!' : left > 0 ? `Het ${PRIZE_N[r.prize]} is weg. Kom over ${Math.ceil(left/60)} min terug` : `E: het ${PRIZE_N[r.prize]} pakken (buit ${eur(lootBase(r))}) en dan het erf af rennen!`; }
@@ -3949,6 +4044,7 @@ function frame(){
           msg = h.stuck > 2 ? `Stortbak ${n}/40 zit vast: leg een lopende band die VAN de stortbak af loopt (bij de gele pijl)`
             : S.bag.length ? `E: je rugzak in de stortbak gooien (${S.bag.length} schatten) · stortbak ${n}/40` : `Stortbak ${n}/40: hier brengen knechten en machines hun hooibalen`; }
       } else if(!build && S.fac.own && nearFactory(2)) msg = 'B: bouwen in je fabriek';
+      if(FISH.st !== 'idle') msg = fishMsg();
       if(!msg && carrying) msg = `Je draagt het ${PRIZE_N[carrying.prize]}! Ren het hek uit!`;
       $('ptxt').textContent = msg;
       $('bar').style.display = prog >= 0 ? 'block' : 'none';
@@ -3978,7 +4074,7 @@ function frame(){
     updateWorkers(dt, now);
     updateGold(dt);
     updateFactory(dt, now);
-    updateRaids(dt, now); updateDefense(dt, now); updateChal(dt, now); updatePets(dt, now); updateBoss(dt, now); updateRace(dt, now); updateFans(now); updateSeason(dt); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateVillage(dt); updateMaaiveld(dt); updateCompass(); updateWorld(dt, now);
+    updateRaids(dt, now); updateDefense(dt, now); updateChal(dt, now); updatePets(dt, now); updateBoss(dt, now); updateRace(dt, now); updateFans(now); updateSeason(dt); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateVillage(dt); updateMaaiveld(dt); updateFishing(dt, now); updateAutoCombine(dt, now); updateCompass(); updateWorld(dt, now);
     rateTimer += dt; if(rateTimer > .5){ drawClock(); drawVitals(); drawWeap(); updateRate(); checkGoal(); updateStations(); rateTimer = 0; $('money').textContent = eur(S.money); if(menuOpen) $('mmoney').textContent = eur(S.money) + (S.stars ? `  ★${S.stars}` : ''); }
     saveTimer += dt; if(saveTimer > 5){ save(); saveTimer = 0; }
   } else {
