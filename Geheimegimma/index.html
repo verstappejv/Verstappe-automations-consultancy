@@ -251,6 +251,7 @@ body.building #toasts{bottom:180px}
       <kbd>M</kbd><span>muziek aan of uit</span>
     </div>
     <button id="playBtn">Spelen</button>
+    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 11.2</p>
   </div>
 </div>
 
@@ -979,12 +980,16 @@ addEventListener('keydown', e => {
   else if(S.crafted.gun && /^Digit[1-9]$/.test(e.code)) selectWeapon(+e.code.slice(5) - 1);
   else if(S.crafted.gun && e.code === 'KeyQ'){ const own = WEAPONS.filter(w => hasW(w.k)); selectWeapon(WEAPONS.indexOf(own[(own.indexOf(curW()) + 1) % own.length])); }
   if(e.code === 'KeyE' && !e.repeat && !TR.on) interact();
-  if(e.code === 'KeyV'){ if(TR.on){ driveFP = !driveFP; if(driveFP) P.pitch = -.08; toast(driveFP ? 'Camera: vanuit de bestuurdersstoel' : 'Camera: achter je voertuig', '#fff'); } else toggleCam(); }
+  if(e.code === 'KeyV' && !e.repeat) toggleCam();
   if(e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for(const k in keys) keys[k] = false; });
-function toggleCam(){ thirdPerson = !thirdPerson; $('camBtn').textContent = 'Camera: ' + (thirdPerson ? 'achter' : 'ik'); }
+function toggleCam(){
+  if(TR.on){ driveFP = !driveFP; S.driveFP = driveFP; if(driveFP) P.pitch = -.08; toast(driveFP ? 'Camera: vanuit de bestuurdersstoel' : 'Camera: achter je voertuig', '#fff'); }
+  else thirdPerson = !thirdPerson;
+  camLabel(); }
+function camLabel(){ $('camBtn').textContent = 'Camera: ' + (TR.on ? (driveFP ? 'stoel' : 'achter') : (thirdPerson ? 'achter' : 'ik')); }
 $('camBtn').onclick = toggleCam;
 $('invBtn').onclick = $('bagbox').onclick = () => openInv();
 
@@ -2412,13 +2417,13 @@ VKEYS.forEach(k => { if(S.veh && S.veh[k]) spawnVehicle(k); });
 const nearVehicle = (d=4.5) => { let b = null, bd = d; VEH.forEach(v => { const q = Math.hypot(v.g.position.x-P.pos.x, v.g.position.z-P.pos.z) - (v.def.rad - 1.7)*.5; if(q < bd){ bd = q; b = v; } }); return b; };
 function enterVehicle(v){ TR = v; enterTractor(); }
 function enterTractor(){
-  TR.on = true; TR.enterT = performance.now()/1000; TR.driver.visible = true; P.yaw = TR.yaw; P.pitch = -.2; SFX.door(); if(build) setBuild(false);
+  TR.on = true; camLabel(); TR.enterT = performance.now()/1000; TR.driver.visible = true; P.yaw = TR.yaw; P.pitch = -.2; SFX.door(); if(build) setBuild(false);
   if(!S.talked.tractor){ S.talked.tractor = true; toast('W gas · S rem/achteruit · A/D sturen · F uitstappen', '#c8302a', true); }
   if(TR.k === 'monster' && !S.talked.monster){ S.talked.monster = true; toast('Spatie = springen! (over hekken springen lukt niet)', '#7b4fa0', true); }
   if(TR === TRACTOR && tuneOn('horn') && !S.talked.horn){ S.talked.horn = true; toast('Druk op H om te toeteren', '#ffcc33', true); }
 }
 function exitTractor(){
-  TR.on = false; TR.speed = 0; TR.driver.visible = false; SFX.door(); TR.jy = 0; TR.vy = 0; TR.g.position.y = 0;
+  TR.on = false; camLabel(); TR.speed = 0; TR.driver.visible = false; SFX.door(); TR.jy = 0; TR.vy = 0; TR.g.position.y = 0;
   const p = TR.g.position, rx = Math.cos(TR.yaw), rz = -Math.sin(TR.yaw), off = TR.def.rad + 1;
   P.pos.set(p.x + rx*off, 0, p.z + rz*off); collide(P.pos, .45);
 }
@@ -2470,7 +2475,7 @@ function driveUpdate(dt, now){
   $('bar').style.display = 'none';
   target = null;
 }
-let driveFP = false;
+let driveFP = !!S.driveFP;
 function driveCamera(){
   TR.driver.visible = !driveFP;
   if(driveFP){ const d = TR.driver, sc = d.scale.x, v = new THREE.Vector3(d.position.x, ({monster:3.35, combine:3.65})[TR.k] || d.position.y + 1.55*sc, d.position.z - .15); TR.g.localToWorld(v);
