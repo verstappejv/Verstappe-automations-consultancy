@@ -2453,12 +2453,12 @@ const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];                    // 0 = noord, 1 = o
 const cellX = i => FAC.x0 + FAC.cs*(i+.5), cellZ = j => FAC.z0 + FAC.cs*(j+.5);
 const PIECES = [
   {k:'belt',   n:'Lopende band',  base:10,   f:1,    col:'#5f6a75', d:'Vervoert spullen. Houd de muis ingedrukt en sleep: dan leg je een hele rij, ook met bochten.'},
-  {k:'split',  n:'Splitser',      base:150,  f:1,    col:'#ffcc33', d:'Verdeelt de spullen om de beurt naar links, rechtdoor en rechts.'},
-  {k:'press',  n:'Hooipers',      base:600,  f:2,    col:'#3a8f5c', d:'Perst los hooi van je beste veld tot balen. In elke baal zitten schatten.', time:3.3},
+  {k:'split',  n:'Splitser',      base:150,  f:1,    col:'#ffcc33', d:'Draaischijf: verdeelt de spullen eerlijk over links, rechtdoor en rechts. Groene pijl = daar zit iets aangesloten. Voer hem van achteren aan.'},
+  {k:'press',  n:'Hooipers',      base:600,  f:1.22,   col:'#3a8f5c', d:'Perst los hooi van je beste veld tot balen. In elke baal zitten schatten.', time:3.3},
   {k:'hopper', n:'Stortbak',      base:3000, f:1.6,  col:'#e0a020', d:'Hier brengen je knechten en hooimachines hun hooibalen. Druk E om je rugzak erin te gooien.', time:.6},
-  {k:'sorter', n:'Sorteermachine',base:1200, f:1.7,  col:'#2a7bb3', d:'Haalt de schatten uit een baal hooi.', time:1.6},
-  {k:'polish', n:'Poetsmachine',  base:6000, f:1.8,  col:'#7b4fa0', d:'Poetst schatten tot ze glimmen: 40% meer waard.', time:1.2},
-  {k:'packer', n:'Inpakmachine',  base:15000,f:1.8,  col:'#d8742a', d:'Pakt schatten in een cadeaudoos: 60% meer waard.', time:1.4},
+  {k:'sorter', n:'Sorteermachine',base:1200, f:1.35,  col:'#2a7bb3', d:'Haalt de schatten uit een baal hooi.', time:1.6},
+  {k:'polish', n:'Poetsmachine',  base:6000, f:1.5,  col:'#7b4fa0', d:'Poetst schatten tot ze glimmen: 40% meer waard.', time:1.2},
+  {k:'packer', n:'Inpakmachine',  base:15000,f:1.5,  col:'#d8742a', d:'Pakt schatten in een cadeaudoos: 60% meer waard.', time:1.4},
   {k:'seller', n:'Verzendluik',   base:300,  f:1.6,  col:'#b8322a', d:'Verkoopt alles wat erin komt. Een losse baal is weinig waard.'},
 ];
 const PK = Object.fromEntries(PIECES.map(p => [p.k, p]));
@@ -2524,15 +2524,35 @@ function arcRail(t, R, h){ const N = 6;
 function beltVisual(e){
   if(e.top) e.g.remove(e.top);
   const t = e.top = new THREE.Group(); e.g.add(t);
-  const r = e.k === 'split' ? 0 : (e.inRel || 0);                  // 0 = recht, 1/3 = bocht
+  if(e.k === 'split'){ splitVisual(e, t); return; }
+  const r = e.inRel || 0;                                              // 0 = recht, 1/3 = bocht
   if(r === 0){ halfBelt(t, 0, false); halfBelt(t, 0, true); box(.12,.22,2,frameM,-.86,.47,0,t); box(.12,.22,2,frameM,.86,.47,0,t); }
   else { const c = new THREE.Group(); if(r === 3) c.scale.x = -1; t.add(c);   // r=3 is het spiegelbeeld
     const m = new THREE.Mesh(cornerBeltGeo, cornerBeltMat); m.receiveShadow = true; c.add(m);
     box(1.9,.12,1.9,frameM,0,.36,0,c); arcRail(c, 1.86, .22); arcRail(c, .16, .16); }
   [-.7,.7].forEach(x => box(.12,.32,.12,legM,x,.16,0,t));
-  if(e.k === 'split'){ const w = new THREE.Mesh(new THREE.ConeGeometry(.5,.5,3), tmat(0xffcc33,'metal',1,1)); w.rotation.y = Math.PI; w.position.set(0,.7,-.1); w.scale.z = .5; t.add(w);
-    [1,0,3].forEach(k => { const a = new THREE.Mesh(new THREE.ConeGeometry(.16,.35,4), tmat(0xffcc33)); a.rotation.x = -Math.PI/2; const h = new THREE.Group(); h.rotation.y = -k*Math.PI/2; a.position.set(0,.65,-.8); h.add(a); t.add(h); }); }
 }
+// splitser: draaischijf met een schuifarm die naar de gekozen uitgang draait, en een pijl per uitgang (groen = aangesloten)
+const splitOn = tmat(0x7ccf43,null,1,1,{emissive:0x2a6a10}), splitOff = tmat(0x6b6b6b), splitDisc = tmat(0xffcc33,'metal',1,1);
+function splitVisual(e, t){
+  box(1.9,.34,1.9,frameM,0,.17,0,t); halfBelt(t, 0, false);                       // aanvoer van achteren
+  const disc = cyl(.82,.82,.12,splitDisc,0,.46,0,20,t);
+  const pad = new THREE.Group(); pad.position.y = .52; t.add(pad); e.paddle = pad;
+  box(.18,.22,.9,0x2b2b2b,0,.11,-.35,pad); box(.5,.24,.18,0xd63b2f,0,.12,-.8,pad);
+  e.sarrows = [3,0,1].map(r => { const a = new THREE.Mesh(new THREE.ConeGeometry(.2,.42,4), splitOff); a.rotation.x = -Math.PI/2; a.position.set(0,.5,-.86);
+    const h = new THREE.Group(); h.rotation.y = -r*Math.PI/2; h.add(a); t.add(h); a.userData.r = r; return a; });
+  [-.7,.7].forEach(x => box(.12,.32,.12,legM,x,.16,0,t));
+}
+// kan deze buur ooit iets aannemen vanuit richting mv? (voor de splitser)
+function linkable(n, mv){
+  if(!n) return false;
+  if(n.k === 'belt') return n.dir !== (mv+2)%4;
+  if(n.k === 'split') return mv === n.dir;
+  if(n.k === 'seller' || n.k === 'hopper') return true;
+  if(n.k === 'press') return false;
+  return mv !== (n.dir+2)%4;
+}
+const splitExits = e => [3,0,1].map(r => (e.dir + r) % 4).filter(d => linkable(grid[(e.i+DIRS[d][0])+','+(e.j+DIRS[d][1])], d));
 // welke kant voert spullen aan op deze band? (voor bochten)
 function feeds(n, mv){
   if(!n) return false;
@@ -2542,7 +2562,9 @@ function feeds(n, mv){
   return n.dir === mv;
 }
 function refreshBelts(){
-  for(const key in grid){ const e = grid[key]; if(e.k !== 'belt') continue;
+  for(const key in grid){ const e = grid[key];
+    if(e.k === 'split' && e.sarrows){ const ex = splitExits(e); e.sarrows.forEach(a => { a.material = ex.includes((e.dir + a.userData.r) % 4) ? splitOn : splitOff; }); }
+    if(e.k !== 'belt') continue;
     const from = mv => grid[(e.i - DIRS[mv][0])+','+(e.j - DIRS[mv][1])];
     let rel = 0;
     if(!feeds(from(e.dir), e.dir)){ for(const r of [1,3]){ const mv = (e.dir + r) % 4; if(feeds(from(mv), mv)){ rel = r; break; } } }
@@ -2625,7 +2647,7 @@ function accepts(e, mv){
   return e.inq.length < 2 && e.out.length < 4;
 }
 function giveTo(e, o, mv){
-  if(e.k === 'belt' || e.k === 'split'){ e.item = o; e.t = 0; e.mv = mv; e.od = e.dir; return; }
+  if(e.k === 'belt' || e.k === 'split'){ e.item = o; e.t = 0; e.mv = mv; e.od = e.k === 'split' ? undefined : e.dir; return; }
   if(e.k === 'seller'){ facSell(e, o); return; }
   o.mesh && (o.mesh.visible = false); e.inq.push(o);
 }
@@ -2701,15 +2723,15 @@ function updateFactory(dt, now){
     if(e.k === 'belt' || e.k === 'split'){
       if(!e.item) continue;
       const o = e.item, mv = e.mv === undefined ? e.dir : e.mv;
-      if(e.k === 'split' && e.t < .5 && e.t + dt*beltSpeed >= .5){     // kies een uitgang (om de beurt)
-        let ok = false;
-        for(let k=0;k<3 && !ok;k++){ const od = (e.dir + [3,0,1][(e.rr + k) % 3]) % 4, n = grid[(e.i+DIRS[od][0])+','+(e.j+DIRS[od][1])];
-          if(accepts(n, od)){ e.od = od; e.rr = (e.rr + k + 1) % 3; ok = true; } }
-        if(!ok){ e.t = .5; }
+      if(e.k === 'split' && e.od === undefined && e.t + dt*beltSpeed >= .5){   // in het midden: kies om de beurt een vrije uitgang
+        const ex = splitExits(e);
+        for(let k=0;k<ex.length;k++){ const c = (e.rr + k) % ex.length, od = ex[c], n = grid[(e.i+DIRS[od][0])+','+(e.j+DIRS[od][1])];
+          if(accepts(n, od)){ e.od = od; e.rr = (c + 1) % Math.max(1, ex.length); break; } }
       }
       e.t = Math.min(1, e.t + dt*beltSpeed);
-      if(e.k === 'split' && e.t > .5 && e.od === undefined) e.t = .5;
-      const od = e.k === 'split' ? e.od : e.dir, cx = e.g.position.x, cz = e.g.position.z;
+      if(e.k === 'split' && e.od === undefined) e.t = Math.min(e.t, .5);
+      const od = e.k === 'split' ? (e.od === undefined ? e.dir : e.od) : e.dir, cx = e.g.position.x, cz = e.g.position.z;
+      if(e.k === 'split' && e.paddle){ const want = -((od - e.dir + 4) % 4)*Math.PI/2; e.paddle.rotation.y += angDiff(want, e.paddle.rotation.y) * Math.min(1, dt*14); }
       const [ix,iz] = DIRS[mv], [ox,oz] = DIRS[od];
       o.mesh.visible = true;
       if(e.k === 'belt' && mv !== od && mv !== (od+2)%4){                // bocht: volg de boog
