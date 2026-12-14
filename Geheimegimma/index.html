@@ -38,6 +38,12 @@ button.red{background:var(--barn);color:#fff}
 #bagdots{display:flex;flex-wrap:wrap;gap:3px;max-width:230px;margin-top:6px}
 #bagdots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);background:#fff}
 #tools{position:fixed;top:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
+#scope{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%, transparent 0 min(36vh,36vw), rgba(0,0,0,.6) calc(min(36vh,36vw) + 1px), #050505 calc(min(36vh,36vw) + 10px))}
+#scope:before,#scope:after{content:'';position:absolute;left:50%;top:50%;background:#000;transform:translate(-50%,-50%)}
+#scope:before{width:min(72vh,72vw);height:2px}#scope:after{width:2px;height:min(72vh,72vw)}
+#scope i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#e02a1a}
+#chal{position:fixed;left:50%;top:86px;transform:translateX(-50%);background:#fff8e7;border:3px solid var(--ink);border-radius:14px;padding:6px 16px;font-weight:900;font-size:18px;box-shadow:0 4px 0 var(--ink);pointer-events:none;white-space:nowrap}
+#chal.red{background:#ffd6cc}
 #cross{position:fixed;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;border:2px solid var(--ink);pointer-events:none}
 #prompt{position:fixed;left:50%;top:calc(50% + 28px);transform:translateX(-50%);text-align:center;font-weight:900;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;font-size:19px;white-space:nowrap;pointer-events:none}
 #bar{width:240px;height:16px;margin:8px auto 0;border:3px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden;display:none}
@@ -187,7 +193,7 @@ body.building #toasts{bottom:180px}
     <button id="invBtn" title="Rugzak (I)">Rugzak</button>
     <button id="musBtn" title="Muziek aan/uit (M)">Muziek: aan</button>
   </div>
-  <div id="cross"></div>
+  <div id="cross"></div><div id="scope" class="hidden"><i></i></div><div id="chal" class="hidden"></div>
   <div id="compass" class="panel hidden"><div id="compArrow">&#9650;</div><span id="compTxt"></span></div>
   <div id="build" class="hidden"><div id="bslots"></div><div id="bhelp"></div></div>
   <div id="prompt"><span id="ptxt"></span><div id="bar"><i id="barfill"></i></div></div>
@@ -862,7 +868,8 @@ document.addEventListener('pointerlockchange', () => { locked = document.pointer
 document.addEventListener('mousemove', e => {
   if(!started || paused()) return;
   if(downAt && !locked) downAt.m += Math.abs(e.movementX) + Math.abs(e.movementY);
-  if(locked || dragging){ P.yaw -= e.movementX*.0024; P.pitch = Math.max(-1.4, Math.min(1.3, P.pitch - e.movementY*.0024)); }
+  const sens = .0024 * camera.fov / 70;
+  if(locked || dragging){ P.yaw -= e.movementX*sens; P.pitch = Math.max(-1.4, Math.min(1.3, P.pitch - e.movementY*sens)); }
 });
 let downAt = null;
 canvas.addEventListener('mousedown', e => {
@@ -872,7 +879,7 @@ canvas.addEventListener('mousedown', e => {
   if(e.button === 0){ if(S.crafted.gun && !TR.on){ firing = true; shoot(); } else keys.Mouse = true; }
   if(e.button === 2) zoomHeld = true;
 });
-let firing = false, zoomHeld = false;
+let firing = false, zoomHeld = false, scoped = false;
 canvas.addEventListener('mouseup', e => {
   if(dragBelt){ dragBelt = null; downAt = null; return; }
   if(!downAt || !build || paused()){ downAt = null; return; }
@@ -1209,7 +1216,8 @@ function updateWorkers(dt, now){
     }
     if(w.kind === 'helper'){
       w.gun.visible = isArmed(w);
-      if(crewOf(w).to === 'follow' && isArmed(w)){ followTick(w, dt, now); continue; }
+      if(crewOf(w).to === 'follow' && isArmed(w) && !(thieves.length && Math.hypot(P.pos.x - BARN_SPOT.x, P.pos.z - BARN_SPOT.z) < 60)){ followTick(w, dt, now); continue; }
+      if(isArmed(w) && defendTick(w, dt, now)) continue;
       if(nightTick(w, dt, now)) continue;
     }
     // --- knecht met volle mand: naar de markt ---
@@ -1531,7 +1539,7 @@ function checkGoal(){
 function blocked(x,z){
   return (x>-45 && x<45 && z>-140 && z<-78) || (Math.abs(x)<6 && z>-86 && z<-27) || Math.hypot(x+80,z+100)<25 ||
          (x>66 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+122)<9 || (x>5 && x<35 && z>-80 && z<-30) || (x>-34 && x<-13 && z>-60 && z<-28) ||
-         (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || Math.hypot(x-165,z+150) < 27 || Math.hypot(x+165,z+165) < 27 || (x>-26 && x<26 && z>52 && z<84) || (x>62 && x<114 && z>-8 && z<36);
+         (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || Math.hypot(x-165,z+150) < 27 || Math.hypot(x+165,z+165) < 27 || (x>-26 && x<26 && z>52 && z<84) || (x>62 && x<114 && z>-8 && z<36) || (x>-148 && x<-70 && z>-18 && z<22);
 }
 
 // ---- Geluid: effecten en muziek (alles gemaakt met WebAudio) -------------
@@ -1718,6 +1726,10 @@ function openHouse(x, z, rot, wallC, roofC, kind){
   }
   return H;
 }
+// naambordje in de voorgevel, boven de deur
+function plate(H, lines, bg='#fff8e7', fg='#2b1d0e'){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.05), new THREE.MeshBasicMaterial({map:signTex(lines,bg,fg)})); m.position.set(0,3.58,3.56); H.g.add(m);
+  box(2.3,1.22,.08,tmat(0x6b4a2b,'plankH',1,1),0,3.58,3.5,H.g); return m; }
 const FORGE = {light:null, fire:null};
 const MILL = {};
 { // dorpsplein, weg en huizen
@@ -1727,8 +1739,9 @@ const MILL = {};
   HOMES.gerrit = openHouse(24,-92,-Math.PI/2, 0xe8d6a8, 0x4a3b35, 'home');
   HOMES.fenna  = openHouse(-14,-124,0, 0xa8c8e0, 0x6b3f2f, 'home');
   HOMES.truus  = openHouse(16,-124,0, 0xf0b8b8, 0x3a3a4a, 'home');
+  plate(HOMES.gerrit, ['Boer Gerrit']); plate(HOMES.fenna, ['Boerin Fenna']); plate(HOMES.truus, ['Oma Truus']);
   HOMES.snack  = openHouse(-34,-112,Math.PI/2, 0xfff1b8, 0xd63b2f, 'shop');     // Snackbar Kees
-  { const H = HOMES.snack, a = H.toW(2.6,6), b = H.toW(2.6,14); sign(['SNACKBAR','De Volle Maag'], a.x, a.z, b.x, b.z, '#d63b2f', '#fff8e7'); }
+  plate(HOMES.snack, ['SNACKBAR','De Volle Maag'], '#d63b2f', '#fff8e7');
   { // garage van Monteur Sjaak, achter je huis
     const gx = GARAGE.x, gz = GARAGE.z, pad = new THREE.Mesh(new THREE.PlaneGeometry(16,16), tmat(0xb9b4aa,'metal',6,6)); pad.rotation.x = -Math.PI/2; pad.position.set(gx,.03,gz); pad.receiveShadow = true; scene.add(pad);
     const post = tmat(0x5f6a75,'metal',1,1), roofM = tmat(0x8a4a3a,'roof',3,2);
@@ -1736,10 +1749,10 @@ const MILL = {};
     box(16,.3,7.2,roofM,gx,5.1,gz-4.5); box(16,4.6,.2,tmat(0x9aa3ad,'metal',4,2),gx,2.3,gz-7.9,scene,true);
     box(2,1,.8,tmat(0xd63b2f,'metal',1,1),gx+5.5,.5,gz-7.2,scene,true); box(1.4,.15,.6,0x333333,gx+5.5,1.05,gz-7.2);
     [[gx-6,gz-7],[gx-5,gz-7.2]].forEach(([x,z]) => cyl(.45,.45,.25,tmat(0x2b2b2b),x,.13,z,14));
-    sign(['GARAGE','Monteur Sjaak'], gx+6, gz+8.6, gx+6, gz+16, '#2a9bb3', '#fff8e7'); }
+    { const m = new THREE.Mesh(new THREE.PlaneGeometry(4,2), new THREE.MeshBasicMaterial({map:signTex(['GARAGE','Monteur Sjaak'],'#2a9bb3','#fff8e7')})); m.position.set(gx-1,3.2,gz-7.78); scene.add(m); } }
   // jouw eigen huis, links achter de schuur
   HOMES.me = openHouse(-27,-36,Math.PI/2, 0xf6e3b4, 0xb8322a, 'home');
-  { const H = HOMES.me, a = H.toW(2.8,6.2), b = H.toW(2.8,14); sign(['JOUW HUIS','slapen in je bed'], a.x, a.z, b.x, b.z, '#fff8e7', '#b8322a'); path(H.door.x, H.door.z, -13.5, -31); }
+  { const H = HOMES.me; plate(H, ['JOUW HUIS'], '#fff8e7', '#b8322a'); path(H.door.x, H.door.z, -13.5, -31); }
   // smederij: open schuur met aambeeld en vuur
   const sm = new THREE.Group(); sm.position.set(-24,0,-94); sm.rotation.y = Math.PI/2; scene.add(sm);
   const stone = tmat(0x8a8a8a,'roof',2,2), wood = tmat(0x6b4a2b,'plankV',1,1);
@@ -1755,7 +1768,7 @@ const MILL = {};
   cyl(1.4,1.4,1,tmat(0x9a9a9a,'roof',2,1),0,.5,-102,14); cyl(1.15,1.15,1.05,0x2a5a8a,0,.5,-102,14);
   box(.2,2.4,.2,wood,-1.2,1.7,-102); box(.2,2.4,.2,wood,1.2,1.7,-102); gableRoof(3,1.6,.8,2.8,0,-102,tmat(0x6b3f2f,'roof',1,1),wood,scene);
   sign(['DORP','Hooibergen'], 6, -80, 0, 0, '#fff8e7', '#2b1d0e');
-  sign(['SMEDERIJ','Smid Henk'], -16, -88, 0, -60, '#4a4a4a', '#ffcc33');
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(3,1.5), new THREE.MeshBasicMaterial({map:signTex(['SMEDERIJ','Smid Henk'],'#4a4a4a','#ffcc33')})); m.position.set(2.2,3.2,-3.58); sm.add(m); }
 }
 { // windmolen
   const mx = 58, mz = -122;
@@ -1801,7 +1814,7 @@ const NPCS = [
 function initNPC(n){
   n.g = new THREE.Group(); n.limbs = farmer(n.shirt, n.g); n.g.position.set(n.x,0,n.z); scene.add(n.g);
   n.tx = n.x; n.tz = n.z; n.wait = rnd(1,4); n.walk = 0;
-  const sp = labelSprite(n.name); sp.position.set(0,3.1,0); sp.scale.set(2.2,.55,1); n.g.add(sp);
+  const sp = labelSprite(n.name); sp.position.set(0,3.1,0); sp.scale.set(2.2,.55,1); n.g.add(sp); n.lab = sp;
   if(n.home){ n.zzz = labelSprite('Zzz...', '#cfe0ff'); n.zzz.position.set(0,3.8,0); n.zzz.scale.set(1.6,.4,1); n.zzz.visible = false; n.g.add(n.zzz); }
   if(n.stay){ const f = n.face || HOMES.snack.door; n.g.rotation.y = Math.atan2(f.x - n.x, f.z - n.z) + Math.PI; }
 }
@@ -1844,10 +1857,10 @@ function plotMarker(p){
 function raiseHouse(p){
   const H = openHouse(p.x, p.z, p.rot, p.wall, p.roof, p.kind === 'v' ? 'home' : 'bunk'); p.H = H;
   if(p.kind === 'v'){
-    const key = 'v' + p.i, out = H.toW(1.6, 7.5); HOMES[key] = H;
+    const key = 'v' + p.i, out = H.toW(1.6, 7.5); HOMES[key] = H; plate(H, [p.n]);
     const n = {id:key, name:p.n, role:'villager', shirt:p.shirt, hair:p.hair, x:out.x, z:out.z, home:key, plot:p};
     initNPC(n); NPCS.push(n);
-  } else { const a = H.toW(-2.6,4.4), b = H.toW(-2.6,12); sign(['KNECHTENHUIS', 'nr. ' + (p.i+1)], a.x, a.z, b.x, b.z, '#fff8e7', '#6b4a2b', 1.8); }
+  } else plate(H, ['KNECHTEN', 'huis ' + (p.i+1)], '#fff8e7', '#6b4a2b');
   if(p.marker){ scene.remove(p.marker); p.marker = null; }
 }
 function buildPlot(p){
@@ -1871,7 +1884,7 @@ const rentPerMin = () => (S.vh || []).reduce((a, i, k) => a + vCost(k) / RENT, 0
 function updateNPCs(dt){
   const night = isNight();
   NPCS.forEach(n => {
-    const p = n.g.position, dp = Math.hypot(P.pos.x-p.x, P.pos.z-p.z);
+    const p = n.g.position, dp = Math.hypot(P.pos.x-p.x, P.pos.z-p.z); if(n.lab) n.lab.visible = dp < 14;
     if(n.home){ const H = HOMES[n.home];                 // 's nachts naar huis om te slapen
       if(n.nm !== night){ n.nm = night; n.queue = night ? [H.door, H.inside] : (n.inside ? [H.door, {x:n.x, z:n.z}] : []); }
       if(n.queue.length){ const q = n.queue[0], dx = q.x-p.x, dz = q.z-p.z, d = Math.hypot(dx,dz);
@@ -1970,6 +1983,12 @@ function renderTalk(){
     else { const ok = q.chk();
       h = say(n, q.txt) + `<div class="req"><div>${q.prog()}<br>Beloning: <b>${eur(q.rew)}</b>${rewParts(q.parts)}</div></div>
         <button class="buy" data-truus="1" ${ok ? '' : 'disabled'}>${ok ? 'Beloning ophalen' : 'Nog niet klaar'}</button>`; } }
+  if(n.role === 'range'){
+    h = say(n, CH.on ? 'Je bent al bezig! Schiet op de schijven die omhoog komen.' : S.crafted.gun ? 'Welkom op de schietbaan! Sta achter de toonbank en raak zoveel mogelijk schijven. Hoe moeilijker, hoe hoger de prijs.' : 'Welkom op de schietbaan! Je hebt eerst een geweer nodig. Smid Henk kan een kurkgeweer bouwen.')
+      + '<div class="cards">' + CHAL.map((c,i) => { const best = (S.chal||{})[c.k] || 0, open = i === 0 || ((S.chal||{})[CHAL[i-1].k] || 0) >= CHAL[i-1].need, can = open && S.crafted.gun && !CH.on;
+        return `<div class="card${can?' can':''}"><div class="ic" style="--bgc:${c.bg}">${svg(`<circle cx="16" cy="16" r="13" fill="#fff" ${K}/><circle cx="16" cy="16" r="9" fill="#e02a1a" ${K}/><circle cx="16" cy="16" r="4.5" fill="#fff" ${K}/><circle cx="16" cy="16" r="1.6" fill="#e02a1a"/>`,42)}</div>
+          <div class="nm">${c.n}</div><div class="ds">${c.d}<br>Raak er <b>${c.need} van ${c.cnt}</b> in ${c.time} seconden.<br>Prijs: <b>${eur(chalPrize(c))}</b>${best ? `<br>Jouw record: <b>${best}</b> van ${c.cnt}` : ''}</div>
+          <button class="buy" data-chal="${c.k}" ${can?'':'disabled'}>${!open ? 'Eerst de vorige halen' : 'Start!'}</button></div>`; }).join('') + '</div>'; }
   if(n.role === 'villager'){ const k = S.vh.indexOf(n.plot.i);
     h = say(n, (isNight() ? 'Gaap... ik lag net te slapen. ' : '') + `Wat een fijn huis heb je voor me gebouwd! Ik betaal je elke minuut ${eur(vCost(k)/RENT*60)} huur.`)
       + `<div class="req"><div>Je dorp heeft nu <b>${S.vh.length}</b> van ${VPLOTS.length} dorpelingen. Samen betalen ze <b>${eur(rentPerMin())}</b> per minuut.<br>Zoek de gele bouwgrond rond het dorp om meer huizen te bouwen.</div></div>`; }
@@ -1984,6 +2003,7 @@ $('tbody').onclick = e => {
   if(b.dataset.gun){ const u = GUNUP.find(u => u.k === b.dataset.gun), l = gunLv(u.k), need = u.need[l];
     if(S.money < u.cost[l]) return; S.money -= u.cost[l]; Object.entries(need).forEach(([i,c]) => { S.parts[i] -= c; });
     S.gun = S.gun || {}; S.gun[u.k] = l + 1; SFX.clang(); setTimeout(SFX.clang, 250); coins(b); toast(`${u.n} niveau ${l+1}!`, '#ffcc33', true); }
+  if(b.dataset.chal){ closeTalk(); startChal(CHAL.find(c => c.k === b.dataset.chal)); return; }
   if(b.dataset.weap){ const w = WEAPONS.find(w => w.k === b.dataset.weap); if(hasW(w.k) || S.money < w.cost) return;
     S.money -= w.cost; Object.entries(w.need).forEach(([i,c]) => { S.parts[i] -= c; }); (S.weap = S.weap || {})[w.k] = true; S.wsel = w.k; drawWeap();
     SFX.clang(); setTimeout(SFX.clang, 250); setTimeout(SFX.clang, 500); coins(b); toast(`Smid Henk heeft je ${w.n} gemaakt! Wissel van wapen met 1 tot en met 5`, '#ffcc33', true); }
@@ -2085,7 +2105,7 @@ VKEYS.forEach(k => { if(S.veh && S.veh[k]) spawnVehicle(k); });
 const nearVehicle = (d=4.5) => { let b = null, bd = d; VEH.forEach(v => { const q = Math.hypot(v.g.position.x-P.pos.x, v.g.position.z-P.pos.z) - (v.def.rad - 1.7)*.5; if(q < bd){ bd = q; b = v; } }); return b; };
 function enterVehicle(v){ TR = v; enterTractor(); }
 function enterTractor(){
-  TR.on = true; TR.driver.visible = true; P.yaw = TR.yaw; P.pitch = -.2; SFX.door(); if(build) setBuild(false);
+  TR.on = true; TR.enterT = performance.now()/1000; TR.driver.visible = true; P.yaw = TR.yaw; P.pitch = -.2; SFX.door(); if(build) setBuild(false);
   if(!S.talked.tractor){ S.talked.tractor = true; toast('W gas · S rem/achteruit · A/D sturen · F uitstappen', '#c8302a', true); }
   if(TR.k === 'monster' && !S.talked.monster){ S.talked.monster = true; toast('Spatie = springen! Zo kom je zelfs over hekken.', '#7b4fa0', true); }
   if(TR === TRACTOR && tuneOn('horn') && !S.talked.horn){ S.talked.horn = true; toast('Druk op H om te toeteren', '#ffcc33', true); }
@@ -2137,7 +2157,7 @@ function driveUpdate(dt, now){
     const ex = mine ? .55 : 0, ez = mine ? -1.4 : 2, ey = mine ? 3.6 : 1.4 + TR.jy;
     const col = mine && tuneOn('rainbow') ? new THREE.Color().setHSL((now*.6) % 1, .9, .6).getHex() : 0x777777;
     puff(p.x + Math.cos(TR.yaw)*ex + Math.sin(TR.yaw)*ez, ey, p.z - Math.sin(TR.yaw)*ex + Math.cos(TR.yaw)*ez, col, mine && tuneOn('rainbow') ? 3 : 1); }
-  $('ptxt').textContent = 'F: uitstappen' + (reach ? ' · rij door hooibergen om ze te doorzoeken' : '') + (TR.k === 'monster' ? ' · Spatie = springen' : '') + (mine && tuneOn('horn') ? ' · H = toeteren' : '');
+  $('ptxt').textContent = now - (TR.enterT || 0) < 3.5 ? 'F: uitstappen' + (TR.k === 'monster' ? ' · Spatie = springen' : '') + (mine && tuneOn('horn') ? ' · H = toeteren' : '') : '';
   $('bar').style.display = 'none';
   target = null;
 }
@@ -2235,7 +2255,7 @@ function spawnCrows(){
 }
 function scareCrow(c, shot){
   if(c.state === 'out') return;
-  c.state = 'out'; c.t = 0; c.shot = shot; if(c.s.crow === c) c.s.crow = null;
+  c.state = shot ? 'dead' : 'out'; c.t = 0; c.shot = shot; c.vy = 2; if(c.s.crow === c) c.s.crow = null;
   c.from = c.g.position.clone(); const a = rnd(0,7); c.to = new THREE.Vector3(c.from.x + Math.cos(a)*50, 35, c.from.z + Math.sin(a)*50);
   S.stats.crows++; SFX.caw(.06); puff(c.from.x, c.from.y, c.from.z, 0x1e1e24, shot ? 10 : 4);
   if(shot && Math.random() < .6) givePart(rollPart(), c.from.x, c.from.z);
@@ -2256,6 +2276,10 @@ function updateCrows(dt, now){
       c.g.position.y = c.to.y - c.s.p*1.2;
       if(Math.random() < dt*3) puff(c.s.x, c.g.position.y, c.s.z, FIELDS[c.s.f].hay, 1);
       if(c.t > c.eat){ const s = c.s; s.grow = 0; s.p = 0; s.crow = null; s.gold = 0; toast(`Een kraai heeft een hooiberg in de ${FIELDS[s.f].n} leeggegeten!`, '#1e1e24'); c.state = 'out'; c.t = 0; c.from = c.g.position.clone(); c.to = new THREE.Vector3(c.from.x+40, 35, c.from.z-40); }
+    } else if(c.state === 'dead'){                 // neergeschoten: valt naar beneden en blijft even liggen
+      const p = c.g.position; c.vy -= 22*dt; p.y = Math.max(.15, p.y + c.vy*dt);
+      if(p.y > .15){ c.g.rotation.x += dt*9; c.lw.rotation.z = c.rw.rotation.z = .9; } else { c.g.rotation.set(0, c.g.rotation.y, Math.PI/2); c.lw.rotation.z = c.rw.rotation.z = 0; }
+      if(c.t > 5){ scene.remove(c.g); crows.splice(i,1); }
     } else {
       const k = Math.min(1, c.t/2.2); c.g.position.lerpVectors(c.from, c.to, k); c.g.rotation.x = c.shot ? c.t*12 : -.3;
       c.lw.rotation.z = flap; c.rw.rotation.z = -flap;
@@ -2270,7 +2294,7 @@ const WEAPONS = [
   {k:'cork',     n:'Kurkgeweer',       rate:.35, dmg:1,  range:70,  splash:0, spd:90,  col:0xd4a017, bg:'#ffd9a0'},
   {k:'egg',      n:'Eierblaster',      rate:.09, dmg:.4, range:50,  splash:0, spd:70,  col:0xfff8e7, bg:'#fff1d0', cost:40000,   need:{2:3,3:2}, d:'Schiet supersnel kleine eitjes. Houd de muisknop ingedrukt.'},
   {k:'tomato',   n:'Tomatenkanon',     rate:.8,  dmg:2,  range:60,  splash:3, spd:45,  col:0xe02a1a, bg:'#ffc0b0', cost:150000,  need:{4:2,1:4}, d:'Tomaten spatten uit elkaar en raken alles in de buurt.'},
-  {k:'cucumber', n:'Komkommer-sniper', rate:1.3, dmg:6,  range:220, splash:0, spd:240, col:0x3a9a3a, bg:'#c8f0a8', cost:600000,  need:{3:3,6:1}, d:'Heel ver en heel hard. Houd de rechter muisknop ingedrukt om in te zoomen.', zoom:true},
+  {k:'cucumber', n:'Komkommer-sniper', rate:1.3, dmg:6,  range:220, splash:0, spd:240, col:0x3a9a3a, bg:'#c8f0a8', cost:600000,  need:{3:3,6:1}, d:'Heel ver en heel hard. Houd de rechter muisknop ingedrukt om door de scope te kijken.', zoom:true},
   {k:'mest',     n:'Mestbazooka',      rate:2,   dmg:5,  range:90,  splash:6, spd:38,  col:0x6b4a2b, bg:'#d8b890', cost:3000000, need:{5:2,6:2}, d:'Een raket vol mest. BOEM! Alles in de buurt ligt knock-out.'},
 ];
 const WEAP_ICON = {
@@ -2322,6 +2346,9 @@ function shoot(){
     crows.forEach(c => { if(c.state !== 'out') test(c.g.position, c, 1.1); });
     geese.forEach(g => { if(g.stun <= 0) test(g.g.position.clone().setY(FOE[g.kind].hy), g, FOE[g.kind].r); });
     swans.forEach(sw => { if(!(sw.dead > 0) && !(sw.gone > 0)) test(sw.g.position.clone().setY(.7), sw, 1.3); });
+    cows.forEach(cw => { if(!cw.dead && !cw.gone) test(cw.g.position.clone().setY(1.2), cw, 1.3); });
+    thieves.forEach(t => { if(t.state !== 'down') test(t.g.position.clone().setY(1.5), t, 1.2); });
+    if(CH.on) CH.tg.forEach(t => { if(t.up > 0 && !t.hit) test(t.disc.getWorldPosition(new THREE.Vector3()), t, .85); });
     const m = new THREE.Mesh(projGeo[W.k], projMat[W.k]); m.quaternion.setFromUnitVectors(upY, dir);
     m.position.copy(new THREE.Vector3(.36,-.3,-1.1).applyMatrix4(camera.matrixWorld)); scene.add(m);
     corks.push({m, v:dir.clone().multiplyScalar(W.spd), life:best/W.spd, hit, pt:o.clone().addScaledVector(dir, best), W, dmg:W.dmg*power});
@@ -2336,13 +2363,17 @@ function impact(c){
     crows.forEach(cr => { if(cr.state !== 'out' && cr.g.position.distanceTo(p) < W.splash + 1.5) scareCrow(cr, true); });
     geese.forEach(g => { if(g.stun <= 0 && Math.hypot(g.g.position.x - p.x, g.g.position.z - p.z) < W.splash) hitGoose(g, dmg); });
     swans.forEach(sw => { if(Math.hypot(sw.g.position.x - p.x, sw.g.position.z - p.z) < W.splash) killSwan(sw); });
+    cows.forEach(cw => { if(Math.hypot(cw.g.position.x - p.x, cw.g.position.z - p.z) < W.splash) killCow(cw); });
+    thieves.forEach(t => { if(Math.hypot(t.g.position.x - p.x, t.g.position.z - p.z) < W.splash) hitThief(t, dmg); });
+    if(CH.on) CH.tg.forEach(t => { if(t.up > 0 && !t.hit && t.disc.getWorldPosition(new THREE.Vector3()).distanceTo(p) < W.splash) hitTarget(t); });
     return; }
   if(!c.hit) return;
-  if(swans.includes(c.hit)) killSwan(c.hit); else if(geese.includes(c.hit)) hitGoose(c.hit, dmg); else scareCrow(c.hit, true);
+  if(swans.includes(c.hit)) killSwan(c.hit); else if(geese.includes(c.hit)) hitGoose(c.hit, dmg); else if(cows.includes(c.hit)) killCow(c.hit);
+  else if(thieves.includes(c.hit)) hitThief(c.hit, dmg); else if(c.hit.disc) hitTarget(c.hit); else scareCrow(c.hit, true);
 }
 function updateCorks(dt){
   gunCool -= dt; recoil = Math.max(0, recoil - dt*6);
-  GUN.visible = !!S.crafted.gun && !thirdPerson && !TR.on && started; const cw = curW().k; for(const k in WM) WM[k].visible = k === cw;
+  GUN.visible = !!S.crafted.gun && !thirdPerson && !TR.on && started && !(scoped && camera.fov < 40); const cw = curW().k; for(const k in WM) WM[k].visible = k === cw;
   GUN.position.z = -.75 + recoil*.12; GUN.rotation.x = recoil*.25;
   for(let i = corks.length-1; i >= 0; i--){ const c = corks[i]; c.life -= dt; c.m.position.addScaledVector(c.v, dt);
     if(c.life <= 0){ impact(c); scene.remove(c.m); corks.splice(i,1); } }
@@ -2461,6 +2492,14 @@ function updateSwans(dt, now){
     p.set(x, Math.sin(now*2 + s.a)*.04, z); if(Math.hypot(dx,dz) > 1e-4) s.g.rotation.y = Math.atan2(dx,dz) + Math.PI;
   });
 }
+function killCow(c){
+  if(c.dead || c.gone) return;
+  c.dead = .01; const p = c.g.position; c.g.rotation.z = Math.PI/2; p.y = .55; c.legs.forEach(l => l.rotation.x = 0);
+  puff(p.x, 1.2, p.z, 0xf4f4ee, 22); sweep(300, 90, .7, 'sawtooth', .07);
+  const cash = Math.round(Math.max(400, rates().all*25)); addMoney(cash, false); popMoney();
+  floater('+' + eur(cash) + ' biefstuk', p.x, 2.6, p.z, '#fff', true);
+  S.stats.cows = (S.stats.cows||0) + 1; if(Math.random() < .3) givePart(rollPart(), p.x, p.z);
+}
 function killSwan(s){
   if(s.dead > 0 || s.gone > 0) return;
   s.dead = .01; s.g.rotation.z = Math.PI; const p = s.g.position;
@@ -2489,6 +2528,8 @@ function updateWorld(dt, now){
   if(MILL.hub) MILL.hub.rotation.z += dt*.6;
   if(FORGE.light){ FORGE.light.intensity = 1 + Math.sin(now*13)*.25 + Math.random()*.2; }
   cows.forEach(c => { const p = c.g.position, dx = c.tx-p.x, dz = c.tz-p.z, d = Math.hypot(dx,dz);
+    if(c.gone){ c.gone -= dt; if(c.gone <= 0){ c.gone = 0; c.dead = 0; c.g.visible = true; c.g.rotation.set(0,0,0); p.set(rnd(74,98), 0, rnd(-56,-30)); } return; }
+    if(c.dead){ c.dead += dt; if(c.dead > 4){ p.y -= dt*.8; } if(c.dead > 5.5){ c.g.visible = false; c.gone = 120; } return; }
     if(d < .3){ c.t -= dt; if(c.t < 0){ c.tx = rnd(74,98); c.tz = rnd(-56,-30); c.t = rnd(3,9); } c.legs.forEach(l => l.rotation.x = 0); }
     else { p.x += dx/d*.8*dt; p.z += dz/d*.8*dt; c.g.rotation.y = Math.atan2(dx,dz) + Math.PI; c.legs.forEach((l,i) => l.rotation.x = Math.sin(now*6 + i*Math.PI)*.35); } });
   chirpT -= dt; if(chirpT < 0){ chirpT = rnd(3,9); if(P.pos.z > -16 || P.pos.z < -29 || Math.abs(P.pos.x) > 11) SFX.chirp(); }
@@ -2650,7 +2691,7 @@ function makePiece(k, i, j, dir){
   if(k !== 'belt' && k !== 'seller' && k !== 'split') arrowMesh(g, 0xffcc33);
   const e = {k, i, j, dir, g, item:null, t:0, inq:[], out:[], busy:null, timer:0, inRel:-1, rr:0};
   if(k === 'split') beltVisual(e);
-  if(k !== 'belt' && k !== 'split'){ const sp = labelSprite(PK[k].n); sp.position.set(0, 3.4, 0); sp.scale.set(2.2,.55,1); g.add(sp);
+  if(k !== 'belt' && k !== 'split'){ const sp = labelSprite(PK[k].n); sp.position.set(0, 3.4, 0); sp.scale.set(2.2,.55,1); g.add(sp); e.lab = sp;
     e.rate = labelSprite('...'); e.rate.position.set(0, 2.85, 0); e.rate.scale.set(2.4,.6,1); g.add(e.rate); e.born = facClock; e.rateT = Math.random();
     e.col = {b:[cellX(i)-.95, cellX(i)+.95, cellZ(j)-.95, cellZ(j)+.95]}; colliders.push(e.col); }
   if(k === 'hopper') hoppers.push(e);
@@ -2826,6 +2867,8 @@ function updateFactory(dt, now){
     if(e.stuck > 2){ if(!e.warn){ e.warn = warnSprite(); e.warn.position.set(0, 4.3, 0); e.g.add(e.warn); e.whyT = 0; }
       e.whyT -= dt; if(e.whyT <= 0){ e.whyT = .5; e.why = blockReason(e); e.warn.userData.setText(e.why[0], e.why[1] ? '#ffb3a8' : '#ffe7a0'); } }
     if(e.warn) e.warn.visible = e.stuck > 2 && (e.why && !e.why[1] ? e.stuck > 4 : Math.sin(now*6) > -.3);
+    if(e.lab){ const near = build || Math.hypot(P.pos.x - e.g.position.x, P.pos.z - e.g.position.z) < 7; e.lab.visible = e.rate.visible = near;
+      if(e.warn && !build && !(e.why && e.why[1])) e.warn.visible = e.warn.visible && near; }
   }
   sellSfx -= dt; if(sellSum > 0 && sellSfx <= 0){ floater('+' + eur(sellSum), sellAt.g.position.x, 2.6, sellAt.g.position.z, '#f2c14e', true); SFX.coin(); popMoney(); sellSum = 0; sellSfx = .8; }
 }
@@ -3073,6 +3116,124 @@ function grabPrize(r){
   carrying = r; SFX.whoosh(); toast(`Je hebt het ${PRIZE_N[r.prize]}! Ren nu het erf af voordat ze je pakken!`, '#ffd700', true);
 }
 
+// =====================================================================
+//  OVERVALLEN OP JOUW BOERDERIJ: andere boeren sturen dieven naar je schuur
+// =====================================================================
+FOE.thief = {hp:3, sp:4.2, r:1.2, hy:1.5};
+const thieves = []; let defT = 360, defRaid = null;
+const BARN_SPOT = {x:BARN.x, z:BARN.z + 13};
+function startDefRaid(){
+  const lv = Math.max(1, Math.min(5, 1 + Math.floor(Math.log10(Math.max(1, S.earned/20000))))), r = RIVALS.find(r => r.lvl === lv) || RIVALS[0];
+  const dx = r.x - BARN_SPOT.x, dz = r.z - BARN_SPOT.z, dl = Math.hypot(dx,dz), sx = BARN_SPOT.x + dx/dl*80, sz = BARN_SPOT.z + dz/dl*80;
+  const n = 2 + Math.floor(r.lvl/2);
+  defRaid = {r, n, down:0, stolen:0};
+  for(let i=0;i<n;i++){ const t = makeGuard(); t.g.position.set(sx + rnd(-4,4), 0, sz + rnd(-4,4)); t.stars.visible = false;
+    const sack = box(.6,.7,.4,sackMat,0,1.5,.38,t.g); sack.visible = false;
+    thieves.push(Object.assign(t, {kind:'thief', hp:2 + r.lvl, state:'come', home:{x:sx, z:sz}, walk:0, sack, side:i%2 ? 1 : -1})); }
+  toast(`ALARM! ${r.name} (${stars5(r)}) stuurt ${n} dieven naar je schuur! Schiet ze neer voordat ze je geld stelen. Gewapende knechten helpen mee.`, '#b8322a', true);
+  [0,.35,.7,1.05].forEach(t => sweep(700, 1000, .3, 'square', .05, t));
+}
+function hitThief(t, dmg){
+  if(t.state === 'down') return; t.hp -= dmg; puff(t.g.position.x, 1.5, t.g.position.z, 0xffffff, 3);
+  if(t.hp > 0) return;
+  const p = t.g.position; t.state = 'down'; t.t = 0; t.g.rotation.z = Math.PI/2; p.y = .35; t.stars.visible = true; t.sack.visible = false;
+  sweep(900, 300, .25, 'square', .05); puff(p.x, .8, p.z, 0xffffff, 12);
+  let cash = Math.round(Math.max(500, rates().all*10));
+  if(t.loot){ cash += t.loot; floater(`${eur(t.loot)} terug!`, p.x, 3.2, p.z, '#7ccf43', true); defRaid.stolen -= t.loot; t.loot = 0; }
+  addMoney(cash, false); popMoney(); floater('+' + eur(cash), p.x, 2.6, p.z, '#f2c14e', true); S.stats.thieves = (S.stats.thieves||0) + 1;
+  defRaid.down++;
+}
+function updateDefense(dt, now){
+  if(!defRaid){ if(S.earned > 25000 && !sleeping && !paused()){ defT -= dt; if(defT <= 0){ defT = rnd(420, 720); startDefRaid(); } } return; }
+  for(let i = thieves.length-1; i >= 0; i--){ const t = thieves[i], p = t.g.position;
+    if(t.state === 'down'){ t.t += dt; t.stars.rotation.y += dt*5; if(t.t > 6){ p.y -= dt; if(t.t > 7.5){ scene.remove(t.g); thieves.splice(i,1); } } continue; }
+    if(t.state === 'come'){
+      if(walkTo(t, BARN_SPOT.x + t.side*2, BARN_SPOT.z, .8, FOE.thief.sp, dt, now)){
+        const steal = Math.round(Math.min(S.money*.04, Math.max(1500, rates().all*60))); S.money -= steal; t.loot = steal; defRaid.stolen += steal; updateHUD();
+        t.state = 'flee'; t.sack.visible = true; toast(`Een dief steelt ${eur(steal)} uit je schuur! Schiet hem neer om het terug te krijgen!`, '#ff9a1a', true); SFX.whoosh(); }
+    } else if(walkTo(t, t.home.x, t.home.z, 1, FOE.thief.sp * 1.15, dt, now)){ scene.remove(t.g); thieves.splice(i,1); }
+  }
+  if(!thieves.length){ const d = defRaid; defRaid = null;
+    if(d.stolen <= 0) toast(`Overval afgeslagen! De dieven van ${d.r.name} gaan met lege handen naar huis.`, '#7ccf43', true);
+    else toast(`De dieven zijn ontsnapt met ${eur(d.stolen)}. Volgende keer beter opletten!`, '#b8322a', true); }
+}
+// gewapende knechten verdedigen de boerderij
+function defendTick(w, dt, now){
+  if(!thieves.length) return false;
+  const pos = w.g.position; let foe = null, fd = 45;
+  thieves.forEach(t => { if(t.state === 'down') return; const d = Math.hypot(t.g.position.x - pos.x, t.g.position.z - pos.z); if(d < fd){ fd = d; foe = t; } });
+  if(!foe) return false;
+  if(w.t && w.t.busy === w) w.t.busy = null; w.t = null; w.zzz.visible = false;
+  if(fd > 18) walkTo(w, foe.g.position.x, foe.g.position.z, 16, 6.5, dt, now); else animLimbs(w.limbs, 0);
+  if(fd < 26){ w.g.rotation.y = Math.atan2(foe.g.position.x - pos.x, foe.g.position.z - pos.z) + Math.PI; w.cool -= dt;
+    if(w.cool <= 0){ w.cool = 1; fireAt(pos.x, 1.5, pos.z, foe); } }
+  return true;
+}
+
+// =====================================================================
+//  SCHIETBAAN met schiet-challenges
+// =====================================================================
+const RANGE = {x:-74, z:2};                  // de toonbank; je schiet naar het westen
+const CHAL = [
+  {k:'brons', n:'Brons',  bg:'#e8b080', cnt:10, need:7,  time:40, up:4,   d0:14, d1:28, move:0,   prize:4000,   mult:30,  d:'Stilstaande schijven dichtbij.'},
+  {k:'zilver',n:'Zilver', bg:'#d8dde4', cnt:12, need:9,  time:40, up:3.4, d0:22, d1:42, move:2.5, prize:30000,  mult:90,  d:'Schijven die heen en weer schuiven.'},
+  {k:'goud',  n:'Goud',   bg:'#ffd84a', cnt:15, need:12, time:45, up:2.6, d0:35, d1:62, move:4,   prize:250000, mult:250, d:'Ver weg, snel en bewegend. Een sniper helpt!'},
+];
+const chalPrize = c => Math.round(Math.max(c.prize, rates().all * c.mult));
+const CH = {on:null, tg:[]};
+clearTrees(RANGE.x - 30, RANGE.z, 40);
+{ const lane = new THREE.Mesh(new THREE.PlaneGeometry(70, 30), tmat(0xffffff,'dirt',10,4)); lane.rotation.x = -Math.PI/2; lane.position.set(RANGE.x - 33, .03, RANGE.z); lane.receiveShadow = true; scene.add(lane);
+  const wood = tmat(0x8b5a2b,'plankH',2,1), post = tmat(0x6b4a2b,'plankV',1,1);
+  box(1.2,1.1,10,wood,RANGE.x - .8,.55,RANGE.z); box(1.4,.12,10.2,tmat(0xf6eedc,'plankV',1,1),RANGE.x - .8,1.16,RANGE.z);
+  colliders.push({b:[RANGE.x - 1.4, RANGE.x - .2, RANGE.z - 5, RANGE.z + 5]});
+  [-5,5].forEach(dz => box(.25,3.6,.25,post,RANGE.x - .8,1.8,RANGE.z + dz)); box(2,.2,10.8,tmat(0xd63b2f,'roof',2,2),RANGE.x - .4,3.7,RANGE.z);
+  box(.5,6,32,tmat(0x9a7a5a,'plankV',8,2),RANGE.x - 70,3,RANGE.z); colliders.push({b:[RANGE.x - 70.4, RANGE.x - 69.6, RANGE.z - 16, RANGE.z + 16]});   // kogelvanger
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(4,1.6), new THREE.MeshBasicMaterial({map:signTex(['SCHIETBAAN','challenges'],'#fff8e7','#d63b2f')}));
+  m.position.set(RANGE.x - .3, 4.7, RANGE.z); m.rotation.y = Math.PI/2; scene.add(m); box(4.2,1.8,.1,post,RANGE.x - .38,4.7,RANGE.z).rotation.y = Math.PI/2;
+  path(RANGE.x + 2, RANGE.z, -59, RANGE.z); }
+const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  [[62,'#2b1d0e'],[58,'#fff'],[46,'#e02a1a'],[34,'#fff'],[22,'#e02a1a'],[10,'#fff']].forEach(([r,f]) => { g.fillStyle = f; g.beginPath(); g.arc(64,64,r,0,7); g.fill(); });
+  return new THREE.CanvasTexture(c); })();
+const ringMat = new THREE.MeshBasicMaterial({map:ringTex, transparent:true});
+function makeTarget(){
+  const g = new THREE.Group(); scene.add(g); box(.15,1,.15,0x6b4a2b,0,.5,0,g);
+  const hinge = new THREE.Group(); hinge.position.y = 1; g.add(hinge);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(.75,24), ringMat); disc.position.y = .75; disc.rotation.y = Math.PI/2; hinge.add(disc);
+  const back = new THREE.Mesh(new THREE.CircleGeometry(.75,24), tmat(0x8b5a2b)); back.position.set(-.02,.75,0); back.rotation.y = -Math.PI/2; hinge.add(back);
+  hinge.rotation.z = Math.PI/2; return {g, hinge, disc, up:0, hit:false};
+}
+{ const n = NPCS.length, st = {id:'stien', name:'Schietmeester Stien', role:'range', shirt:0x3a5f2a, hair:'#d4a017', x:RANGE.x + 1.2, z:RANGE.z + 6.5, stay:true, face:{x:RANGE.x + 10, z:RANGE.z + 10}};
+  initNPC(st); NPCS.push(st); }
+function startChal(c){
+  if(!c || CH.on || !S.crafted.gun) return;
+  CH.on = c; CH.t = c.time; CH.hits = 0; CH.shown = 0; CH.next = 1; CH.tg.forEach(t => scene.remove(t.g)); CH.tg = [];
+  P.pos.set(RANGE.x + 1.2, 0, RANGE.z); P.yaw = Math.PI/2; P.pitch = 0;
+  toast(`${c.n}-challenge: raak er ${c.need} van ${c.cnt}! Klaar... af!`, '#ffcc33', true); SFX.door();
+}
+function hitTarget(t){
+  t.hit = true; CH.hits++; const p = t.disc.getWorldPosition(new THREE.Vector3()); puff(p.x, p.y, p.z, 0xe02a1a, 10); beep(1319,.08,'square',.04); beep(1760,.1,'square',.04,.08);
+}
+function endChal(){
+  const c = CH.on, ok = CH.hits >= c.need; CH.on = null; $('chal').classList.add('hidden');
+  S.chal = S.chal || {}; const first = !((S.chal[c.k]||0) >= c.need); S.chal[c.k] = Math.max(S.chal[c.k]||0, CH.hits);
+  if(ok){ const prize = chalPrize(c) * (first ? 1 : .25); addMoney(prize, false); popMoney(); SFX.coin();
+    toast(`${c.n} gehaald met ${CH.hits} van ${c.cnt}! Je wint ${eur(prize)}${first ? '' : ' (herhaling: kwart van de prijs)'}.`, '#7ccf43', true); }
+  else toast(`Helaas: ${CH.hits} van ${c.cnt} geraakt, je had er ${c.need} nodig. Probeer het nog eens bij Stien!`, '#b8322a', true);
+  save(); updateHUD();
+}
+function updateChal(dt, now){
+  if(!CH.on){ CH.tg.forEach(t => { t.hinge.rotation.z += (Math.PI/2 - t.hinge.rotation.z) * Math.min(1, dt*6); }); return; }
+  const c = CH.on; CH.t -= dt; CH.next -= dt;
+  if(Math.hypot(P.pos.x - RANGE.x, P.pos.z - RANGE.z) > 25){ CH.hits = 0; toast('Je liep weg van de schietbaan: challenge gestopt.', '#fff'); CH.t = 0; }
+  if(CH.next <= 0 && CH.shown < c.cnt){ CH.shown++; CH.next = (c.time - 3) / c.cnt;
+    const t = makeTarget(), d = rnd(c.d0, c.d1); t.bx = RANGE.x - d; t.bz = RANGE.z + rnd(-11, 11); t.g.position.set(t.bx, 0, t.bz); t.up = c.up; t.ph = rnd(0,6); CH.tg.push(t); }
+  CH.tg.forEach(t => { const want = t.up > 0 && !t.hit ? 0 : Math.PI/2; t.hinge.rotation.z += (want - t.hinge.rotation.z) * Math.min(1, dt*10);
+    if(t.up > 0){ t.up -= dt; if(c.move && !t.hit) t.g.position.z = t.bz + Math.sin(now*1.6 + t.ph)*c.move; } });
+  const el = $('chal'); el.classList.remove('hidden'); el.classList.toggle('red', CH.t < 8);
+  el.textContent = `${c.n}: ${CH.hits} van ${c.need} geraakt · nog ${Math.max(0, Math.ceil(CH.t))} s`;
+  if(CH.t <= 0 || (CH.shown >= c.cnt && CH.tg.every(t => t.up <= 0 || t.hit) && CH.next <= 0)) endChal();
+}
+
 // ---- Bomen en gras van de paden af ----------------------------------------
 for(let i = trees.length-1; i >= 0; i--){ const t = trees[i];
   if(nearPath(t.x, t.z, 3.4)){ t.m.forEach(m => scene.remove(m)); colliders.splice(colliders.indexOf(t.col), 1); trees.splice(i,1); } }
@@ -3235,14 +3396,15 @@ function frame(){
 
     if(!paused() && !sleeping) updateVitals(dt, (keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD));
     if(firing && S.crafted.gun && !TR.on && !paused() && !build) shoot();
-    { const W = curW(), fov = zoomHeld && W.zoom && S.crafted.gun && !build && !TR.on && !thirdPerson ? 22 : 70;
+    { const W = curW(); scoped = zoomHeld && W.zoom && S.crafted.gun && !build && !TR.on && !thirdPerson && !paused(); const fov = scoped ? 11 : 70;
+      $('scope').classList.toggle('hidden', !(scoped && camera.fov < 40)); $('cross').style.visibility = scoped ? 'hidden' : '';
       if(Math.abs(camera.fov - fov) > .05){ camera.fov += (fov - camera.fov) * Math.min(1, dt*12); camera.updateProjectionMatrix(); } }
     updateDay(dt); updateSwans(dt, now);
     // automatisering loopt altijd door, ook als de schuur open is
     updateWorkers(dt, now);
     updateGold(dt);
     updateFactory(dt, now);
-    updateRaids(dt, now); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateVillage(dt); updateMaaiveld(dt); updateCompass(); updateWorld(dt, now);
+    updateRaids(dt, now); updateDefense(dt, now); updateChal(dt, now); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateVillage(dt); updateMaaiveld(dt); updateCompass(); updateWorld(dt, now);
     rateTimer += dt; if(rateTimer > .5){ drawClock(); drawVitals(); drawWeap(); updateRate(); checkGoal(); updateStations(); rateTimer = 0; $('money').textContent = eur(S.money); if(menuOpen) $('mmoney').textContent = eur(S.money) + (S.stars ? `  ★${S.stars}` : ''); }
     saveTimer += dt; if(saveTimer > 5){ save(); saveTimer = 0; }
   } else {
