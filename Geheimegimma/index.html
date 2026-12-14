@@ -281,7 +281,7 @@ body.building #toasts{bottom:180px}
       <kbd>M</kbd><span>muziek aan of uit</span>
       <kbd>Kippen</kbd><span>koop ze bij Boer Gerrit. Doe 's nachts het kippenhok dicht tegen de vossen!</span>
     </div>
-    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.5.1</p>
+    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.6</p>
   </div>
 </div>
 
@@ -472,7 +472,7 @@ const income = [];            // [tijd, bedrag, automatisch?]
 const T0 = performance.now()/1000;
 function addMoney(amount, auto){
   S.money += amount; S.earned += amount; S.run += amount;
-  income.push([performance.now()/1000, amount, auto]);
+  if(auto !== 'bonus') income.push([performance.now()/1000, amount, auto]);   // beloningen tellen niet mee als 'inkomen' (anders worden ze steeds groter)
 }
 function rates(){
   const now = performance.now()/1000, win = Math.max(5, Math.min(30, now - T0));
@@ -990,18 +990,18 @@ const ARMOR = [
   {k:'leer',   n:'Leren schort',  cost:150000,    red:.25, col:0x8a5a2a, d:'Stevig leer. Ganzen bijten er moeilijk doorheen.'},
   {k:'mail',   n:'Maliënkolder',  cost:1500000,   red:.4,  col:0x9aa3ad, d:'Duizenden ijzeren ringetjes. Hondentanden ketsen erop af.'},
   {k:'ridder', n:'Ridderharnas',  cost:15000000,  red:.55, col:0xd8dde4, d:'Glimmend staal, net als de ridders van vroeger.'},
-  {k:'goud',   n:'Gouden harnas', cost:150000000, red:.7,  col:0xffd700, d:'Van puur goud. Iedereen ziet dat jij de rijkste boer bent.'},
+  {k:'goud',   n:'Gouden harnas', cost:60000000,  red:.7,  col:0xffd700, d:'Van puur goud. Iedereen ziet dat jij de rijkste boer bent.'},
 ];
 const armorBest = () => ARMOR.filter(a => (S.armor||{})[a.k]).pop();
 const dmgMult = () => (1 - (armorBest() ? armorBest().red : 0)) * ((S.pow||{}).shield ? .5 : 1);
 const POWERS = [
-  {k:'manna',  n:'Hemels manna',     cost:25e6,  bg:'#fff1b8', d:'Je krijgt 4x zo langzaam honger.'},
-  {k:'wings',  n:'Engelenvleugels',  cost:100e6, bg:'#e8f4ff', d:'Spring veel hoger, en spring in de lucht nog een keer (dubbele sprong).'},
-  {k:'speed',  n:'Bliksembenen',     cost:300e6, bg:'#ffe680', d:'Je loopt 60% sneller.'},
-  {k:'shield', n:'Heilig schild',    cost:1e9,   bg:'#d8e8ff', d:'Je krijgt de helft minder schade, bovenop je harnas.'},
-  {k:'touch',  n:'Gouden aanraking', cost:3e9,   bg:'#ffd84a', d:'Alles wat jij en je knechten vinden is 2x zoveel waard.'},
+  {k:'manna',  n:'Hemels manna',     cost:3e6,   bg:'#fff1b8', d:'Je krijgt 4x zo langzaam honger.'},
+  {k:'wings',  n:'Engelenvleugels',  cost:10e6,  bg:'#e8f4ff', d:'Spring veel hoger, en spring in de lucht nog een keer (dubbele sprong).'},
+  {k:'speed',  n:'Bliksembenen',     cost:30e6,  bg:'#ffe680', d:'Je loopt 60% sneller.'},
+  {k:'shield', n:'Heilig schild',    cost:80e6,  bg:'#d8e8ff', d:'Je krijgt de helft minder schade, bovenop je harnas.'},
+  {k:'touch',  n:'Gouden aanraking', cost:200e6, bg:'#ffd84a', d:'Alles wat jij en je knechten vinden is 2x zoveel waard.'},
 ];
-const GODCHILD = 10e9;
+const GODCHILD = 600e6;   // samen met de krachten: ongeveer 4 uur spelen
 const POW_IC = {
   manna:`<rect x="5" y="12" width="22" height="13" rx="6" fill="#e0a050" ${K}/><path d="M9 13Q16 5 23 13" fill="#f0c070" ${K}/><path d="M10 18H22" stroke="#b87a30" stroke-width="2"/>`,
   wings:`<path d="M16 19Q6 3 2 13Q7 23 16 19Z" fill="#fff" ${K}/><path d="M16 19Q26 3 30 13Q25 23 16 19Z" fill="#fff" ${K}/>`,
@@ -1807,7 +1807,7 @@ $('bbody').onclick = e => {
 };
 function openMenu(st){ if(invOpen) closeInv(); curSt = st; menuOpen = true; resetArm = prestArm = false; unlock(); renderMenu(); updateRate(); $('menu').classList.remove('hidden'); }
 function becomeGod(){
-  const keep = {music:S.music, pow:S.pow, world:(S.world||0) + 1, newWorld:true, ach:S.ach, best:S.best, mis:S.mis};   // alleen je superkrachten gaan mee
+  const keep = {music:S.music, pow:S.pow, world:(S.world||0) + 1, newWorld:true, ach:S.ach, best:S.best, mis:S.mis, playT:S.playT};   // alleen je superkrachten gaan mee
   S = Object.assign(fresh(), keep); save(); location.reload();
 }
 function closeMenu(){ menuOpen = false; $('menu').classList.add('hidden'); }
@@ -1855,7 +1855,7 @@ function renderGoal(){
 function checkGoal(){
   const g = GOALS[S.goal];
   if(!g || !g[1]()) return;
-  if(g[2]){ addMoney(g[2], false); popMoney(); }
+  if(g[2]){ addMoney(g[2], 'bonus'); popMoney(); }
   toast(`Doel gehaald: ${g[0]}${g[2] ? ' (+' + eur(g[2]) + ')' : ''}`, '#7ccf43', true);
   beep(784,.1,'triangle',.07); beep(988,.1,'triangle',.07,.1); beep(1318,.25,'triangle',.07,.2);
   S.goal++; renderGoal(); $('goal').classList.remove('done'); void $('goal').offsetWidth; $('goal').classList.add('done');
@@ -2540,7 +2540,7 @@ function renderTalk(){
   if(n.role === 'coach') h = renderCoachTalk(n);
   $('tbody').innerHTML = h; applyLocks($('tbody'));
 }
-function reward(q){ addMoney(q.rew, false); Object.entries(q.parts).forEach(([i,c]) => { S.parts[i] = (S.parts[i]||0) + c; }); SFX.coin(); popMoney(); toast(`Beloning: ${eur(q.rew)}${rewParts(q.parts)}`, '#7ccf43', true); }
+function reward(q){ addMoney(q.rew, 'bonus'); Object.entries(q.parts).forEach(([i,c]) => { S.parts[i] = (S.parts[i]||0) + c; }); SFX.coin(); popMoney(); toast(`Beloning: ${eur(q.rew)}${rewParts(q.parts)}`, '#7ccf43', true); }
 $('tbody').onclick = e => {
   const b = e.target.closest('button'); if(!b || b.disabled) return;
   if(b.dataset.craft){ const r = RECIPES.find(r => r.k === b.dataset.craft);
@@ -2567,7 +2567,7 @@ $('tbody').onclick = e => {
   if(b.dataset.vgift){ const V = curNpc.V, c = giftCost(); if(S.money < c) return; S.money -= c; setRel(V, relOf(V) + 12); coins(b); SFX.coin(); toast(`${V.n} is blij met je cadeau! Relatie +12`, '#7ccf43'); }
   if(b.dataset.vquest){ const V = curNpc.V, q = vQuest(V); if(qHave(q) < q.need) return;
     if(q.k === 'fish') S.fishBag.splice(0, q.need); else if(q.k === 'parts') S.parts[q.i] -= q.need; else S.bag.splice(0, q.need);
-    const rw = qReward(V); addMoney(rw, false); (S.vqDone = S.vqDone || {})[V.id] = (S.vqDone[V.id]||0) + 1; delete S.vq[V.id]; setRel(V, relOf(V) + 20);
+    const rw = qReward(V); addMoney(rw, 'bonus'); (S.vqDone = S.vqDone || {})[V.id] = (S.vqDone[V.id]||0) + 1; delete S.vq[V.id]; setRel(V, relOf(V) + 20);
     coins(b); SFX.coin(); toast(`${V.mayor}: "Dank je wel!" Je krijgt ${eur(rw)} en jullie worden betere vrienden.`, '#7ccf43', true); }
   if(b.dataset.vtrade){ const V = curNpc.V, r = relOf(V), tf = r >= 80 ? 1.3 : r >= 40 ? 1.15 : 1, tot = bagValue()*tf; if(!S.bag.length) return;
     S.bag = []; addMoney(tot, false); coins(b); SFX.coin(); toast(`${V.n} koopt je schatten voor ${eur(tot)}!`, '#f2c14e', true); }
@@ -3115,7 +3115,7 @@ function sleep(){
   sleeping = 1; $('sleepFx').textContent = night ? 'Zzz... welterusten!' : 'Zzz... even een dutje'; $('sleepFx').style.opacity = 1; unlock(); SFX.door();
   setTimeout(() => {
     S.time += hrs; if(S.time >= 24){ S.time -= 24; S.day = (S.day||1) + 1; }
-    const gain = S.autoRate * hrs * (night ? 20 : 50) * .5; if(gain > 0) addMoney(gain, true);
+    const gain = S.autoRate * hrs * (night ? 20 : 50) * .5; if(gain > 0) addMoney(gain, 'bonus');
     S.hp = 100; S.food = Math.max(5, S.food - hrs*1.5);
     $('sleepFx').style.opacity = 0; sleeping = 0; drawClock(); drawVitals();
     toast(night ? `Goedemorgen! Het is dag ${S.day}.` + (gain > 0 ? ` Je knechten verdienden ${eur(gain)} terwijl je sliep.` : '') : 'Uitgerust! Je leven is weer vol.', '#ffcc33', true);
@@ -3237,7 +3237,7 @@ function killCow(c){
   if(c.dead || c.gone) return;
   c.dead = .01; const p = c.g.position; c.g.rotation.z = Math.PI/2; p.y = .55; c.legs.forEach(l => l.rotation.x = 0);
   puff(p.x, 1.2, p.z, 0xf4f4ee, 22); sweep(300, 90, .7, 'sawtooth', .07);
-  const cash = Math.round(Math.max(150, rates().all*8)); addMoney(cash, false); popMoney();
+  const cash = Math.round(Math.max(150, rates().all*8)); addMoney(cash, 'bonus'); popMoney();
   floater('+' + eur(cash) + ' biefstuk', p.x, 2.6, p.z, '#fff', true);
   S.stats.cows = (S.stats.cows||0) + 1; if(Math.random() < .3) givePart(rollPart(), p.x, p.z);
 }
@@ -3245,7 +3245,7 @@ function killSwan(s){
   if(s.dead > 0 || s.gone > 0) return;
   s.dead = .01; s.g.rotation.z = Math.PI; const p = s.g.position;
   puff(p.x, 1, p.z, 0xffffff, 28); sweep(760, 180, .45, 'sawtooth', .06);
-  const cash = Math.round(Math.max(250, rates().all*20)); addMoney(cash, false); popMoney();
+  const cash = Math.round(Math.max(250, rates().all*20)); addMoney(cash, 'bonus'); popMoney();
   floater('+' + eur(cash), p.x, 2.6, p.z, '#fff', true);
   S.stats.swans = (S.stats.swans||0) + 1; if(Math.random() < .35) givePart(rollPart(), p.x, p.z);
   toast(`Raak! Je verkoopt de zwanenveren voor ${eur(cash)}`, '#fff');
@@ -3871,7 +3871,7 @@ function updateRaids(dt, now){
 }
 function raidWin(r){
   r.raid = 0; (S.raidAt = S.raidAt || {})[r.id] = Date.now();
-  const cash = Math.round(lootBase(r)); addMoney(cash, false);
+  const cash = Math.round(lootBase(r)); addMoney(cash, 'bonus');
   const np = 1 + Math.floor(r.loot/8); for(let i=0;i<np;i++) givePart(rollPart(), P.pos.x, P.pos.z, true);
   S.stats['raid_' + r.id] = (S.stats['raid_' + r.id]||0) + 1; S.stats.raids = (S.stats.raids||0) + 1;
   SFX.coin(); popMoney(); puff(P.pos.x, 1.5, P.pos.z, 0xffd700, 30);
@@ -3914,7 +3914,7 @@ function hitThief(t, dmg){
   sweep(900, 300, .25, 'square', .05); puff(p.x, .8, p.z, 0xffffff, 12);
   let cash = Math.round(Math.max(150, rates().all*3));
   if(t.loot){ if(t.fromBank){ S.bank = (S.bank||0) + t.loot; floater(`${eur(t.loot)} terug op de bank!`, p.x, 3.2, p.z, '#7ccf43', true); } else { cash += t.loot; floater(`${eur(t.loot)} terug!`, p.x, 3.2, p.z, '#7ccf43', true); } defRaid.stolen -= t.loot; t.loot = 0; }
-  addMoney(cash, false); popMoney(); floater('+' + eur(cash), p.x, 2.6, p.z, '#f2c14e', true); S.stats.thieves = (S.stats.thieves||0) + 1;
+  addMoney(cash, 'bonus'); popMoney(); floater('+' + eur(cash), p.x, 2.6, p.z, '#f2c14e', true); S.stats.thieves = (S.stats.thieves||0) + 1;
   defRaid.down++;
 }
 function updateDefense(dt, now){
@@ -4000,7 +4000,7 @@ function hitTarget(t){
 function endChal(){
   const c = CH.on, ok = CH.hits >= c.need; CH.on = null; $('chal').classList.add('hidden');
   S.chal = S.chal || {}; const first = !((S.chal[c.k]||0) >= c.need); S.chal[c.k] = Math.max(S.chal[c.k]||0, CH.hits);
-  if(ok){ const prize = chalPrize(c) * (first ? 1 : .25); addMoney(prize, false); popMoney(); SFX.coin();
+  if(ok){ const prize = chalPrize(c) * (first ? 1 : .25); addMoney(prize, 'bonus'); popMoney(); SFX.coin();
     toast(`${c.n} gehaald met ${CH.hits} van ${c.cnt}! Je wint ${eur(prize)}${first ? '' : ' (herhaling: kwart van de prijs)'}.`, '#7ccf43', true); }
   else toast(`Helaas: ${CH.hits} van ${c.cnt} geraakt, je had er ${c.need} nodig. Probeer het nog eens bij Stien!`, '#b8322a', true);
   save(); updateHUD();
@@ -4110,7 +4110,7 @@ function hitBoss(o, dmg){
   if(o.hp <= 0) return; o.hp -= dmg; puff(o.g.position.x, FOE[o.kind].hy, o.g.position.z, 0xffffff, 4);
   if(o.hp > 0) return;
   const b = o.def, p = o.g.position, cash = bossPrize(b); o.g.rotation.z = Math.PI/2; o.dead = 0; bossClear();
-  addMoney(cash, false); popMoney(); floater('+' + eur(cash), p.x, 5, p.z, '#ffd700'); for(let i=0;i<3 + (b.vid ? 2 : 0);i++) givePart(rollPart(), p.x + rnd(-2,2), p.z + rnd(-2,2), i > 0);
+  addMoney(cash, 'bonus'); popMoney(); floater('+' + eur(cash), p.x, 5, p.z, '#ffd700'); for(let i=0;i<3 + (b.vid ? 2 : 0);i++) givePart(rollPart(), p.x + rnd(-2,2), p.z + rnd(-2,2), i > 0);
   (S.boss = S.boss || {})[b.k] = ((S.boss[b.k]) || 0) + 1; (S.bossAt = S.bossAt || {})[b.k] = Date.now();
   puff(p.x, 2, p.z, b.k === 'gans' ? 0xffd700 : 0x8a5a2a, 50); [0,.15,.3,.45].forEach((t,k) => beep([523,659,784,1047][k], .3, 'triangle', .07, t));
   let extra = ''; if(b.vid){ const V = VILLAGES.find(V => V.id === b.vid); setRel(V, relOf(V) + 25); extra = ` ${V.n} is je dankbaar (relatie +25).`; }
@@ -4272,7 +4272,7 @@ function endRace(abort){
   if(abort){ toast('Race gestopt.', '#fff'); return; }
   const place = RACE.place; S.race = S.race || {}; S.race[r.k] = Math.min(S.race[r.k] || 9, place);
   const prize = Math.round(racePrize(r) * [1, .3, .1, 0][place-1]);
-  if(prize > 0){ addMoney(prize, false); popMoney(); SFX.coin(); }
+  if(prize > 0){ addMoney(prize, 'bonus'); popMoney(); SFX.coin(); }
   toast(place === 1 ? `GEWONNEN! Je bent 1e in de ${r.n} en wint ${eur(prize)}!` : `Je bent ${place}e geworden in de ${r.n}.` + (prize ? ` Je wint ${eur(prize)}.` : ' Volgende keer beter!'), place === 1 ? '#ffd700' : '#fff', true);
   save(); updateHUD();
 }
@@ -4471,7 +4471,7 @@ const vLeft = V => Math.max(0, 600 - (Date.now() - ((S.vAt||{})[V.id]||0))/1000)
 function vilRaider(r){ const ev = enemyVils(); if(ev.length && Math.random() < .6){ const V = ev[Math.floor(Math.random()*ev.length)]; return {name:V.n, lvl:V.lvl}; } return r; }
 function vRaidWin(V){
   V.raid = 0; (S.vAt = S.vAt || {})[V.id] = Date.now();
-  const cash = Math.round(lootBase(V)); addMoney(cash, false);
+  const cash = Math.round(lootBase(V)); addMoney(cash, 'bonus');
   const np = 1 + Math.floor(V.loot/8); for(let i=0;i<np;i++) givePart(rollPart(), P.pos.x, P.pos.z, true);
   S.stats.vraids = (S.stats.vraids||0) + 1; setRel(V, relOf(V) - 10);
   SFX.coin(); popMoney(); puff(P.pos.x, 1.5, P.pos.z, 0xffd700, 30);
@@ -4499,7 +4499,7 @@ function updateVillages(dt, now){
   if(!sleeping && !paused()){ vTrib += dt;
     if(vTrib >= 120){ vTrib = 0; let tot = 0, who = [];
       VILLAGES.forEach(V => { const r = relOf(V); if(r >= 40){ tot += giftCost() * (r >= 80 ? .35 : .15); who.push(V.n); } });
-      if(tot > 0){ tot = Math.round(tot); addMoney(tot, false); popMoney(); toast(`Cadeautje van je vrienden in ${who.join(' en ')}: ${eur(tot)}!`, '#7ccf43'); } } }
+      if(tot > 0){ tot = Math.round(tot); addMoney(tot, 'bonus'); popMoney(); toast(`Cadeautje van je vrienden in ${who.join(' en ')}: ${eur(tot)}!`, '#7ccf43'); } } }
 }
 function travel(k){
   const T = STOPS[k], cost = Math.round(200 * worldMult());
@@ -4712,7 +4712,8 @@ function applyLocks(root){
     b.disabled = true; b.classList.add('locked'); b.textContent = '🔒 Eerst missie ' + n; b.title = MISSIONS[n-1] ? 'Missie ' + n + ': ' + MISSIONS[n-1].t : '';
     if(card){ card.classList.remove('can'); card.classList.add('lockd'); } return; } });
 }
-const misReward = i => Math.round(Math.max(2000, rates().all*60) * (1 + i*.4));
+const MIS_REW = [2000, 5000, 10000, 20000, 40000, 75000, 120000, 200000, 300000, 500000, 750000, 1000000, 2000000, 3000000, 5000000, 1000000];   // vaste beloning per missie, oplopend
+const misReward = i => Math.round((MIS_REW[i] || 1000000) * worldMult());
 const ACH = [
   ['schat', 'Eerste schat', 'Vind je eerste schat in het hooi', () => Object.keys(S.found||{}).length > 0, 10],
   ['alles', 'Verzamelaar', 'Vind elke soort schat minstens een keer', () => ITEMS.every((it,i) => (S.found||{})[i]), 60],
@@ -4752,7 +4753,7 @@ function checkAch(){
   ACH.forEach(A => { if(!S.ach[A[0]] && A[3]()){ S.ach[A[0]] = S.day || 1; toast(`Prestatie behaald: ${A[1]}! (+${A[4]} punten)`, '#b06aff', true); [0,.12,.24].forEach((t,k) => beep([660,990,1320][k], .14, 'triangle', .06, t)); } });
   const sc = score(); if(sc > (S.best||0)) S.best = sc;
   S.mis = S.mis || 0; const M = MISSIONS[S.mis];
-  if(M && M.ok()){ const rw = misReward(S.mis); addMoney(rw, false); popMoney(); toast(`Missie ${S.mis + 1} klaar: ${M.t}! (+${eur(rw)})`, '#ffcc33', true); beep(523,.12,'triangle',.07); beep(784,.2,'triangle',.07,.12); S.mis++; }
+  if(M && M.ok()){ const rw = misReward(S.mis); addMoney(rw, 'bonus'); popMoney(); toast(`Missie ${S.mis + 1} klaar: ${M.t}! (+${eur(rw)})`, '#ffcc33', true); beep(523,.12,'triangle',.07); beep(784,.2,'triangle',.07,.12); S.mis++; }
   renderMission();
 }
 function renderMission(){
@@ -4823,7 +4824,7 @@ function closeLog(){ logOpen = false; $('logFx').classList.add('hidden'); }
 function renderLog(){
   const tabs = ['Missies', 'Prestaties']; $('logTabs').innerHTML = tabs.map((t,i) => `<button data-lt="${i}" class="${i === logTab ? 'on' : ''}">${t}</button>`).join('');
   let h = '';
-  if(logTab === 0) h = '<div class="mlist">' + MISSIONS.map((M,i) => { const st = i < (S.mis||0) ? 'done' : i === (S.mis||0) ? 'now' : 'todo';
+  if(logTab === 0) h = `<p class="intro">Speeltijd: <b>${Math.floor((S.playT||0)/3600)} uur ${Math.floor((S.playT||0)/60) % 60} min</b></p>` + '<div class="mlist">' + MISSIONS.map((M,i) => { const st = i < (S.mis||0) ? 'done' : i === (S.mis||0) ? 'now' : 'todo';
     return `<div class="mrow ${st}"><b>${i + 1}</b><span>${st === 'todo' ? '???' : M.t}</span><em>${st === 'done' ? 'klaar' : st === 'now' ? eur(misReward(i)) : ''}</em></div>`; }).join('') + '</div>';
   else { const got = ACH.filter(A => (S.ach||{})[A[0]]).length;
     h = `<div class="scorebar"><div>Score <b>${score()}</b></div><div>Topscore <b>${S.best||0}</b></div><div>Prestaties <b>${got} / ${ACH.length}</b></div></div><div class="mlist">`
@@ -4900,7 +4901,7 @@ if(S.last && S.autoRate > 0){
 $('playBtn').onclick = () => {
   started = true; $('start').classList.add('hidden'); $('hud').classList.remove('hidden');
   initAudio(); applyCrafts(); $('musBtn').textContent = 'Muziek: ' + (S.music === false ? 'uit' : 'aan');
-  if(offlineGain > 0){ addMoney(offlineGain, true); toast(`Offline verdiend: ${eur(offlineGain)}`, '#3a8f5c'); offlineGain = 0; save(); }
+  if(offlineGain > 0){ addMoney(offlineGain, 'bonus'); toast(`Offline verdiend: ${eur(offlineGain)}`, '#3a8f5c'); offlineGain = 0; save(); }
   lock(); updateHUD(); updateStations(); renderGoal(); drawClock(); drawVitals(); drawWeap();
   if(S.earned === 0) setTimeout(() => toast('Loop naar het hooi in de Weide en houd E ingedrukt', '#f2c14e'), 600);
 };
@@ -5047,7 +5048,7 @@ function hitFox(f, dmg){
   else toast('Raak! Die vos komt niet meer aan je kippen.', '#7ccf43');
 }
 function coopAct(){
-  if((S.eggs||0) > 0 && Math.hypot(P.pos.x - COOP.x, P.pos.z - (COOP.z - 3)) < 3){ const n = Math.floor(S.eggs), c = n * eggVal(); S.eggs -= n; addMoney(c, false); popMoney(); SFX.coin();
+  if((S.eggs||0) > 0 && Math.hypot(P.pos.x - COOP.x, P.pos.z - (COOP.z - 3)) < 3){ const n = Math.floor(S.eggs), c = n * eggVal(); S.eggs -= n; addMoney(c, 'bonus'); popMoney(); SFX.coin();
     floater('+' + eur(c), COOP.x, 2.4, COOP.z - 3, '#f2c14e'); S.stats.eggs = (S.stats.eggs||0) + n; save(); return; }
   S.coopShut = !S.coopShut; SFX.door && SFX.door(); toast(S.coopShut ? 'Het kippenhok is dicht. Vossen moeten nu eerst graven.' : 'Het kippenhok is open. De kippen kunnen naar buiten.', '#fff'); save();
 }
@@ -5095,6 +5096,7 @@ function frame(){
   adaptQuality(Math.min(rawDt, .5));
 
   if(started){
+    if(!paused()) S.playT = (S.playT||0) + dt;
     if(!paused() && TR.on) driveUpdate(dt, now);
     else if(!paused()){
       if(keys.ArrowLeft) P.yaw += 2*dt; if(keys.ArrowRight) P.yaw -= 2*dt;
