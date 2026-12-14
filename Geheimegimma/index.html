@@ -281,7 +281,7 @@ body.building #toasts{bottom:180px}
       <kbd>M</kbd><span>muziek aan of uit</span>
       <kbd>Kippen</kbd><span>koop ze bij Boer Gerrit. Doe 's nachts het kippenhok dicht tegen de vossen!</span>
     </div>
-    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.4</p>
+    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.5</p>
   </div>
 </div>
 
@@ -358,6 +358,10 @@ const ITEM_ICON = [
   `<path d="M9 6H23L28.5 13L16 28L3.5 13Z" fill="#7fe3ff" ${K}/><path d="M3.5 13H28.5M9 6L12 13L16 28L20 13L23 6M12 13L16 6L20 13" fill="none" stroke="#2a8fb3" stroke-width="1.2"/>`,
 ];
 const UPG_ICON = {
+  fbelt:`<rect x="3" y="13" width="26" height="8" rx="4" fill="#5f6a75" ${K}/><path d="M9 17H23M19 13L23 17L19 21" fill="none" stroke="#ffcc33" stroke-width="2.4"/>`,
+  fmach:`<rect x="6" y="9" width="20" height="16" rx="2" fill="#2a7bb3" ${K}/><path d="M17 11L11 18H16L14 24L21 16H16Z" fill="#ffcc33" ${K}/>`,
+  fhop:`<path d="M4 8H28L22 22H10Z" fill="#e0a020" ${K}/><rect x="12" y="22" width="8" height="6" fill="#5f6a75" ${K}/>`,
+  fpack:`<rect x="6" y="12" width="20" height="16" fill="#d8742a" ${K}/><rect x="14" y="12" width="4" height="16" fill="#ffcc33"/><path d="M16 12Q10 4 8 9Q10 12 16 12Q22 12 24 9Q22 4 16 12Z" fill="#ffcc33" ${K}/>`,
   fork:`<path d="M16 30V15" stroke="#8b6a43" stroke-width="4" stroke-linecap="round"/><path d="M9 3V10Q9 15 16 15Q23 15 23 10V3M16 3V15" fill="none" stroke="#5f6a75" stroke-width="2.6" stroke-linecap="round"/>`,
   bag:`<path d="M11 10V7Q16 2 21 7V10" fill="none" ${K}/><rect x="6" y="10" width="20" height="18" rx="5" fill="#a0703a" ${K}/><rect x="11" y="16" width="10" height="6" rx="2" fill="#c98f4f" ${K}/>`,
   luck:`<path d="M16 17Q20 26 24 29" fill="none" stroke="#2e6b1f" stroke-width="2.4" stroke-linecap="round"/><circle cx="11.5" cy="11.5" r="5.5" fill="#4caf50" ${K}/><circle cx="20.5" cy="11.5" r="5.5" fill="#4caf50" ${K}/><circle cx="11.5" cy="20.5" r="5.5" fill="#4caf50" ${K}/><circle cx="20.5" cy="20.5" r="5.5" fill="#4caf50" ${K}/>`,
@@ -422,6 +426,10 @@ const UPG = [
   {k:'machines',t:'auto', bg:'#bfe6ff', n:'Hooimachine',     base:20000, f:3.2, get max(){ return 5*trfOwned(); },  d:l=>`<b>${l}</b> machine${l==1?'':'s'} op je eigen trekkerveld die net zoveel oogsten als op je beste veld (met een stortbak gaat de oogst naar je fabriek)`},
   {k:'turbo',   t:'auto', bg:'#ffe680', n:'Turbomotor',      base:30000, f:2.1,    max:15, d:l=>`machines <b>${Math.round((1+.35*l)*100)}%</b> zo snel`},
   {k:'fert',    t:'auto', bg:'#c9f0a8', n:'Kunstmest',       base:3000,  f:2,  max:10, d:l=>`hooi groeit terug in <b>${(12/(1+.3*l)).toFixed(1)}</b> sec`},
+  {k:'fbelt',   t:'fac',  bg:'#cfd8dc', n:'Snellere banden', base:20000, f:2.2, max:6, d:l=>`banden <b>${Math.round((1+.2*l)*100)}%</b> zo snel`},
+  {k:'fmach',   t:'fac',  bg:'#bfe6ff', n:'Machine-turbo',   base:30000, f:2.3, max:6, d:l=>`machines <b>${Math.round((1+.2*l)*100)}%</b> zo snel`},
+  {k:'fhop',    t:'fac',  bg:'#ffe0a0', n:'Grotere stortbak', base:15000, f:2,  max:5, d:l=>`er passen <b>${40 + 30*l}</b> balen in een stortbak`},
+  {k:'fpack',   t:'fac',  bg:'#ffd0b0', n:'Luxe verpakking', base:50000, f:2.5, max:5, d:l=>`ingepakte schatten <b>${60 + 15*l}%</b> meer waard`},
   {k:'gold',    t:'auto', bg:'#ffe9a0', n:'Goudzoeker',      base:8000, f:2.4,  max:8,  d:l=>`gouden hooibergen elke ~<b>${Math.round(65/(1+.2*l))}</b> sec, <b>${5+l}x</b> waard`},
 ];
 const UPGK = Object.fromEntries(UPG.map(u => [u.k, u]));
@@ -1067,7 +1075,7 @@ addEventListener('keydown', e => {
   if(build){ if(e.code === 'KeyR') rotateAim(); const d = +e.key; if(d >= 1 && d <= PIECES.length){ buildSel = d-1; makeGhost(); renderBuildBar(); } }
   else if(S.crafted.gun && /^Digit[1-9]$/.test(e.code)) selectWeapon(+e.code.slice(5) - 1);
   else if(S.crafted.gun && e.code === 'KeyQ'){ const own = WEAPONS.filter(w => hasW(w.k)); selectWeapon(WEAPONS.indexOf(own[(own.indexOf(curW()) + 1) % own.length])); }
-  if(e.code === 'KeyE' && !e.repeat && !TR.on) interact();
+  if(e.code === 'KeyE' && !e.repeat){ if(!TR.on) interact(); else if(onPimp()){ const k = TR.k; exitTractor(); PIMP.sel = k; openPimp(); } }
   if(e.code === 'KeyV' && !e.repeat) toggleCam();
   if(e.code === 'Space') e.preventDefault();
 });
@@ -1353,7 +1361,7 @@ function unloadGrain(){
 }
 const crewOf = w => { const c = (S.crew = S.crew || [])[w.idx] || (S.crew[w.idx] = {f:-1, to:'market'}); return c; };
 const toFactory = w => w.kind === 'helper' && crewOf(w).to === 'factory' && hoppers.length;
-const nearHopper = (x,z) => { let b = null, bd = 1e9; hoppers.forEach(h => { const d = Math.hypot(h.g.position.x-x, h.g.position.z-z) + h.inq.length*.5; if(h.inq.length < 40 && d < bd){ bd = d; b = h; } }); return b; };
+const nearHopper = (x,z) => { let b = null, bd = 1e9; hoppers.forEach(h => { const d = Math.hypot(h.g.position.x-x, h.g.position.z-z) + h.inq.length*.5; if(h.inq.length < hopCap() && d < bd){ bd = d; b = h; } }); return b; };
 function pickStack(w){
   const cf = w.kind === 'helper' ? crewOf(w).f : -1, only = cf >= 0 && S.fields[cf] ? cf : -1;
   const free = stacks.filter(s => s.g.visible && s.grow >= 1 && !s.busy && !s.crow && S.fields[s.f] && (only < 0 || s.f === only));
@@ -1394,13 +1402,18 @@ function vilWay(p, x, z){
   return a ? (inCorr ? o : i) : (inCorr ? i : o);
 }
 // de fabriek staat aan de westrand: knechten lopen over het pad op z = -32 (langs het kippenhok)
+// de fabriekshal staat aan de westrand: knechten lopen over het pad (z = -32) en door de grote deur in de oostmuur
 function facWay(p, x, z){
-  const FWd = FAC.nx*FAC.cs, FDd = FAC.nz*FAC.cs, inF = (X, Z) => X > FAC.x0 - 6 && X < FAC.x0 + FWd + 4 && Z > FAC.z0 - 6 && Z < FAC.z0 + FDd + 6;
-  const A = {x:-46, z:-32}, B = {x:FAC.x0 + FWd + 2, z:-32}, tF = inF(x, z), pF = inF(p.x, p.z);
-  if(tF === pF) return null;
-  if(tF){ if(p.x > A.x + 1.5) return A; return Math.hypot(p.x - B.x, p.z - B.z) > 1 ? B : null; }
-  if(p.x < B.x - 1 || Math.hypot(p.x - B.x, p.z - B.z) > 1.2 && p.x < B.x + 1) return B;
-  return p.x < A.x - 1 ? A : null;
+  const FWd = FAC.nx*FAC.cs, FDd = FAC.nz*FAC.cs, inH = (X, Z) => X > FAC.x0 - .5 && X < FAC.x0 + FWd + .5 && Z > FAC.z0 - .5 && Z < FAC.z0 + FDd + .5;
+  const tH = inH(x, z), pH = inH(p.x, p.z); if(tH === pH) return null;
+  const dz = FAC.z0 + FDd - 7, W = [{x:-46, z:-32}, {x:FAC.x0 + FWd + 4, z:-32}, {x:FAC.x0 + FWd + 2.5, z:dz}, {x:FAC.x0 + FWd - 2.5, z:dz}];
+  if(!tH) W.reverse();
+  let bs = -1, bd = 4;
+  for(let i=0;i<W.length-1;i++){ const a = W[i], b = W[i+1], vx = b.x - a.x, vz = b.z - a.z, L = vx*vx + vz*vz, t = Math.max(0, Math.min(1, ((p.x - a.x)*vx + (p.z - a.z)*vz) / L));
+    const d = Math.hypot(a.x + vx*t - p.x, a.z + vz*t - p.z); if(d < bd){ bd = d; bs = i; } }
+  if(bs < 0) return Math.hypot(p.x - W[0].x, p.z - W[0].z) > 1 ? W[0] : W[1];
+  let k = bs + 1; if(Math.hypot(p.x - W[k].x, p.z - W[k].z) < 1.2) k++;
+  return k < W.length ? W[k] : null;
 }
 function route(w, x, z){
   { const vw = vilWay(w.g.position, x, z); if(vw) return vw; }
@@ -1476,10 +1489,10 @@ function updateWorkers(dt, now){
       }
       if(w.mode === 'sell'){
         const speed = 4.6 * (1 + .08*S.upg.train) * hMul(w);
-        const hopper = balesOn && (w.hop && hoppers.includes(w.hop) && w.hop.inq.length < 40 ? w.hop : (w.hop = nearHopper(w.g.position.x, w.g.position.z)));
+        const hopper = balesOn && (w.hop && hoppers.includes(w.hop) && w.hop.inq.length < hopCap() ? w.hop : (w.hop = nearHopper(w.g.position.x, w.g.position.z)));
         if(balesOn && hopper){                       // hooibalen naar de stortbak in de fabriek
           if(walkTo(w, hopper.g.position.x, hopper.g.position.z + 1.6, .35, speed, dt, now)){
-            if(hopper.inq.length < 40){ w.hop = null; w.load.forEach(b => { const o = newItem(makeBale(b.f, b.bale)); o.mesh.visible = false; hopper.inq.push(o); });
+            if(hopper.inq.length < hopCap()){ w.hop = null; w.load.forEach(b => { const o = newItem(makeBale(b.f, b.bale)); o.mesh.visible = false; hopper.inq.push(o); });
               floater(`${w.load.length} balen`, hopper.g.position.x, 3, hopper.g.position.z, '#f2d27a', true); SFX.whoosh(); w.load = []; w.mode = 'work'; }
           }
           continue;
@@ -1933,7 +1946,7 @@ function house(x, z, rot, wallC, roofC){
 const winMat = new THREE.MeshStandardMaterial({color:0x6fa8d8, roughness:.25, metalness:.1, emissive:0xffb040, emissiveIntensity:0});
 const lampMat = new THREE.MeshStandardMaterial({color:0xfff0c0, roughness:.4, emissive:0xffd890, emissiveIntensity:.3});
 const HOMES = {};
-const GARAGE = {x:-23, z:-50};
+const GARAGE = {x:-28, z:-90, x0:-40, x1:-16, z0:-112, z1:-68, zs:-86, H:6.5, roof:new THREE.Group(), dyn:new THREE.Group(), doors:[]};
 function openHouse(x, z, rot, wallC, roofC, kind){
   const g = new THREE.Group(); g.position.set(x,0,z); g.rotation.y = rot; scene.add(g);
   const wm = tmat(wallC,'plankH',3,2), rm = tmat(roofC,'roof',3,2), trim = tmat(0xf6eedc,'plankV',1,1), wood = tmat(0x8b5a2b,'plankH',1,1);
@@ -1994,14 +2007,81 @@ const MILL = {};
   plate(HOMES.gerrit, ['Boer Gerrit']); plate(HOMES.fenna, ['Boerin Fenna']); plate(HOMES.truus, ['Oma Truus']);
   HOMES.snack  = openHouse(-34,-182,Math.PI/2, 0xfff1b8, 0xd63b2f, 'shop');     // Snackbar Kees
   plate(HOMES.snack, ['SNACKBAR','De Volle Maag'], '#d63b2f', '#fff8e7');
-  { // garage van Monteur Sjaak, achter je huis
-    const gx = GARAGE.x, gz = GARAGE.z, pad = new THREE.Mesh(new THREE.PlaneGeometry(16,16), tmat(0xb9b4aa,'metal',6,6)); pad.rotation.x = -Math.PI/2; pad.position.set(gx,.03,gz); pad.receiveShadow = true; scene.add(pad);
-    const post = tmat(0x5f6a75,'metal',1,1), roofM = tmat(0x8a4a3a,'roof',3,2);
-    [-7.6,-2.6,2.6,7.6].forEach(dx => [-7.6,-1.4].forEach(dz => { box(.3,5,.3,post,gx+dx,2.5,gz+dz,scene); colliders.push({c:[gx+dx, gz+dz, .3]}); }));
-    box(16,.3,7.2,roofM,gx,5.1,gz-4.5); box(16,4.6,.2,tmat(0x9aa3ad,'metal',4,2),gx,2.3,gz-7.9,scene,true);
-    box(2,1,.8,tmat(0xd63b2f,'metal',1,1),gx+5.5,.5,gz-7.2,scene,true); box(1.4,.15,.6,0x333333,gx+5.5,1.05,gz-7.2);
-    [[gx-6,gz-7],[gx-5,gz-7.2]].forEach(([x,z]) => cyl(.45,.45,.25,tmat(0x2b2b2b),x,.13,z,14));
-    { const m = new THREE.Mesh(new THREE.PlaneGeometry(4,2), plateMat(['GARAGE','Monteur Sjaak'],'#2a9bb3','#fff8e7')); m.position.set(gx-1,3.2,gz-7.68); scene.add(m); } }
+  { // garage van Monteur Sjaak: showroom, werkplaats en een eigen box met rolluik per voertuig, alles in een gebouw
+    const G = GARAGE, H = G.H, DH = 4.8, x0 = G.x0, x1 = G.x1, z0 = G.z0, z1 = G.z1, zs = G.zs, xb = -28;
+    clearTrees((x0 + x1)/2, (z0 + z1)/2, 30);
+    const cladM = tmat(0x3d4650,'metal',6,2), trimM = tmat(0x2a9bb3,'metal',1,1), baseM = tmat(0x2b2f35,'metal',1,1), innerM = tmat(0xe9e6df), yel = tmat(0xffcc33,'metal',1,1), dk = tmat(0x2b2b2b,'metal',1,1), red = tmat(0xd63b2f,'metal',1,1);
+    const glassM = new THREE.MeshStandardMaterial({color:0xbfe6ff, transparent:true, opacity:.25, metalness:.3, roughness:.05, depthWrite:false});
+    const col = (ax, bx, az, bz) => colliders.push({b:[Math.min(ax,bx) - .2, Math.max(ax,bx) + .2, Math.min(az,bz) - .2, Math.max(az,bz) + .2]});
+    const seg = (ax, az, bx, bz) => { const hz = Math.abs(bx - ax) > .1; return {hz, len:hz ? Math.abs(bx - ax) : Math.abs(bz - az), cx:(ax + bx)/2, cz:(az + bz)/2}; };
+    const wall = (ax, az, bx, bz, m = cladM) => { const {hz, len, cx, cz} = seg(ax, az, bx, bz); if(len < .2) return;
+      box(hz ? len : .3, H, hz ? .3 : len, m, cx, H/2, cz); box(hz ? len : .34, .6, hz ? .34 : len, baseM, cx, .3, cz); box(hz ? len : .36, .4, hz ? .36 : len, trimM, cx, H - .2, cz); col(ax, bx, az, bz); };
+    const glass = (ax, az, bx, bz) => { const {hz, len, cx, cz} = seg(ax, az, bx, bz); if(len < .2) return;
+      box(hz ? len : .34, .6, hz ? .34 : len, baseM, cx, .3, cz); box(hz ? len : .1, H - 1, hz ? .1 : len, glassM, cx, .6 + (H - 1)/2, cz).castShadow = false;
+      box(hz ? len : .36, .4, hz ? .36 : len, trimM, cx, H - .2, cz);
+      const n = Math.max(1, Math.round(len/2.6)); for(let i=0;i<=n;i++){ const t = i/n; box(.14, H, .14, baseM, ax + (bx - ax)*t, H/2, az + (bz - az)*t); }
+      col(ax, bx, az, bz); };
+    const fl = (w, d, cx, cz, m, y=.035) => { const f = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); f.rotation.x = -Math.PI/2; f.position.set(cx, y, cz); f.receiveShadow = true; scene.add(f); };
+    fl(x1 - x0, zs - z0, (x0 + x1)/2, (z0 + zs)/2, tmat(0x8d8f8c));                                                    // werkplaats + boxen: beton
+    fl(x1 - x0, z1 - zs, (x0 + x1)/2, (zs + z1)/2, tmat(0x2e3238, null, 1, 1, {roughness:.3, metalness:.3}));            // showroom: glimmende vloer
+    fl(2, z1 - z0, x1 + 1, (z0 + z1)/2, tmat(0x6a6c6e), .03);                                                            // oprit naar het pad
+    // rolluiken (gaan vanzelf open als jij of je voertuig eraan komt)
+    const slatM = tmat(0xd9dde1,'metal',1,6);
+    const rollDoor = (x, z, w, h, alongZ) => { const g = new THREE.Group(); g.position.set(x, h, z); G.dyn.add(g);
+      const p = box(alongZ ? .12 : w, h, alongZ ? w : .12, slatM, 0, -h/2, 0, g); box(alongZ ? .16 : w, .25, alongZ ? w : .16, dk, 0, -h + .12, 0, p.parent === g ? g : g);
+      const bar = g.children[1]; cyl(.32, .32, w, baseM, 0, .05, 0, 10, g).rotation[alongZ ? 'x' : 'z'] = Math.PI/2;
+      const d = {kind:'roll', g, p, bar, x, z, w, h, alongZ, open:0, c:{b:[0,0,0,0]}}; colliders.push(d.c); G.doors.push(d); return d; };
+    const slideDoor = (x, z, w) => { const pm = new THREE.MeshStandardMaterial({color:0xbfe6ff, transparent:true, opacity:.35, metalness:.3, roughness:.05, depthWrite:false});
+      const mk = () => { const g = new THREE.Group(); G.dyn.add(g); box(w/2, 2.6, .08, pm, 0, 1.3, 0, g).castShadow = false; box(w/2, .1, .1, baseM, 0, 2.6, 0, g); box(.08, 2.6, .1, baseM, 0, 1.3, 0, g); return g; };
+      const d = {kind:'slide', a:mk(), b:mk(), x, z, w, open:0, c:{b:[0,0,0,0]}, alongZ:false}; colliders.push(d.c); G.doors.push(d); return d; };
+    const posts = (x, z, alongZ, w, h) => [-1,1].forEach(sd => { const px = alongZ ? x : x + sd*w/2, pz = alongZ ? z + sd*w/2 : z;
+      box(.42, h, .42, yel, px, h/2, pz); box(.44, .35, .44, dk, px, h*.3, pz); box(.44, .35, .44, dk, px, h*.7, pz); });
+    // buitenmuren
+    wall(x0, z0, x1, z0); wall(x0, z0, x0, z1);
+    glass(x0, z1, -24.5, z1); glass(-21.5, z1, x1, z1); box(3, H - 2.8, .3, cladM, -23, 2.8 + (H - 2.8)/2, z1); slideDoor(-23, z1, 3);
+    // de boxen: 4 plekken met elk een eigen rolluik aan de kant van het pad
+    for(let i=0;i<4;i++){ const za = z0 + 6.5*i, zb = za + 6.5, zc = (za + zb)/2, hw = 2.9;
+      wall(x1, za, x1, zc - hw); wall(x1, zc + hw, x1, zb);
+      box(.3, H - DH, hw*2, cladM, x1, DH + (H - DH)/2, zc); posts(x1 + .1, zc, true, hw*2, DH); rollDoor(x1 + .05, zc, hw*2, DH, true);
+      box(.15, .012, 5, yel, xb + 1.6, .045, zc);                                                    // stopstreep
+      { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), plateMat([String(i + 1)], '#2a9bb3', '#fff8e7')); m.position.set(x1 + .2, DH + .75, zc); m.rotation.y = Math.PI/2; scene.add(m); }
+      if(i > 0) wall(xb, za, x1, za, innerM); }
+    wall(xb, zs, x1, zs, innerM);
+    // showroom: glazen pui met een grote inrijdeur
+    glass(x1, zs, x1, -80.5); glass(x1, -73.5, x1, z1);
+    box(.3, H - DH, 7, cladM, x1, DH + (H - DH)/2, -77); posts(x1 + .1, -77, true, 7, DH); rollDoor(x1 + .05, -77, 7, DH, true);
+    { const m = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 1.3), plateMat(["SJAAK'S GARAGE"], '#2a9bb3', '#fff8e7')); m.position.set(x1 + .22, DH + .85, -77); m.rotation.y = Math.PI/2; scene.add(m); }
+    { const m = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.6), plateMat(['PIMP JE RIT'], '#2b1d0e', '#ff4fd8')); m.position.set(x0 + .2, 4.3, -77.5); m.rotation.y = Math.PI/2; scene.add(m); }
+    // balie van Sjaak
+    box(.9, 1.05, 3.2, tmat(0xf4f4f4), -38.7, .52, -72.5, scene, true); box(1, .08, 3.3, trimM, -38.7, 1.08, -72.5);
+    box(.08, .5, .8, dk, -38.9, 1.4, -72.2).rotation.y = .3;
+    [[-38.6,-82.8],[-18,-69.6],[-38.6,-69.6]].forEach(([x,z]) => { cyl(.4, .32, .7, tmat(0xf4f4f4), x, .35, z, 12); const b = new THREE.Mesh(leafGeo[1], tmat(0x3a8a3a,'leaf',1,1)); b.scale.setScalar(.6); b.position.set(x, 1.25, z); b.castShadow = true; scene.add(b); colliders.push({c:[x, z, .45]}); });
+    // werkplaats: hefbrug, werkbank, kasten, banden en olievaten
+    [[-37.2,-105],[-30.8,-105]].forEach(([x,z]) => { box(.5, 3.8, .5, yel, x, 1.9, z, scene, true); box(1, .08, 1, dk, x, .06, z); });
+    box(6.9, .3, .5, yel, -34, 3.8, -105); [-36.2,-31.8].forEach(x => box(.25, .18, 3.2, dk, x, 1.1, -103.4));
+    box(1.1, .95, 6, tmat(0x7a5232,'plankH',2,1), x0 + .9, .48, -96, scene, true); box(.08, 2, 6, tmat(0x5f6a75,'metal',3,1), x0 + .22, 2.1, -96);
+    for(let k=0;k<7;k++) box(.08, .5 + (k % 3)*.15, .12, [red, dk, yel][k % 3], x0 + .3, 2.1, -98.6 + k*.85);
+    box(.8, 1.5, 1.6, red, x0 + .55, .75, -89.5, scene, true); [.4,.8,1.2].forEach(y => box(.82, .04, 1.4, dk, x0 + .55, y, -89.5));
+    [[-30.5,-110.8],[-29.4,-110.8],[-30,-109.8]].forEach(([x,z]) => { for(let k=0;k<4;k++) cyl(.45, .45, .28, dk, x, .15 + k*.29, z, 14); colliders.push({c:[x, z, .5]}); });
+    [[-38.8,-110.8],[-38,-110.8]].forEach(([x,z],k) => { cyl(.33, .33, 1, k ? red : tmat(0x2a6fd6,'metal',1,1), x, .5, z, 12); colliders.push({c:[x, z, .4]}); });
+    box(1.2, .8, .8, dk, -34, 1.05, -95); box(.15, .65, .15, baseM, -34, .33, -95); box(1, .05, .8, baseM, -34, .02, -95); colliders.push({c:[-34, -95, .7]});
+    // dak (gaat weg als je binnen bent) en lampen
+    box(x1 - x0 + .8, .3, z1 - z0 + .8, tmat(0x4a525c,'metal',8,4), (x0 + x1)/2, H + .15, (z0 + z1)/2, G.roof);
+    box(10, .1, 9, glassM, -28, H + .35, -77, G.roof);
+    scene.add(G.roof); scene.add(G.dyn);
+    path(-23, -69.5, -13, -69.5);
+    G.inside = q => q.x > x0 && q.x < x1 && q.z > z0 && q.z < z1;
+    G.update = dt => {
+      const q = P.pos, r = TR.on ? 9 : 5.5; G.roof.visible = !(G.inside(q) || pimpOpen);
+      G.doors.forEach(d => { const want = Math.hypot(q.x - d.x, q.z - d.z) < r ? 1 : 0;
+        if(want && d.open < .02) beep(90, .25, 'triangle', .02);
+        d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt*(d.kind === 'slide' ? 2.5 : 1.1));
+        if(d.kind === 'roll'){ const k = 1 - .95*d.open; d.p.scale.y = k; d.p.position.y = -d.h*k/2; d.bar.position.y = -d.h*k + .12; }
+        else { d.a.position.set(d.x - d.w/4 - d.open*d.w*.45, 0, d.z); d.b.position.set(d.x + d.w/4 + d.open*d.w*.45, 0, d.z); }
+        const shut = d.open < .85, hw = d.w/2;
+        d.c.b = !shut ? [1e6, 1e6 + 1, 1e6, 1e6 + 1] : d.alongZ ? [d.x - .25, d.x + .25, d.z - hw, d.z + hw] : [d.x - hw, d.x + hw, d.z - .25, d.z + .25]; });
+    };
+  }
   // jouw eigen huis, links achter de schuur
   HOMES.me = openHouse(-27,-36,Math.PI/2, 0xf6e3b4, 0xb8322a, 'home');
   { const H = HOMES.me; plate(H, ['JOUW HUIS'], '#fff8e7', '#b8322a'); path(H.door.x, H.door.z, -13.5, -31); }
@@ -2163,7 +2243,7 @@ const NPCS = [
   {id:'gerrit', name:'Boer Gerrit',  role:'shop',  shirt:0x2a9bb3, hair:'#8a5a2a', x:18,  z:-166, home:'gerrit'},
   {id:'fenna',  name:'Boerin Fenna', role:'fenna', shirt:0xc94f7c, hair:'#d4a017', x:-12, z:-186, home:'fenna'},
   {id:'truus',  name:'Oma Truus',    role:'truus', shirt:0x7b4fa0, hair:'#d8d8d8', x:13,  z:-186, home:'truus'},
-  {id:'sjaak',  name:'Monteur Sjaak', role:'garage', shirt:0x2a5fa8, hair:'#8a5a2a', x:GARAGE.x + 4, z:GARAGE.z - 5, stay:true, face:{x:GARAGE.x + 4, z:GARAGE.z + 10}},
+  {id:'sjaak',  name:'Monteur Sjaak', role:'garage', shirt:0x2a5fa8, hair:'#8a5a2a', x:-36.9, z:-72.5, stay:true, face:{x:-28, z:-72.5}},
   {id:'kees',   name:'Snackbar Kees', role:'food',  shirt:0xfff8e7, hair:'#2b1d0e', x:HOMES.snack.clerk.x, z:HOMES.snack.clerk.z, stay:true},
 ];
 function initNPC(n){
@@ -2501,7 +2581,7 @@ const VDEF = {
 };
 TR.def = VDEF.tractor;
 const VKEYS = ['quad','tub','combine','monster'];
-const VSLOT = {quad:[-28.5,-45], tub:[-24.5,-45], combine:[-18.5,-45.5], monster:[-25,-54.5]};
+const VSLOT = {monster:[-22,-108.75], combine:[-22,-102.25], tub:[-22,-95.75], quad:[-22,-89.25]}, VYAW = -Math.PI/2;   // elk voertuig een eigen box in de garage, neus naar het rolluik
 const VEH_ICON = {
   quad:`<rect x="7" y="11" width="18" height="7" rx="2" fill="#2a9bb3" ${K}/><path d="M12 11L14 7H19" fill="none" ${K}/><circle cx="8" cy="22" r="5" fill="#3b3b3b" ${K}/><circle cx="24" cy="22" r="5" fill="#3b3b3b" ${K}/>`,
   tub:`<path d="M4 13H28L25 24H7Z" fill="#fbfbf6" ${K}/><path d="M24 13V6H21" fill="none" ${K}/><circle cx="12" cy="11" r="2.5" fill="#ffd700" ${K}/><circle cx="9" cy="27" r="3" fill="#3b3b3b" ${K}/><circle cx="23" cy="27" r="3" fill="#3b3b3b" ${K}/>`,
@@ -2566,8 +2646,8 @@ const VMODEL = {
     const V = {g, wheels:wh, body:c, driver:seatDriver(g,2.6,.3)}; mergeLocal(g, keepSet(V)); return V; },
 };
 function spawnVehicle(k){
-  const v = Object.assign(VMODEL[k](), {k, def:VDEF[k], on:false, speed:0, yaw:0, full:0, smoke:0, vy:0, jy:0}), [x,z] = VSLOT[k];
-  v.g.position.set(x,0,z); scene.add(v.g); v.col = {c:[x,z,v.def.rad]}; colliders.push(v.col); VEH.push(v); if(window.CUSTREADY) applyCust(v); return v;
+  const v = Object.assign(VMODEL[k](), {k, def:VDEF[k], on:false, speed:0, yaw:VYAW, full:0, smoke:0, vy:0, jy:0}), [x,z] = VSLOT[k];
+  v.g.position.set(x,0,z); v.g.rotation.y = VYAW; scene.add(v.g); v.col = {c:[x,z,v.def.rad]}; colliders.push(v.col); VEH.push(v); if(window.CUSTREADY) applyCust(v); return v;
 }
 VKEYS.forEach(k => { if(S.veh && S.veh[k]) spawnVehicle(k); });
 const nearVehicle = (d=4.5) => { let b = null, bd = d; VEH.forEach(v => { const q = Math.hypot(v.g.position.x-P.pos.x, v.g.position.z-P.pos.z) - (v.def.rad - 1.7)*.5; if(q < bd){ bd = q; b = v; } }); return b; };
@@ -2628,6 +2708,7 @@ function driveUpdate(dt, now){
     const col = mine && tuneOn('rainbow') ? new THREE.Color().setHSL((now*.6) % 1, .9, .6).getHex() : 0x777777;
     puff(p.x + Math.cos(TR.yaw)*ex + Math.sin(TR.yaw)*ez, ey, p.z - Math.sin(TR.yaw)*ex + Math.cos(TR.yaw)*ez, col, mine && tuneOn('rainbow') ? 3 : 1); }
   $('ptxt').textContent = TR.k === 'combine' && (S.grain > 0 || now - (TR.enterT || 0) < 3.5) ? `Graantank ${S.grain||0}/${GRAIN_CAP}` + ((S.grain||0) >= GRAIN_CAP ? ' VOL: rij naar de molen' : '') : now - (TR.enterT || 0) < 3.5 ? 'F: uitstappen · V: camera' + (TR.k === 'monster' ? ' · Spatie = springen' : '') + (mine && tuneOn('horn') ? ' · H = toeteren' : '') : '';
+  if(onPimp()) $('ptxt').textContent = 'E: pimp deze rit';
   $('bar').style.display = 'none';
   target = null;
 }
@@ -3169,9 +3250,39 @@ const facGrid = (() => { const v = []; for(let i=0;i<=FAC.nx;i++) v.push(FAC.x0 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v,3));
   return new THREE.LineSegments(g, new THREE.LineBasicMaterial({color:0x2b1d0e, transparent:true, opacity:.18})); })();
 scene.add(facGrid);
-[[0,0],[1,0],[0,1],[1,1]].forEach(([a,b]) => { const x = FAC.x0 + a*FW, z = FAC.z0 + b*FD;
-  box(.5,1.2,.5,0xf2c14e,x,.6,z,scene,true); box(.52,.25,.52,0x2b1d0e,x,.85,z); });
+// ---- de fabriekshal: dichte muren, een dak en grote deuren ------------------
+const HALL = {roof:new THREE.Group(), H:6.5};
+{ const H = HALL.H, x0 = FAC.x0 - .35, x1 = FAC.x0 + FW + .35, z0 = FAC.z0 - .35, z1 = FAC.z0 + FD + .35;
+  const wallM = tmat(0x8a9aa8,'metal',6,2), trimM = tmat(0xb8322a,'metal',1,1), winM = new THREE.MeshStandardMaterial({color:0xbfe6ff, emissive:0x22303a, metalness:.4, roughness:.2});
+  const doorE = [FAC.z0 + FD - 12, FAC.z0 + FD - 2], doorS = [FAC.x0 + FW/2 - 3.5, FAC.x0 + FW/2 + 3.5];
+  const wall = (ax, az, bx, bz) => { const hz = Math.abs(bx - ax) > .1, len = hz ? Math.abs(bx - ax) : Math.abs(bz - az); if(len < .3) return;
+    const cx = (ax + bx)/2, cz = (az + bz)/2; box(hz ? len : .3, H, hz ? .3 : len, wallM, cx, H/2, cz);
+    box(hz ? len : .34, .5, hz ? .34 : len, trimM, cx, .25, cz); box(hz ? len : .36, .25, hz ? .36 : len, trimM, cx, H - .12, cz);
+    const n = Math.floor(len / 4); for(let i=0;i<n;i++){ const t = (i + .5)/n; box(hz ? 2.6 : .34, 1, hz ? .34 : 2.6, winM, ax + (bx - ax)*t, H - 1.4, az + (bz - az)*t); }
+    colliders.push({b:[Math.min(ax,bx) - .2, Math.max(ax,bx) + .2, Math.min(az,bz) - .2, Math.max(az,bz) + .2]}); };
+  wall(x0, z0, x1, z0); wall(x0, z0, x0, z1);
+  wall(x1, z0, x1, doorE[0]); wall(x1, doorE[1], x1, z1);
+  wall(x0, z1, doorS[0], z1); wall(doorS[1], z1, x1, z1);
+  // deuren: geel-zwarte randen en een opgerold rolluik erboven
+  const stripe = tmat(0xffcc33,'metal',1,1), dark = tmat(0x2b2b2b,'metal',1,1);
+  [[x1, doorE[0]], [x1, doorE[1]]].forEach(([x,z]) => { box(.45, 4.6, .45, stripe, x, 2.3, z); box(.47, .4, .47, dark, x, 1.2, z); box(.47, .4, .47, dark, x, 3.2, z); });
+  box(.3, H - 4.6, doorE[1] - doorE[0], wallM, x1, 4.6 + (H - 4.6)/2, (doorE[0] + doorE[1])/2); cyl(.45, .45, doorE[1] - doorE[0], dark, x1 + .3, 4.4, (doorE[0] + doorE[1])/2, 10).rotation.x = Math.PI/2;
+  [[doorS[0], z1], [doorS[1], z1]].forEach(([x,z]) => { box(.45, 4.2, .45, stripe, x, 2.1, z); box(.47, .4, .47, dark, x, 1.2, z); box(.47, .4, .47, dark, x, 3.2, z); });
+  box(doorS[1] - doorS[0], H - 4.2, .3, wallM, (doorS[0] + doorS[1])/2, 4.2 + (H - 4.2)/2, z1); cyl(.4, .4, doorS[1] - doorS[0], dark, (doorS[0] + doorS[1])/2, 4, z1 + .3, 10).rotation.z = Math.PI/2;
+  { const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), plateMat(['FABRIEK'], '#2b2b2b', '#ffcc33')); m.position.set(x1 + .2, H - .9, (doorE[0] + doorE[1])/2); m.rotation.y = Math.PI/2; scene.add(m); }
+  // dak met lichtstraten (gaat weg als jij binnen bent, dan zie je alles goed)
+  const roofM = tmat(0x5f6a75,'metal',8,4), sky = new THREE.MeshStandardMaterial({color:0xcfe9ff, emissive:0x2a3a48, transparent:true, opacity:.7});
+  box(x1 - x0 + 1, .3, z1 - z0 + 1, roofM, (x0 + x1)/2, H + .15, (z0 + z1)/2, HALL.roof);
+  for(let k=0;k<4;k++) box(3, .2, z1 - z0 - 4, sky, x0 + (x1 - x0)*(k + .5)/4, H + .38, (z0 + z1)/2, HALL.roof);
+  scene.add(HALL.roof);
+  // lampen aan het plafond
+  HALL.inside = () => P.pos.x > x0 && P.pos.x < x1 && P.pos.z > z0 && P.pos.z < z1;
+}
 const facSignPos = {x:FAC.x0 + FW/2 - 4, z:FAC.z0 + FD + 1.6};
+station('Fabriekscomputer', FAC.x0 + FW + 1.6, FAC.z0 + FD + 2.4, ['fbelt','fmach','fhop','fpack'], g => {
+  box(1.4, 1.1, .7, tmat(0x5f6a75,'metal',1,1), 0, .55, 0, g); const sc = box(1.2, .8, .08, new THREE.MeshStandardMaterial({color:0x1a3a2a, emissive:0x2a8a4a}), 0, 1.55, .1, g); sc.rotation.x = -.3;
+  box(.2, .5, .2, 0x2b2b2b, 0, 1.2, 0, g); [-.4,0,.4].forEach((x,k) => box(.16, .06, .16, [0xd63b2f,0xffcc33,0x7ccf43][k], x, 1.13, .25, g)); },
+  {at:[0, 1.5], rot:0, h:2.6, intro:'Maak je hele fabriek sneller en beter. Deze upgrades gelden voor alle machines en banden.'});
 path(-40, -32, FAC.x0 + FW/2, -32); clearTrees(FAC.x0 + FW/2, FAC.z0 + FD/2, 26);
 let facSign = S.fac.own ? null : sign(['TE KOOP', `Fabrieksterrein  ${eur(FAC.cost)}`], facSignPos.x, facSignPos.z, facSignPos.x, facSignPos.z + 5, '#fff8e7', '#b8322a');
 sign(['FABRIEK','druk B om te bouwen'], FAC.x0 + FW/2 + 4, FAC.z0 + FD + 1.6, FAC.x0 + FW/2 + 4, FAC.z0 + FD + 6, '#3a3a4a', '#ffcc33');
@@ -3319,7 +3430,7 @@ function dropItem(o){ if(o.mesh) scene.remove(o.mesh); const k = facItems.indexO
 function remesh(o){ if(o.mesh){ const p = o.mesh.position.clone(); scene.remove(o.mesh); o.mesh = itemMesh(o); o.mesh.position.copy(p); } }
 function itemValue(o){
   if(o.k === 'bale') return 2 * FIELDS[o.f].mult * starMult();
-  return value(o.it) * (o.polished ? 1.4 : 1) * (o.packed ? 1.6 : 1);
+  return value(o.it) * (o.polished ? 1.4 : 1) * (o.packed ? 1.6 + .15*(S.upg.fpack||0) : 1);
 }
 const bestField = () => { let b = 0; S.fields.forEach((v,i) => { if(v) b = i; }); return b; };
 function makeBale(f, items){
@@ -3335,7 +3446,7 @@ function accepts(e, mv){
   if(e.k === 'split') return !e.item && mv === e.dir;
   if(e.k === 'seller') return true;
   if(e.k === 'press') return false;
-  if(e.k === 'hopper') return e.inq.length < 40;
+  if(e.k === 'hopper') return e.inq.length < hopCap();
   if(mv === (e.dir+2)%4) return false;                  // niet via de uitgang naar binnen
   return e.inq.length < 2 && e.out.length < 4;
 }
@@ -3355,18 +3466,19 @@ let facClock = 0;
 function tick(e, n=1){ for(let k=0;k<n;k++) (e.hist || (e.hist = [])).push(facClock); }
 // hoe snel kan een machine maximaal? (stuks per minuut)
 function maxRate(k){
-  if(k === 'press'){ const f = bestField(); return 60 / (PK.press.time * FIELDS[f].hard / (1 + .2*S.upg.turbo)); }
-  if(PK[k].time) return 60 / PK[k].time;
+  if(k === 'press'){ const f = bestField(); return 60 / (PK.press.time * FIELDS[f].hard / (1 + .2*S.upg.turbo) / facMach()); }
+  if(PK[k].time) return 60 / PK[k].time * facMach();
   return 0;
 }
 const perMin = v => v >= 10 ? Math.round(v) : (Math.round(v*10)/10).toString().replace('.', ',');
 function speedText(k){
-  if(k === 'belt' || k === 'split') return `Snelheid: ${Math.round(beltPerMin)} stuks per minuut`;
+  if(k === 'belt' || k === 'split') return `Snelheid: ${Math.round(60/facBeltT())} stuks per minuut`;
   if(k === 'seller') return 'Verkoopt alles meteen, zo snel als het binnenkomt';
   const m = maxRate(k), sec = (Math.round(60/m*10)/10).toString().replace('.', ',');
   return `Snelheid: ${sec} sec per ${k === 'sorter' ? 'baal' : 'stuk'} = max ${perMin(m)} per minuut`;
 }
-const BELT_T = .22;                       // seconden per vakje
+const BELT_T = .22;
+const facBeltT = () => BELT_T / (1 + .2*(S.upg.fbelt||0)), facMach = () => 1 + .2*(S.upg.fmach||0), hopCap = () => 40 + 30*(S.upg.fhop||0);                       // seconden per vakje
 const beltPerMin = 60/BELT_T;
 function measured(e, now){ const h = e.hist || []; while(h.length && h[0] < now - 30) h.shift();
   const win = Math.min(30, Math.max(5, now - (e.born === undefined ? now : e.born))); return h.length * 60 / win; }
@@ -3409,9 +3521,9 @@ function machineWork(e, o){
 }
 function updateFactory(dt, now){
   if(!S.fac.own) return;
-  beltTex.offset.y -= dt*1.6*.55/BELT_T;
+  beltTex.offset.y -= dt*1.6*.55/facBeltT();
   facClock += dt;
-  const beltSpeed = 1/BELT_T;
+  const beltSpeed = 1/facBeltT();
   for(const key in grid){
     const e = grid[key], A = e.g.userData.anim;
     if(e.k === 'belt' || e.k === 'split'){
@@ -3440,15 +3552,15 @@ function updateFactory(dt, now){
     if(e.k === 'seller'){ const s = e.g.userData.sign; s.scale.setScalar(Math.max(1, s.scale.x - dt*2)); s.lookAt(camera.position); continue; }
     // bronnen
     if(e.k === 'press'){ e.timer += dt;
-      const f = bestField(), tm = PK.press.time * FIELDS[f].hard / (1 + .2*S.upg.turbo);
+      const f = bestField(), tm = PK.press.time * FIELDS[f].hard / (1 + .2*S.upg.turbo) / facMach();
       if(A) A.position.y = 1.75 - Math.max(0, Math.sin(e.timer/tm*Math.PI*2))*.25;
       if(e.timer >= tm && e.out.length < 2){ e.timer = 0; tick(e); e.out.push(newItem(makeBale(f))); puff(e.g.position.x, 1.5, e.g.position.z, FIELDS[f].hay, 6); } }
-    else if(e.k === 'hopper'){ if(!e.busy && e.inq.length){ e.busy = e.inq.shift(); e.timer = 0; } if(e.busy){ e.timer += dt; if(e.timer >= PK.hopper.time && e.out.length < 2){ tick(e); e.out.push(e.busy); e.busy = null; } } }
+    else if(e.k === 'hopper'){ if(!e.busy && e.inq.length){ e.busy = e.inq.shift(); e.timer = 0; } if(e.busy){ e.timer += dt; if(e.timer >= PK.hopper.time / facMach() && e.out.length < 2){ tick(e); e.out.push(e.busy); e.busy = null; } } }
     else { // verwerkende machines
       if(!e.busy && e.inq.length){ e.busy = e.inq.shift(); e.timer = 0; }
       if(e.busy){ e.timer += dt; if(A){ if(e.k === 'packer') A.rotation.x = Math.sin(now*12)*.6; else A.rotation.x += dt*14; }
         if(Math.random() < dt*4) puff(e.g.position.x, 1.8, e.g.position.z, e.k === 'sorter' ? 0xf2d27a : 0xffffff, 1);
-        if(e.timer >= PK[e.k].time && e.out.length < 4){ const o = e.busy; e.busy = null; machineWork(e, o); } }
+        if(e.timer >= PK[e.k].time / facMach() && e.out.length < 4){ const o = e.busy; e.busy = null; machineWork(e, o); } }
     }
     // naar buiten: via de gele pijl, of anders via een band die van de machine af loopt
     if(e.out.length){ const o = e.out[0]; let od = -1;
@@ -3468,7 +3580,7 @@ function updateFactory(dt, now){
 }
 // je hooimachines storten hun oogst in de stortbak
 function toHopper(f, items){
-  let hopper = null; hoppers.forEach(h => { if(h.inq.length < 40 && (!hopper || h.inq.length < hopper.inq.length)) hopper = h; });
+  let hopper = null; hoppers.forEach(h => { if(h.inq.length < hopCap() && (!hopper || h.inq.length < hopper.inq.length)) hopper = h; });
   if(!hopper) return false;
   hopper.inq.push(newItem(makeBale(f, items))); hopper.inq[hopper.inq.length-1].mesh.visible = false; return true;
 }
@@ -4370,7 +4482,7 @@ function renderCoachTalk(n){
 // =====================================================================
 //  PIMP-GARAGE: je voertuigen helemaal zelf aanpassen
 // =====================================================================
-const PIMP = {x:-8, z:-47, veh:null, sel:'tractor', t:0};
+const PIMP = {x:-30, z:-77.5, veh:null, sel:'tractor', t:0};   // draaischijf binnen in de showroom van Sjaak
 const CUSTO = {
   p:{n:'Lak', list:[['std','Fabriek',null,0],['rood','Rood',0xd62a2a,2000],['oranje','Oranje',0xff7a1a,2000],['geel','Geel',0xffd21a,2000],['limoen','Limoen',0x8ae01a,2000],['groen','Groen',0x1a8a3a,2000],['turkoois','Turkoois',0x1ac8c8,2000],
     ['blauw','Blauw',0x1a5ad6,2000],['paars','Paars',0x7a2ad6,2000],['roze','Roze',0xff5ab4,2000],['zwart','Zwart',0x1d1d22,4000],['wit','Wit',0xf4f4f4,4000],['chroom','Chroom',0xdfe6ee,50000],['goud','Goud',0xffcc33,250000]]},
@@ -4441,7 +4553,8 @@ const custA = v => (1 + .15*(custOf(v).eng||0)) * (v === TR && NITRO.on ? 2.2 : 
 { clearTrees(PIMP.x, PIMP.z, 8); const base = cyl(4.6,4.8,.18,tmat(0x3a3a44,'metal',2,2),PIMP.x,.09,PIMP.z,32);
   PIMP.disc = cyl(4.2,4.2,.12,tmat(0x8a8a9a,'metal',3,3),PIMP.x,.22,PIMP.z,32);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(4.45,.08,6,48), new THREE.MeshBasicMaterial({color:0xff4fd8})); ring.rotation.x = Math.PI/2; ring.position.set(PIMP.x,.2,PIMP.z); scene.add(ring); PIMP.ring = ring;
-  sign(['PIMP JE RIT', 'bij Sjaak'], PIMP.x + 5.5, PIMP.z - 4.5, PIMP.x + 9, PIMP.z + 4, '#2b1d0e', '#ff4fd8'); }
+  }
+function onPimp(){ return TR.on && Math.hypot(TR.g.position.x - PIMP.x, TR.g.position.z - PIMP.z) < 3.5 && Math.abs(TR.speed) < 3; }
 const homeSpot = k => k === 'tractor' ? [-11, -5] : VSLOT[k];
 function putVeh(v, x, z, y=0){ v.g.position.set(x, y, z); v.col.c[0] = x; v.col.c[1] = z; }
 function openPimp(){
@@ -4450,14 +4563,14 @@ function openPimp(){
   pimpPlace(); renderPimp(); $('pimp').classList.remove('hidden'); $('ptxt').textContent = ''; $('bar').style.display = 'none'; SFX.door();
 }
 function pimpPlace(){ const v = VEH.find(v => v.k === PIMP.sel); if(!v) return;
-  if(PIMP.veh && PIMP.veh !== v){ const [x,z] = homeSpot(PIMP.veh.k); putVeh(PIMP.veh, x, z); }
+  if(PIMP.veh && PIMP.veh !== v){ const o = PIMP.veh, [x,z] = homeSpot(o.k); putVeh(o, x, z); o.yaw = o === TRACTOR ? Math.PI*.8 : VYAW; o.g.rotation.y = o.yaw; }
   PIMP.veh = v; putVeh(v, PIMP.x, PIMP.z, .28); }
 function closePimp(){ pimpOpen = false; $('pimp').classList.add('hidden'); if(PIMP.veh) PIMP.veh.g.position.y = 0; save(); }
 function pimpCam(dt){
   const v = PIMP.veh; if(!v) return;
   v.yaw += dt*.4; v.g.rotation.y = v.yaw; PIMP.disc.rotation.y = v.yaw;
   const d = 4.5 + v.def.rad*2.3, h = 1.6 + v.def.rad*1.1;
-  camera.position.set(PIMP.x + d*.72, h, PIMP.z + d*.72); camera.lookAt(PIMP.x + d*.2, .2 + v.def.rad*.5, PIMP.z - d*.2);
+  camera.position.set(PIMP.x + d*.98, h, PIMP.z + d*.05); camera.lookAt(PIMP.x, .2 + v.def.rad*.5, PIMP.z - d*.28);
 }
 function renderPimp(){
   const v = VEH.find(v => v.k === PIMP.sel), C = custOf(v); S.cOwn = S.cOwn || {};
@@ -4608,6 +4721,7 @@ function drawMapStatic(vi){
   rect(MAF.x - MAF.w/2, MAF.z - MAF.d/2, MAF.x + MAF.w/2, MAF.z + MAF.d/2, '#e8c85a', '#6b4a2b');
   rect(BARN.x - 10, BARN.z - 7, BARN.x + 10, BARN.z + 7, '#d23a2c', '#2b1d0e');
   rect(FAC.x0, FAC.z0, FAC.x0 + FAC.nx*FAC.cs, FAC.z0 + FAC.nz*FAC.cs, '#b9b4aa', '#3a3a4a');
+  rect(GARAGE.x0, GARAGE.z0, GARAGE.x1, GARAGE.z1, '#3d4650', '#2a9bb3');
   RIVALS.forEach(r => circ(r.x, r.z, 20, '#c89a6a', '#7a2a2a'));
   VILLAGES.forEach(Vl => circ(Vl.x, Vl.z, 30, '#d8c8a8', '#6a6258'));
   BOSSES.filter(b => b.vid).forEach(b => circ(b.cx, b.cz, b.R, '#b8a080', '#5a2a2a'));
@@ -4618,7 +4732,7 @@ function drawMap(){
   if(!mapCache[vi]) mapCache[vi] = drawMapStatic(vi); g.drawImage(mapCache[vi], 0, 0);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const label = (t, x, z, col='#2b1d0e', fs=16, dy=0) => { const [a,b] = xy(x, z); g.font = `bold ${fs}px Nunito, sans-serif`; g.lineWidth = 4; g.strokeStyle = 'rgba(255,248,231,.9)'; g.strokeText(t, a, b + dy); g.fillStyle = col; g.fillText(t, a, b + dy); };
-  label('Dorp', 0, -192, '#2b1d0e', 18); label('Schuur', BARN.x, BARN.z, '#fff', vi ? 14 : 11); label('Fabriek', FAC.x0 + FAC.nx, FAC.z0 + FAC.nz, '#2b1d0e', vi ? 14 : 11);
+  label('Dorp', 0, -192, '#2b1d0e', 18); label('Schuur', BARN.x, BARN.z, '#fff', vi ? 14 : 11); label('Garage', GARAGE.x, GARAGE.z, '#fff', vi ? 14 : 11); label('Fabriek', FAC.x0 + FAC.nx, FAC.z0 + FAC.nz, '#2b1d0e', vi ? 14 : 11);
   if(vi) FIELDS.forEach((f,i) => label(f.n + (S.fields[i] ? '' : ' (te koop)'), f.x, f.z, '#2b1d0e', 13));
   RIVALS.forEach(r => label(r.name, r.x, r.z, '#7a2a2a', vi ? 14 : 11));
   BOSSES.filter(b => b.vid).forEach(b => { label('Baas: ' + b.n.split(' ').pop(), b.cx, b.cz, '#5a2a2a', vi ? 13 : 10); });
@@ -4667,14 +4781,14 @@ BOSSES.filter(b => b.vid).forEach(b => { const V = VILLAGES.find(V => V.id === b
 for(let i = trees.length-1; i >= 0; i--){ const t = trees[i];
   if(nearPath(t.x, t.z, 3.4)){ t.m.forEach(m => scene.remove(m)); colliders.splice(colliders.indexOf(t.col), 1); trees.splice(i,1); } }
 { const m = new THREE.Matrix4(), p = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0,0,0);
-  [[TUFTS.tufts, TUFTS.n], [TUFTS.flowers, TUFTS.fN]].forEach(([im, n]) => { for(let i=0;i<n;i++){ im.getMatrixAt(i, m); p.setFromMatrixPosition(m); if(nearPath(p.x, p.z, 1.9)) im.setMatrixAt(i, zero); } im.instanceMatrix.needsUpdate = true; }); }
+  [[TUFTS.tufts, TUFTS.n], [TUFTS.flowers, TUFTS.fN]].forEach(([im, n]) => { for(let i=0;i<n;i++){ im.getMatrixAt(i, m); p.setFromMatrixPosition(m); if(nearPath(p.x, p.z, 1.9) || GARAGE.inside(p) || (p.x > FAC.x0 - .5 && p.x < FAC.x0 + FW + .5 && p.z > FAC.z0 - .5 && p.z < FAC.z0 + FD + .5)) im.setMatrixAt(i, zero); } im.instanceMatrix.needsUpdate = true; }); }
 
 // ---- Soepeler: alles wat stil staat samenvoegen tot een paar grote vormen --
 // (minder 'draw calls' = veel hogere framerate)
 function bakeStatic(){
   const dyn = new Set([player, ...VEH.map(v => v.g), camera, MILL.hub, ...stacks.map(s => s.g), ...workers.map(w => w.g), ...NPCS.map(n => n.g), ...cows.map(c => c.g),
     ...clouds, ...spinners, ...STATIONS.map(s => s.ring), ...fieldObjs.flatMap(o => [o.gate, o.sign && o.sign.g]), facSign && facSign.g,
-    ...Object.values(grid).map(e => e.g), ...geese.map(g => g.g), ...RIVALS.flatMap(r => [r.npc, r.chest]), facPad, ...swans.map(s => s.g), STARS, SKY.sky, SKY.disc, facGrid, MAF.mesh, ...plots.map(p => p.marker), ...TRFS.map(F => F.sign && F.sign.g), FISH.bob, ...WX.dyn, PIMP.disc]);
+    ...Object.values(grid).map(e => e.g), ...geese.map(g => g.g), ...RIVALS.flatMap(r => [r.npc, r.chest]), facPad, HALL.roof, GARAGE.roof, GARAGE.dyn, ...swans.map(s => s.g), STARS, SKY.sky, SKY.disc, facGrid, MAF.mesh, ...plots.map(p => p.marker), ...TRFS.map(F => F.sign && F.sign.g), FISH.bob, ...WX.dyn, PIMP.disc]);
   mergeTree(scene, dyn);
 }
 function mergeTree(root, dyn, into){
@@ -5009,7 +5123,7 @@ function frame(){
     updateWorkers(dt, now);
     updateGold(dt);
     updateFactory(dt, now);
-    updateRaids(dt, now); updateDefense(dt, now); updateChal(dt, now); updatePets(dt, now); updateBoss(dt, now); updateCoop(dt, now); updateRace(dt, now); updateFans(now); updateSeason(dt); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateVillage(dt); updateMaaiveld(dt); updateFishing(dt, now); updateAutoCombine(dt, now); updateVillages(dt, now); updateCompass(); updateMissionArrow(); if(mapOpen) drawMap(); updateWorld(dt, now);
+    updateRaids(dt, now); updateDefense(dt, now); updateChal(dt, now); updatePets(dt, now); updateBoss(dt, now); updateCoop(dt, now); HALL.roof.visible = !(HALL.inside() || build); GARAGE.update(dt); updateRace(dt, now); updateFans(now); updateSeason(dt); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateVillage(dt); updateMaaiveld(dt); updateFishing(dt, now); updateAutoCombine(dt, now); updateVillages(dt, now); updateCompass(); updateMissionArrow(); if(mapOpen) drawMap(); updateWorld(dt, now);
     rateTimer += dt; if(rateTimer > .5){ drawClock(); drawVitals(); drawWeap(); updateRate(); checkGoal(); checkAch(); updateStations(); rateTimer = 0; $('money').textContent = eur(S.money); if(menuOpen) $('mmoney').textContent = eur(S.money) + (S.stars ? `  ★${S.stars}` : ''); }
     saveTimer += dt; if(saveTimer > 5){ save(); saveTimer = 0; }
   } else {
