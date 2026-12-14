@@ -281,7 +281,7 @@ body.building #toasts{bottom:180px}
       <kbd>M</kbd><span>muziek aan of uit</span>
       <kbd>Kippen</kbd><span>koop ze bij Boer Gerrit. Doe 's nachts het kippenhok dicht tegen de vossen!</span>
     </div>
-    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.3</p>
+    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.4</p>
   </div>
 </div>
 
@@ -1384,7 +1384,7 @@ function barnWay(p, x, z, w){
 const inVil = (x, z) => x > VW.x0 && x < VW.x1 && z > VW.z0 && z < VW.z1;
 function vilWay(p, x, z){
   const a = inVil(p.x, p.z), b = inVil(x, z); if(a === b) return null;
-  const G = [{x:0, z:VW.z1, ox:0, oz:1}, {x:VW.x1, z:-113, ox:1, oz:0}, {x:0, z:VW.z0, ox:0, oz:-1}];
+  const G = [{x:0, z:VW.z1, ox:0, oz:1}, {x:VW.x1, z:-183, ox:1, oz:0}, {x:0, z:VW.z0, ox:0, oz:-1}];
   let best = null, bd = 1e9;
   G.forEach(g => { const o = {x:g.x + g.ox*11, z:g.z + g.oz*11}, i = {x:g.x - g.ox*5, z:g.z - g.oz*5};
     const d = a ? Math.hypot(p.x-i.x, p.z-i.z) + Math.hypot(o.x-x, o.z-z) : Math.hypot(p.x-o.x, p.z-o.z) + Math.hypot(i.x-x, i.z-z);
@@ -1393,11 +1393,21 @@ function vilWay(p, x, z){
   const inCorr = lat < 2.6 && along > -5.6 && along < 11.6;
   return a ? (inCorr ? o : i) : (inCorr ? i : o);
 }
+// de fabriek staat aan de westrand: knechten lopen over het pad op z = -32 (langs het kippenhok)
+function facWay(p, x, z){
+  const FWd = FAC.nx*FAC.cs, FDd = FAC.nz*FAC.cs, inF = (X, Z) => X > FAC.x0 - 6 && X < FAC.x0 + FWd + 4 && Z > FAC.z0 - 6 && Z < FAC.z0 + FDd + 6;
+  const A = {x:-46, z:-32}, B = {x:FAC.x0 + FWd + 2, z:-32}, tF = inF(x, z), pF = inF(p.x, p.z);
+  if(tF === pF) return null;
+  if(tF){ if(p.x > A.x + 1.5) return A; return Math.hypot(p.x - B.x, p.z - B.z) > 1 ? B : null; }
+  if(p.x < B.x - 1 || Math.hypot(p.x - B.x, p.z - B.z) > 1.2 && p.x < B.x + 1) return B;
+  return p.x < A.x - 1 ? A : null;
+}
 function route(w, x, z){
   { const vw = vilWay(w.g.position, x, z); if(vw) return vw; }
   const p = w.g.position, a = fieldAt(p.x,p.z), b = fieldAt(x,z);
   if(a >= 0 && a !== b){ const o = fieldObjs[a], span = Math.hypot(o.gateIn.x-o.gatePos.x, o.gateIn.z-o.gatePos.z) + .3;
     return Math.hypot(p.x-o.gatePos.x, p.z-o.gatePos.z) < span ? o.gatePos : o.gateIn; }              // naar buiten via de poort
+  const fw = facWay(p, x, z); if(fw && !(b >= 0 && a !== b)){ const bw = barnWay(p, fw.x, fw.z, w); return bw || fw; }
   const goal = b >= 0 && a !== b ? fieldObjs[b].gatePos : {x, z};
   const bw = barnWay(p, goal.x, goal.z, w); if(bw) return bw; w.skip = null;
   if(b >= 0 && a !== b){ const o = fieldObjs[b], span = Math.hypot(o.gateIn.x-o.gatePos.x, o.gateIn.z-o.gatePos.z) + .3;
@@ -1777,9 +1787,9 @@ function checkGoal(){
 // =====================================================================
 // Plekken waar geen bomen/gras mogen (dorp, weg, meer, wei, molen)
 function blocked(x,z){
-  return (x>-45 && x<45 && z>-140 && z<-78) || (Math.abs(x)<6 && z>-86 && z<-27) || Math.hypot(x+104,z+100)<25 ||
-         (x>72 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+122)<9 || (x>5 && x<35 && z>-80 && z<-30) || (x>-34 && x<-13 && z>-60 && z<-28) ||
-         (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || Math.hypot(x-165,z+150) < 27 || Math.hypot(x+165,z+165) < 27 || (x>-26 && x<26 && z>52 && z<140) || (x>68 && x<116 && z>-2 && z<40) || (x>-158 && x<-80 && z>-18 && z<22) || (x>-68 && x<74 && z>-170 && z<-66) || (x>98 && x<214 && z>-136 && z<22);
+  return (x>-45 && x<45 && z>-210 && z<-148) || (Math.abs(x)<6 && z>-156 && z<-27) || Math.hypot(x+104,z+170)<25 || (x>-118 && x<-84 && z>-80 && z<-26) ||
+         (x>72 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+192)<9 || (x>-34 && x<-13 && z>-60 && z<-28) ||
+         (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || Math.hypot(x-165,z+150) < 27 || Math.hypot(x+165,z+165) < 27 || (x>-26 && x<26 && z>52 && z<140) || (x>68 && x<116 && z>-2 && z<40) || (x>-158 && x<-80 && z>-18 && z<22) || (x>-68 && x<74 && z>-240 && z<-136) || (x>140 && x<256 && z>-136 && z<22);
 }
 
 // ---- Geluid: effecten en muziek (alles gemaakt met WebAudio) -------------
@@ -1976,13 +1986,13 @@ const FORGE = {light:null, fire:null};
 const MILL = {};
 { // dorpsplein, weg en huizen
   const sq = new THREE.Mesh(new THREE.CircleGeometry(16, 32), tmat(0xffffff,'dirt',6,6));
-  sq.rotation.x = -Math.PI/2; sq.position.set(0,.02,-102); sq.receiveShadow = true; scene.add(sq);
-  path(0,-28,0,-87); path(-16,-102,-60,-100); path(24,-12,74,-30);
-  HOMES.gerrit = openHouse(24,-92,-Math.PI/2, 0xe8d6a8, 0x4a3b35, 'home');
-  HOMES.fenna  = openHouse(-14,-124,0, 0xa8c8e0, 0x6b3f2f, 'home');
-  HOMES.truus  = openHouse(16,-124,0, 0xf0b8b8, 0x3a3a4a, 'home');
+  sq.rotation.x = -Math.PI/2; sq.position.set(0,.02,-172); sq.receiveShadow = true; scene.add(sq);
+  path(0,-28,0,-157); path(-16,-172,-60,-170); path(24,-12,74,-30);
+  HOMES.gerrit = openHouse(24,-162,-Math.PI/2, 0xe8d6a8, 0x4a3b35, 'home');
+  HOMES.fenna  = openHouse(-14,-194,0, 0xa8c8e0, 0x6b3f2f, 'home');
+  HOMES.truus  = openHouse(16,-194,0, 0xf0b8b8, 0x3a3a4a, 'home');
   plate(HOMES.gerrit, ['Boer Gerrit']); plate(HOMES.fenna, ['Boerin Fenna']); plate(HOMES.truus, ['Oma Truus']);
-  HOMES.snack  = openHouse(-34,-112,Math.PI/2, 0xfff1b8, 0xd63b2f, 'shop');     // Snackbar Kees
+  HOMES.snack  = openHouse(-34,-182,Math.PI/2, 0xfff1b8, 0xd63b2f, 'shop');     // Snackbar Kees
   plate(HOMES.snack, ['SNACKBAR','De Volle Maag'], '#d63b2f', '#fff8e7');
   { // garage van Monteur Sjaak, achter je huis
     const gx = GARAGE.x, gz = GARAGE.z, pad = new THREE.Mesh(new THREE.PlaneGeometry(16,16), tmat(0xb9b4aa,'metal',6,6)); pad.rotation.x = -Math.PI/2; pad.position.set(gx,.03,gz); pad.receiveShadow = true; scene.add(pad);
@@ -1996,7 +2006,7 @@ const MILL = {};
   HOMES.me = openHouse(-27,-36,Math.PI/2, 0xf6e3b4, 0xb8322a, 'home');
   { const H = HOMES.me; plate(H, ['JOUW HUIS'], '#fff8e7', '#b8322a'); path(H.door.x, H.door.z, -13.5, -31); }
   // smederij: open schuur met aambeeld en vuur
-  const sm = new THREE.Group(); sm.position.set(-24,0,-94); sm.rotation.y = Math.PI/2; scene.add(sm);
+  const sm = new THREE.Group(); sm.position.set(-24,0,-164); sm.rotation.y = Math.PI/2; scene.add(sm);
   const stone = tmat(0x8a8a8a,'roof',2,2), wood = tmat(0x6b4a2b,'plankV',1,1);
   box(10,4.4,.4,stone,0,2.2,-3.8,sm); [-4.8,4.8].forEach(dx => [-3.6,3.4].forEach(dz => box(.4,4.4,.4,wood,dx,2.2,dz,sm)));
   gableRoof(10.4,8,2.4,4.4,0,-.2,tmat(0x5a4a44,'roof',3,2),tmat(0x6b4a2b,'plankH',3,1),sm);
@@ -2004,16 +2014,16 @@ const MILL = {};
   const fire = box(1.8,.2,1.2,tmat(0xff7a1a,null,1,1,{emissive:0xff5500}),-2.5,1.45,-2.4,sm);
   box(1,.5,.5,0x333333,1.5,1.05,-1,sm); box(.5,.6,.4,0x4a4a4a,1.5,.5,-1,sm); box(1.3,.25,.4,0x333333,1.5,1.4,-1,sm);
   FORGE.fire = fire;
-  colliders.push({b:[-28,-20.5,-99.5,-88.5]});
-  colliders.push({c:[0,-102,1.5]});
+  colliders.push({b:[-28,-20.5,-169.5,-158.5]});
+  colliders.push({c:[0,-172,1.5]});
   // waterput
-  cyl(1.4,1.4,1,tmat(0x9a9a9a,'roof',2,1),0,.5,-102,14); cyl(1.15,1.15,1.05,0x2a5a8a,0,.5,-102,14);
-  box(.2,2.4,.2,wood,-1.2,1.7,-102); box(.2,2.4,.2,wood,1.2,1.7,-102); gableRoof(3,1.6,.8,2.8,0,-102,tmat(0x6b3f2f,'roof',1,1),wood,scene);
-  sign(['DORP','Hooibergen'], 6, -73, 0, 0, '#fff8e7', '#2b1d0e');
+  cyl(1.4,1.4,1,tmat(0x9a9a9a,'roof',2,1),0,.5,-172,14); cyl(1.15,1.15,1.05,0x2a5a8a,0,.5,-172,14);
+  box(.2,2.4,.2,wood,-1.2,1.7,-172); box(.2,2.4,.2,wood,1.2,1.7,-172); gableRoof(3,1.6,.8,2.8,0,-172,tmat(0x6b3f2f,'roof',1,1),wood,scene);
+  sign(['DORP','Hooibergen'], 6, -143, 0, 0, '#fff8e7', '#2b1d0e');
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(3,1.5), plateMat(['SMEDERIJ','Smid Henk'],'#4a4a4a','#ffcc33')); m.position.set(2.2,3.2,-3.48); sm.add(m); }
 }
 { // windmolen
-  const mx = 58, mz = -122;
+  const mx = 58, mz = -192;
   { const mk = (ry) => { const m = new THREE.MeshStandardMaterial({color:0xe8e0d0, roughness:.95, side:THREE.DoubleSide, map:TX.plankH.clone()}); m.map.needsUpdate = true; m.map.repeat.set(3, ry); return m; };
     const lo = new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.8,3,20,1,true,.34,Math.PI*2-.68), mk(.75)); lo.position.set(mx,1.5,mz); lo.castShadow = lo.receiveShadow = true; scene.add(lo);
     const up = new THREE.Mesh(new THREE.CylinderGeometry(2.2,3.4,9,20,1,true), mk(2.25)); up.position.set(mx,7.5,mz); up.castShadow = up.receiveShadow = true; scene.add(up);
@@ -2039,10 +2049,10 @@ const MILL = {};
 }
 // ---- Dorp: stadsmuur met torens en poorten, gracht en een kerk ----------
 const winMats = [];
-const VW = {x0:-58, x1:66, z0:-160, z1:-84};
+const VW = {x0:-58, x1:66, z0:-230, z1:-154};
 { const stone = tmat(0xb8b0a0,'roof',6,1), stoneT = tmat(0xa8a090,'roof',2,2), roofT = tmat(0x6b3f2f,'roof',2,2), water = new THREE.MeshStandardMaterial({color:0x3f7fb0, roughness:.2, metalness:.2});
   const plank = tmat(0x8b6a43,'plankH',1,3);
-  const gates = [{x:0, z:VW.z1, gx:true}, {x:0, z:VW.z0, gx:true}, {x:VW.x0, z:-100, gx:false}, {x:VW.x1, z:-113, gx:false}], GH = 5;   // poorten: noord, west (naar het meer), oost (naar de molen)
+  const gates = [{x:0, z:VW.z1, gx:true}, {x:0, z:VW.z0, gx:true}, {x:VW.x0, z:-170, gx:false}, {x:VW.x1, z:-183, gx:false}], GH = 5;   // poorten: noord, west (naar het meer), oost (naar de molen)
   const wall = (x1,z1,x2,z2) => { const horiz = Math.abs(z2-z1) < .1, len = Math.abs(horiz ? x2-x1 : z2-z1); if(len < .5) return;
     const cx = (x1+x2)/2, cz = (z1+z2)/2; box(horiz?len:1.4, 4.6, horiz?1.4:len, stone, cx, 2.3, cz);
     colliders.push({b:[Math.min(x1,x2)-.7, Math.max(x1,x2)+.7, Math.min(z1,z2)-.7, Math.max(z1,z2)+.7]});
@@ -2068,10 +2078,10 @@ const VW = {x0:-58, x1:66, z0:-160, z1:-84};
     cuts.forEach(c => { if(horiz) moat(a, z1, c - GH + 1, z1, off); else moat(x1, a, x1, c - GH + 1, off); a = c + GH - 1; });
     if(horiz) moat(a, z1, b, z1, off); else moat(x1, a, x1, b, off); };
   moatSide(VW.x0,VW.z0,VW.x1,VW.z0,-OFF); moatSide(VW.x0,VW.z1,VW.x1,VW.z1,OFF); moatSide(VW.x0,VW.z0,VW.x0,VW.z1,-OFF); moatSide(VW.x1,VW.z0,VW.x1,VW.z1,OFF);
-  gates.forEach(g => { const bx = g.x + (g.gx ? 0 : (g.x < 0 ? -OFF : OFF)), bz = g.z + (g.gx ? (g.z < -120 ? -OFF : OFF) : 0);
+  gates.forEach(g => { const bx = g.x + (g.gx ? 0 : (g.x < 0 ? -OFF : OFF)), bz = g.z + (g.gx ? (g.z < (VW.z0 + VW.z1)/2 ? -OFF : OFF) : 0);
     box(g.gx ? 8 : 4.6, .35, g.gx ? 4.6 : 8, plank, bx, .3, bz); [-1,1].forEach(sd => box(g.gx ? .2 : 4.6, .8, g.gx ? 4.6 : .2, plank, bx + (g.gx ? sd*4 : 0), .75, bz + (g.gx ? 0 : sd*4))); });
   // de kerk
-  const kx = -33, kz = -146, kw = tmat(0xe8e0d0,'roof',3,3), kr = tmat(0x5a4a44,'roof',3,3), kwood = tmat(0x6b4a2b,'plankH',1,1);
+  const kx = -33, kz = -216, kw = tmat(0xe8e0d0,'roof',3,3), kr = tmat(0x5a4a44,'roof',3,3), kwood = tmat(0x6b4a2b,'plankH',1,1);
   const WB = (w,h,d,x,y,z) => { box(w,h,d,kw,x,y,z); colliders.push({b:[x-w/2, x+w/2, z-d/2, z+d/2]}); };
   // het schip: holle muren met een opening naar de toren
   WB(9,6.5,.4,kx,3.25,kz-6.8); WB(.4,6.5,14,kx-4.3,3.25,kz); WB(.4,6.5,14,kx+4.3,3.25,kz);
@@ -2102,9 +2112,9 @@ const VW = {x0:-58, x1:66, z0:-160, z1:-84};
   [-1.2,1.2].forEach(dx => { cyl(.07,.07,.5,0xfff8e7,kx+dx,1.43,kz-5.6,6); const f = new THREE.Mesh(new THREE.SphereGeometry(.07,6,5), flame); f.position.set(kx+dx,1.75,kz-5.6); scene.add(f); });
   for(let i=0;i<7;i++) cyl(.13,.13,2 + i%4*.5 + (i===3?1:0),0xc8c0b8,kx+2.6+i*.28,1.6 + (i%4*.5)/2,kz-6.4,8);
   box(2.4,1,.8,kwood,kx+3.4,.5,kz-5.9); colliders.push({b:[kx+2.2, kx+4.1, kz-6.6, kz-5.4]});
-  path(kx, kz+11, -12, -112); }
+  path(kx, kz+11, -12, -182); }
 // ---- Boerenbank: hier zet je je geld, en hier komen de dieven op af ----
-const BANK = {x:52, z:-93};
+const BANK = {x:52, z:-163};
 { const bx = BANK.x, bz = BANK.z, st = tmat(0xf0ead8), st2 = tmat(0xfaf6ec), dark = tmat(0x3a3a4a,'roof',3,2);
   box(9.4,.4,11.2,st2,bx,.2,bz); box(8,5,10,st,bx,2.9,bz); colliders.push({b:[bx-4.3, bx+4.3, bz-5.4, bz+5.4]});
   box(9,.5,11,dark,bx,5.65,bz); box(1.8,.6,10.4,st,bx-4.6,5.1,bz);
@@ -2115,15 +2125,15 @@ const BANK = {x:52, z:-93};
   [-2.6,2.6].forEach(dz => box(.1,1.6,1.2,winMat,bx-4.03,2.8,bz+dz));
   { const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2,1.3), plateMat(['BOERENBANK','sinds 1888'],'#2b1d0e','#ffd700')); m.rotation.y = -Math.PI/2; m.position.set(bx-5.55,4.95,bz); scene.add(m); }
   BANK.spot = {x:bx - 8, z:bz - 3}; }
-const LAKE_COL = {c:[-104,-100,19.5], pier:[-93,-84.2,-101.2,-98.8]};
+const LAKE_COL = {c:[-104,-170,19.5], pier:[-93,-84.2,-171.2,-168.8]};
 { // meer met riet
   const lake = new THREE.Mesh(new THREE.CircleGeometry(20, 40), new THREE.MeshStandardMaterial({color:0x3f8fd0, roughness:.15, metalness:.25, transparent:true, opacity:.9}));
-  lake.rotation.x = -Math.PI/2; lake.position.set(-104,.05,-100); scene.add(lake); LAKE_COL.c = [-104,-100,19.5]; colliders.push(LAKE_COL); LAKE_COL.mat = lake.material;
-  for(let i=0;i<70;i++){ const a = rnd(0,7), r = rnd(19.5,22); if(Math.abs(Math.sin(a)) < .2 && Math.cos(a) > 0) continue; cyl(.04,.06,rnd(1,2),0x6b8a3a,-104+Math.cos(a)*r,.6,-100+Math.sin(a)*r,4); }
-  box(2,.2,7,tmat(0x8b6a43,'plankH',1,3),-104,.3,-78.5);
+  lake.rotation.x = -Math.PI/2; lake.position.set(-104,.05,-170); scene.add(lake); LAKE_COL.c = [-104,-170,19.5]; colliders.push(LAKE_COL); LAKE_COL.mat = lake.material;
+  for(let i=0;i<70;i++){ const a = rnd(0,7), r = rnd(19.5,22); if(Math.abs(Math.sin(a)) < .2 && Math.cos(a) > 0) continue; cyl(.04,.06,rnd(1,2),0x6b8a3a,-104+Math.cos(a)*r,.6,-170+Math.sin(a)*r,4); }
+  box(2,.2,7,tmat(0x8b6a43,'plankH',1,3),-104,.3,-148.5);
   // visvlonder aan de kant van het dorp
-  const pl = tmat(0x8b6a43,'plankH',1,4); box(9,.25,2.4,pl,-88.5,.35,-100); [-85,-89,-93].forEach(x => [-1.1,1.1].forEach(dz => cyl(.12,.12,1.2,0x6b4a2b,x,.1,-100+dz,6)));
-  path(-62,-100,-84,-100);
+  const pl = tmat(0x8b6a43,'plankH',1,4); box(9,.25,2.4,pl,-88.5,.35,-170); [-85,-89,-93].forEach(x => [-1.1,1.1].forEach(dz => cyl(.12,.12,1.2,0x6b4a2b,x,.1,-170+dz,6)));
+  path(-62,-170,-84,-170);
 }
 const cows = [], COWM = {w:new THREE.MeshStandardMaterial({color:0xf4f4ee, roughness:.95, flatShading:true}), b:new THREE.MeshStandardMaterial({color:0x222222, roughness:.95, flatShading:true})};
 { // koeienwei
@@ -2149,10 +2159,10 @@ const cows = [], COWM = {w:new THREE.MeshStandardMaterial({color:0xf4f4ee, rough
 
 // ---- Boeren in het dorp --------------------------------------------------
 const NPCS = [
-  {id:'henk',   name:'Smid Henk',    role:'smith', shirt:0x4a4a4a, hair:'#3a2a1a', x:-19, z:-92},
-  {id:'gerrit', name:'Boer Gerrit',  role:'shop',  shirt:0x2a9bb3, hair:'#8a5a2a', x:18,  z:-96, home:'gerrit'},
-  {id:'fenna',  name:'Boerin Fenna', role:'fenna', shirt:0xc94f7c, hair:'#d4a017', x:-12, z:-116, home:'fenna'},
-  {id:'truus',  name:'Oma Truus',    role:'truus', shirt:0x7b4fa0, hair:'#d8d8d8', x:13,  z:-116, home:'truus'},
+  {id:'henk',   name:'Smid Henk',    role:'smith', shirt:0x4a4a4a, hair:'#3a2a1a', x:-19, z:-162},
+  {id:'gerrit', name:'Boer Gerrit',  role:'shop',  shirt:0x2a9bb3, hair:'#8a5a2a', x:18,  z:-166, home:'gerrit'},
+  {id:'fenna',  name:'Boerin Fenna', role:'fenna', shirt:0xc94f7c, hair:'#d4a017', x:-12, z:-186, home:'fenna'},
+  {id:'truus',  name:'Oma Truus',    role:'truus', shirt:0x7b4fa0, hair:'#d8d8d8', x:13,  z:-186, home:'truus'},
   {id:'sjaak',  name:'Monteur Sjaak', role:'garage', shirt:0x2a5fa8, hair:'#8a5a2a', x:GARAGE.x + 4, z:GARAGE.z - 5, stay:true, face:{x:GARAGE.x + 4, z:GARAGE.z + 10}},
   {id:'kees',   name:'Snackbar Kees', role:'food',  shirt:0xfff8e7, hair:'#2b1d0e', x:HOMES.snack.clerk.x, z:HOMES.snack.clerk.z, stay:true},
 ];
@@ -2172,12 +2182,12 @@ function clearTrees(x, z, r){
   for(let i = trees.length-1; i >= 0; i--){ const t = trees[i];
     if(Math.hypot(t.x - x, t.z - z) < r){ t.m.forEach(m => scene.remove(m)); colliders.splice(colliders.indexOf(t.col), 1); trees.splice(i,1); } } }
 const VPLOTS = [
-  {x:44, z:-104, rot:-Math.PI/2, n:'Bakker Bas',     shirt:0xf6eedc, hair:'#c98a3a', wall:0xf2d6a8, roof:0x8a3a2a},
-  {x:-48, z:-94, rot:Math.PI,    n:'Visser Vera',    shirt:0x2a5fa8, hair:'#d4a017', wall:0xbfe0d8, roof:0x2a4a6a},
-  {x:-14, z:-150, rot:0,         n:'Juf Jannie',     shirt:0xe0115f, hair:'#5a3a1a', wall:0xf0c8e0, roof:0x5a2a4a},
-  {x:16, z:-150, rot:0,          n:'Dokter Dirk',    shirt:0xffffff, hair:'#888888', wall:0xe8e8e0, roof:0x3a6a3a},
-  {x:40, z:-136, rot:0,          n:'Postbode Piet',  shirt:0xe08a2e, hair:'#2b1d0e', wall:0xf8e08a, roof:0xb8322a},
-  {x:-46, z:-132, rot:0,         n:'Schilder Saar',  shirt:0x7ccf43, hair:'#b8322a', wall:0xd0b8f0, roof:0x3a3a4a},
+  {x:44, z:-174, rot:-Math.PI/2, n:'Bakker Bas',     shirt:0xf6eedc, hair:'#c98a3a', wall:0xf2d6a8, roof:0x8a3a2a},
+  {x:-48, z:-164, rot:Math.PI,    n:'Visser Vera',    shirt:0x2a5fa8, hair:'#d4a017', wall:0xbfe0d8, roof:0x2a4a6a},
+  {x:-14, z:-220, rot:0,         n:'Juf Jannie',     shirt:0xe0115f, hair:'#5a3a1a', wall:0xf0c8e0, roof:0x5a2a4a},
+  {x:16, z:-220, rot:0,          n:'Dokter Dirk',    shirt:0xffffff, hair:'#888888', wall:0xe8e8e0, roof:0x3a6a3a},
+  {x:40, z:-206, rot:0,          n:'Postbode Piet',  shirt:0xe08a2e, hair:'#2b1d0e', wall:0xf8e08a, roof:0xb8322a},
+  {x:-46, z:-202, rot:0,         n:'Schilder Saar',  shirt:0x7ccf43, hair:'#b8322a', wall:0xd0b8f0, roof:0x3a3a4a},
 ];
 const KPLOTS = [[-26,30],[-26,40],[-26,50],[26,30],[26,40],[26,50]].map(([x,z]) => ({x, z, rot: x < 0 ? Math.PI/2 : -Math.PI/2, wall:0xd8b48a, roof:0x6b4a2b}));
 const vCost = k => Math.round(25000 * Math.pow(2.3, k)), kCost = k => Math.round(6000 * Math.pow(2, k));
@@ -3003,7 +3013,7 @@ const FOOD = [
 ];
 
 // ---- Zwanen in het meer --------------------------------------------------
-const LAKE = {x:-104, z:-100};
+const LAKE = {x:-104, z:-170};
 const swans = [];
 function makeSwan(){
   const g = new THREE.Group(), wh = tmat(0xfbfbf6), or = tmat(0xff8a1a), blk = tmat(0x1b1b1b);
@@ -3130,7 +3140,7 @@ $('musBtn').onclick = toggleMusic;
 //  FABRIEK: zelf lopende banden en machines neerzetten
 //  Hooi -> sorteren -> poetsen -> inpakken -> verzenden
 // =====================================================================
-const FAC = {x0:9, z0:-74, nx:11, nz:20, cs:2, cost:2500};  // bouwterrein: nx x nz vakjes van 2 meter
+const FAC = {x0:-112, z0:-74, nx:11, nz:20, cs:2, cost:2500};  // bouwterrein: nx x nz vakjes van 2 meter
 const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];                    // 0 = noord, 1 = oost, 2 = zuid, 3 = west
 const cellX = i => FAC.x0 + FAC.cs*(i+.5), cellZ = j => FAC.z0 + FAC.cs*(j+.5);
 const PIECES = [
@@ -3162,6 +3172,7 @@ scene.add(facGrid);
 [[0,0],[1,0],[0,1],[1,1]].forEach(([a,b]) => { const x = FAC.x0 + a*FW, z = FAC.z0 + b*FD;
   box(.5,1.2,.5,0xf2c14e,x,.6,z,scene,true); box(.52,.25,.52,0x2b1d0e,x,.85,z); });
 const facSignPos = {x:FAC.x0 + FW/2 - 4, z:FAC.z0 + FD + 1.6};
+path(-40, -32, FAC.x0 + FW/2, -32); clearTrees(FAC.x0 + FW/2, FAC.z0 + FD/2, 26);
 let facSign = S.fac.own ? null : sign(['TE KOOP', `Fabrieksterrein  ${eur(FAC.cost)}`], facSignPos.x, facSignPos.z, facSignPos.x, facSignPos.z + 5, '#fff8e7', '#b8322a');
 sign(['FABRIEK','druk B om te bouwen'], FAC.x0 + FW/2 + 4, FAC.z0 + FD + 1.6, FAC.x0 + FW/2 + 4, FAC.z0 + FD + 6, '#3a3a4a', '#ffcc33');
 function buyFactory(){
@@ -3704,7 +3715,7 @@ function grabPrize(r){
 // =====================================================================
 FOE.thief = {hp:3, sp:4.2, r:1.2, hy:1.5};
 const thieves = []; let defT = 360, defRaid = null;
-const BARN_SPOT = BANK.spot, RAID_SPAWN = {x:104, z:-142};
+const BARN_SPOT = BANK.spot, RAID_SPAWN = {x:104, z:-212};
 function startDefRaid(){
   let lv = Math.max(1, Math.min(5, 1 + Math.floor(Math.log10(Math.max(1, S.earned/20000))))), r = RIVALS.find(r => r.lvl === lv) || RIVALS[0]; r = vilRaider(r);
   const sx = RAID_SPAWN.x, sz = RAID_SPAWN.z;
@@ -4057,9 +4068,9 @@ const RACEFX = {lamps:[], fans:null, fanBase:[]};
   for(let i=0;i<6;i++){ const lx = -15 + i*6, w = trib.localToWorld(new THREE.Vector3(lx, 0, -1.4)); cyl(.06,.06,6,0xdddddd,w.x,3,w.z,5);
     const f = box(1.4,.9,.04,[0xd63b2f,0xffffff,0x2a5fa8,0xf2c14e,0x3a8f5c,0xff8ac0][i],w.x + .7,5.4,w.z); f.rotation.y = trib.rotation.y; }
   path(TRACK[TRACK.length-1][0] - 6, -30, 100, -30); }
-[{id:'paulus', name:'Pastoor Paulus', role:'church', shirt:0x2b2b2b, hair:'#dddddd', x:-33, z:-150.2, stay:true, face:{x:-33, z:-130}},
- {id:'mien', name:'Molenaar Mien', role:'armor', shirt:0xf6eedc, hair:'#b8322a', x:58, z:-124.3, stay:true, face:{x:58, z:-110}},
- {id:'floris', name:'Visboer Floris', role:'fish', shirt:0x2a9bb3, hair:'#d4a017', x:-81.5, z:-97.2, stay:true, face:{x:-90, z:-100}},
+[{id:'paulus', name:'Pastoor Paulus', role:'church', shirt:0x2b2b2b, hair:'#dddddd', x:-33, z:-220.2, stay:true, face:{x:-33, z:-200}},
+ {id:'mien', name:'Molenaar Mien', role:'armor', shirt:0xf6eedc, hair:'#b8322a', x:58, z:-194.3, stay:true, face:{x:58, z:-180}},
+ {id:'floris', name:'Visboer Floris', role:'fish', shirt:0x2a9bb3, hair:'#d4a017', x:-81.5, z:-167.2, stay:true, face:{x:-90, z:-170}},
  {id:'bert', name:'Bankier Bert', role:'bank', shirt:0x2a3a5a, hair:'#5a3a1a', x:BANK.x - 7.4, z:BANK.z + 2.6, stay:true, face:{x:BANK.x - 20, z:BANK.z + 2.6}}].forEach(n => { initNPC(n); NPCS.push(n); });
 { const w = {id:'wim', name:'Wedstrijdleider Wim', role:'race', shirt:0xd63b2f, hair:'#2b1d0e', x:TP[TRK.gi[1] >> 1][0] - TN[TRK.gi[1] >> 1][0]*17 - 4, z:TP[TRK.gi[1] >> 1][1] - TN[TRK.gi[1] >> 1][1]*17, stay:true, face:{x:TP[TRK.gi[1] >> 1][0], z:TP[TRK.gi[1] >> 1][1]}};
   initNPC(w); NPCS.push(w); }
@@ -4180,7 +4191,7 @@ const SEA = {x:561, pier:[559, 602, -41.3, -38.7]};
 const VILLAGES = [
   {id:'zee',  n:'Zeedorp',  x:470,  z:-40,  lvl:3, loot:18, q:'fish',  from:[340,80],  mayor:'Burgemeester Marieke', shirt:0x2a5fa8, hair:'#d4a017',
    walls:[0xf4f0e0,0xbfe0f0,0xf8f8f8], roofs:[0x2a4a6a,0xb8322a], vil:[['Schipper Sven',0x2a2a5a,'#d8d8d8'],['Vissersvrouw Wies',0x3a8f5c,'#b8322a']], guards:[['guard',3],['dog',1]]},
-  {id:'berg', n:'Bergdorp', x:0,    z:-480, lvl:4, loot:25, q:'parts', from:[0,-166],  mayor:'Burgemeester Gijs', shirt:0x7a2a2a, hair:'#5a3a1a',
+  {id:'berg', n:'Bergdorp', x:0,    z:-480, lvl:4, loot:25, q:'parts', from:[0,-236],  mayor:'Burgemeester Gijs', shirt:0x7a2a2a, hair:'#5a3a1a',
    walls:[0x8a5a3a,0xa06a42,0xf0e6d6], roofs:[0x5a2a1a,0x3a3a3a], vil:[['Herder Hugo',0x6b8a3a,'#3a2a1a'],['Kaasboerin Kim',0xf2c14e,'#c98a3a']], guards:[['guard',4],['dog',2]]},
   {id:'veen', n:'Veendorp', x:-480, z:-40,  lvl:2, loot:12, q:'items', from:[-130,-60], mayor:'Burgemeester Toos', shirt:0x7b4fa0, hair:'#d8d8d8',
    walls:[0xe8dcc0,0xd8a878,0xc8d8b0], roofs:[0x9a8a5a,0x7a6a3a], vil:[['Turfsteker Teun',0x5a4a3a,'#2b1d0e'],['Rietdekker Roos',0xe08a2e,'#d4a017']], guards:[['goose',4],['guard',2]]},
@@ -4192,12 +4203,12 @@ VILLAGES.forEach(V => { V.isV = true; V.name = V.n;
   STOPS[V.id] = {n:V.n, x:V.x + V.dx*31 + px*6, z:V.z + V.dz*31 + pz*6, rot:Math.atan2(V.dx, V.dz), V};
   V.cx = V.x - V.dx*7; V.cz = V.z - V.dz*7; });
 // wegen (de bomen gaan straks vanzelf van de paden af)
-path(0,-118,0,-158); path(0,-166,VILLAGES[1].end.x,VILLAGES[1].end.z);
+path(0,-188,0,-228); path(0,-236,VILLAGES[1].end.x,VILLAGES[1].end.z);
 path(62,48,200,80); path(200,80,340,80); path(340,80,VILLAGES[0].end.x,VILLAGES[0].end.z);
-path(-70,-100,-76,-72); path(-76,-72,-130,-60); path(-130,-60,VILLAGES[2].end.x,VILLAGES[2].end.z);
+path(-70,-170,-130,-60); path(-130,-60,VILLAGES[2].end.x,VILLAGES[2].end.z);
 sign(['Naar Zeedorp', 'volg de weg (450 m)'], 66, 42, 40, 30, '#e0f4ff');
-sign(['Naar Bergdorp', 'door de noordpoort (300 m)'], 6, -170, 6, -150, '#f0e6d6');
-sign(['Naar Veendorp', 'volg de weg (420 m)'], -70, -90, -50, -90, '#eaf7dc');
+sign(['Naar Bergdorp', 'door de noordpoort (250 m)'], 6, -240, 6, -220, '#f0e6d6');
+sign(['Naar Veendorp', 'volg de weg (420 m)'], -70, -160, -50, -160, '#eaf7dc');
 function pine(x, z){ const s = rnd(.9,1.6), t = {x, z, m:[], col:{c:[x,z,.5*s]}}, lm = tmat(0x2f6a3a,'leaf',2,2);
   t.m.push(cyl(.22*s,.3*s,1.6*s,bark,x,.8*s,z,6));
   [[2.2,2.4,1.6],[1.6,2,3],[1,1.6,4.2]].forEach(([r,h,y]) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r*s,h*s,8), lm); c.position.set(x,y*s,z); c.castShadow = true; scene.add(c); t.m.push(c); });
@@ -4489,7 +4500,7 @@ const MISSIONS = [
   {t:'Praat met Monteur Sjaak bij de garage', at:() => npcPos('sjaak'), ok:() => !!S.talked.sjaak},
   {t:'Neem de koets naar Veendorp. De koets staat naast het Graanveld.', at:() => STOPS.home, ok:() => !!(S.visited||{}).veen},
   {t:'Help Burgemeester Toos: doe een opdracht voor Veendorp', at:() => npcPos('mayor_veen'), ok:() => ((S.vqDone||{}).veen||0) >= 1},
-  {t:'Koop een hengel bij Visboer Floris en vang 5 vissen', at:() => npcPos('floris') || {x:-81.5, z:-97.2}, ok:() => (S.stats.fish||0) >= 5},
+  {t:'Koop een hengel bij Visboer Floris en vang 5 vissen', at:() => npcPos('floris') || {x:-81.5, z:-167.2}, ok:() => (S.stats.fish||0) >= 5},
   {t:'Reis naar Zeedorp aan de zee', at:() => vil('zee'), ok:() => !!(S.visited||{}).zee},
   {t:'Word vrienden met Zeedorp (relatie 40 of meer)', at:() => npcPos('mayor_zee'), ok:() => relOf(vil('zee')) >= 40},
   {t:'Pimp een voertuig in de showroom van Sjaak', at:() => PIMP, ok:() => Object.keys(S.cOwn||{}).length > 0},
@@ -4501,7 +4512,7 @@ const MISSIONS = [
   {t:'Sla op een gong en versla een baas', at:() => BOSSES[0] && {x:BOSSES[0].gx, z:BOSSES[0].gz}, ok:() => Object.keys(S.boss||{}).length > 0},
   {t:'Word bondgenoot van een dorp (relatie 80)', at:null, ok:() => VILLAGES.some(V => relOf(V) >= 80)},
   {t:'Koop het Maanveld', at:() => FIELDS[4], ok:() => !!S.fields[4]},
-  {t:'Word Godskind bij Pastoor Paulus in de kerk', at:() => npcPos('paulus') || {x:-33, z:-146}, ok:() => (S.world||0) >= 1},
+  {t:'Word Godskind bij Pastoor Paulus in de kerk', at:() => npcPos('paulus') || {x:-33, z:-216}, ok:() => (S.world||0) >= 1},
 ];
 
 // ---- Upgrades die je pas na een missie kunt kopen ---------------------------
@@ -4596,6 +4607,7 @@ function drawMapStatic(vi){
   TRFS.forEach(F => rect(F.x - F.w/2, F.z - F.d/2, F.x + F.w/2, F.z + F.d/2, '#c8b070', '#6b4a2b'));
   rect(MAF.x - MAF.w/2, MAF.z - MAF.d/2, MAF.x + MAF.w/2, MAF.z + MAF.d/2, '#e8c85a', '#6b4a2b');
   rect(BARN.x - 10, BARN.z - 7, BARN.x + 10, BARN.z + 7, '#d23a2c', '#2b1d0e');
+  rect(FAC.x0, FAC.z0, FAC.x0 + FAC.nx*FAC.cs, FAC.z0 + FAC.nz*FAC.cs, '#b9b4aa', '#3a3a4a');
   RIVALS.forEach(r => circ(r.x, r.z, 20, '#c89a6a', '#7a2a2a'));
   VILLAGES.forEach(Vl => circ(Vl.x, Vl.z, 30, '#d8c8a8', '#6a6258'));
   BOSSES.filter(b => b.vid).forEach(b => circ(b.cx, b.cz, b.R, '#b8a080', '#5a2a2a'));
@@ -4606,7 +4618,7 @@ function drawMap(){
   if(!mapCache[vi]) mapCache[vi] = drawMapStatic(vi); g.drawImage(mapCache[vi], 0, 0);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const label = (t, x, z, col='#2b1d0e', fs=16, dy=0) => { const [a,b] = xy(x, z); g.font = `bold ${fs}px Nunito, sans-serif`; g.lineWidth = 4; g.strokeStyle = 'rgba(255,248,231,.9)'; g.strokeText(t, a, b + dy); g.fillStyle = col; g.fillText(t, a, b + dy); };
-  label('Dorp', 0, -122, '#2b1d0e', 18); label('Schuur', BARN.x, BARN.z, '#fff', vi ? 14 : 11);
+  label('Dorp', 0, -192, '#2b1d0e', 18); label('Schuur', BARN.x, BARN.z, '#fff', vi ? 14 : 11); label('Fabriek', FAC.x0 + FAC.nx, FAC.z0 + FAC.nz, '#2b1d0e', vi ? 14 : 11);
   if(vi) FIELDS.forEach((f,i) => label(f.n + (S.fields[i] ? '' : ' (te koop)'), f.x, f.z, '#2b1d0e', 13));
   RIVALS.forEach(r => label(r.name, r.x, r.z, '#7a2a2a', vi ? 14 : 11));
   BOSSES.filter(b => b.vid).forEach(b => { label('Baas: ' + b.n.split(' ').pop(), b.cx, b.cz, '#5a2a2a', vi ? 13 : 10); });
