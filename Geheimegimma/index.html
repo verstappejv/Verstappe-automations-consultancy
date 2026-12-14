@@ -150,10 +150,22 @@ h2{font:26px/1.1 'Lilita One',sans-serif;margin:16px 0 8px}
 #bhelp{color:#fff;font-weight:800;text-shadow:0 1px 0 #000,0 0 4px #000;max-width:720px;text-align:center}
 @media (max-width:900px){.bslot{min-width:0}.bslot b{display:none}}
 body.building #toasts{bottom:180px}
+#vitals{padding:6px 12px;display:flex;flex-direction:column;gap:4px;min-width:210px;font-weight:900;font-size:14px}
+.vrow{display:flex;align-items:center;gap:8px}.vrow b{width:44px}
+.vbar{flex:1;height:12px;border:2px solid var(--ink);border-radius:7px;background:#fff;overflow:hidden}
+.vbar i{display:block;height:100%;width:100%;transition:width .3s}
+.vbar.hp i{background:linear-gradient(90deg,#d63b2f,#ff7a6a)}.vbar.food i{background:linear-gradient(90deg,#e08a2e,#f2c14e)}
+#vitals.low .vbar.food{animation:blink 1s infinite}@keyframes blink{50%{background:#ffb3a8}}
+#clock{padding:4px 14px;font:20px 'Lilita One',sans-serif;display:flex;align-items:center;gap:6px;min-height:44px}
+#weap{position:fixed;right:14px;bottom:46px;padding:6px 14px;font-weight:900}
+#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 160px 60px rgba(214,40,30,.75);opacity:0;transition:opacity .4s}
+#sleepFx{position:fixed;inset:0;background:#05070f;pointer-events:none;opacity:0;transition:opacity 1.2s;display:grid;place-items:center;color:#fff;font:40px 'Lilita One',sans-serif;z-index:50}
+.vit{font-weight:900;margin:0 0 10px}
 </style>
 </head>
 <body>
 <div id="game"></div>
+<div id="sleepFx"></div>
 
 <!-- ===== Scherm-informatie (HUD) ===== -->
 <div id="hud" class="hidden">
@@ -162,8 +174,10 @@ body.building #toasts{bottom:180px}
     <div id="rate" class="panel"><div>Binnenhaal <span class="big" id="rateTxt">€ 0 /s</span></div><div class="meter"><i id="rateBar"></i></div><small id="rateSub">automatisch € 0 /s</small></div>
     <div id="goal" class="panel"><b id="goalHead">Doel</b><span id="goalTxt"></span><small id="goalRew"></small></div>
     <div id="bagbox" class="panel" title="Open je rugzak (I)">Rugzak <span id="bagtxt">0 / 6</span><div id="bagdots"></div></div>
+    <div id="vitals" class="panel"><div class="vrow"><b>Leven</b><span class="vbar hp"><i id="hpBar"></i></span></div><div class="vrow"><b>Eten</b><span class="vbar food"><i id="foodBar"></i></span></div></div>
   </div>
   <div id="tools">
+    <div id="clock" class="panel">Dag 1 · 08:00</div>
     <button id="camBtn" title="Wissel camera (V)">Camera: ik</button>
     <button id="invBtn" title="Rugzak (I)">Rugzak</button>
     <button id="musBtn" title="Muziek aan/uit (M)">Muziek: aan</button>
@@ -173,7 +187,9 @@ body.building #toasts{bottom:180px}
   <div id="build" class="hidden"><div id="bslots"></div><div id="bhelp"></div></div>
   <div id="prompt"><span id="ptxt"></span><div id="bar"><i id="barfill"></i></div></div>
   <div id="toasts"></div>
-  <div id="keys"><kbd>WASD</kbd> lopen · <kbd>E</kbd> zoeken / praten / plunderen · <kbd>F</kbd> trekker · <kbd>B</kbd> bouwen · <kbd>I</kbd> rugzak · <kbd>K</kbd> knechten · <kbd>V</kbd> camera · <kbd>M</kbd> muziek</div>
+  <div id="weap" class="panel hidden"></div>
+  <div id="hurt"></div>
+  <div id="keys"><kbd>WASD</kbd> lopen · <kbd>E</kbd> zoeken / praten / plunderen · <kbd>F</kbd> trekker · <kbd>B</kbd> bouwen · <kbd>I</kbd> rugzak · <kbd>K</kbd> knechten · <kbd>1</kbd>-<kbd>5</kbd> wapen · <kbd>V</kbd> camera · <kbd>M</kbd> muziek</div>
 </div>
 
 <!-- ===== Startscherm ===== -->
@@ -193,6 +209,9 @@ body.building #toasts{bottom:180px}
       <kbd>B</kbd><span>bouwen in je fabriek (<kbd>R</kbd> draaien, <kbd>1</kbd>-<kbd>8</kbd> kiezen, slepen voor een rij banden)</span>
       <kbd>Klik</kbd><span>schieten, als Smid Henk je een kurkgeweer heeft gemaakt</span>
       <kbd>K</kbd><span>knechten indelen: welk veld, en markt of fabriek</span>
+      <kbd>1</kbd><span>tot <kbd>5</kbd>: ander wapen kiezen (die maakt Smid Henk), rechts ingedrukt = inzoomen met de sniper</span>
+      <kbd>Eten</kbd><span>let op je eetbalk! Eten koop je bij Snackbar Kees in het dorp</span>
+      <kbd>Slapen</kbd><span>'s nachts in je bed in je eigen huis (links achter de schuur)</span>
       <kbd>M</kbd><span>muziek aan of uit</span>
     </div>
     <button id="playBtn">Spelen</button>
@@ -336,7 +355,8 @@ const starMult = () => 1 + .25*S.stars;
 const SAVE_KEY = 'hooibergHoeve.v1';
 const fresh = () => ({money:0, bag:[], upg:Object.fromEntries(UPG.map(u => [u.k,0])), fields:FIELDS.map((f,i) => i===0),
   found:{}, earned:0, run:0, stars:0, autoRate:0, last:0, goal:0,
-  parts:{}, crafted:{}, stats:{crows:0, plough:0, drive:0, facSold:0, packed:0}, q:{fenna:0, truus:0}, talked:{}, music:true, fac:{own:false, cells:[]}, gun:{}, raidAt:{}, crew:[]});
+  parts:{}, crafted:{}, stats:{crows:0, plough:0, drive:0, facSold:0, packed:0}, q:{fenna:0, truus:0}, talked:{}, music:true, fac:{own:false, cells:[], v:2}, gun:{}, raidAt:{}, crew:[],
+  hp:100, food:100, time:8, day:1, weap:{}, wsel:'cork'});
 function load(){
   try{
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -393,7 +413,8 @@ scene.fog = new THREE.Fog(0xcfe9f5, 110, 360);
 const camera = new THREE.PerspectiveCamera(70, 1, .1, 1000);
 camera.rotation.order = 'YXZ';
 
-scene.add(new THREE.HemisphereLight(0xe4f4ff, 0x5a7a2a, .72));
+const hemi = new THREE.HemisphereLight(0xe4f4ff, 0x5a7a2a, .72); scene.add(hemi);
+const sunOff = new THREE.Vector3(40, 60, 25);
 const sun = new THREE.DirectionalLight(0xfff0d0, 1);
 sun.position.set(40, 60, 25); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0005;
@@ -504,13 +525,14 @@ function sign(lines, x, z, faceX, faceZ, bg='#fff8e7', fg='#2b1d0e', h=2.2){
 }
 
 // Lucht (kleurverloop) en grond
+const SKY = {};
 { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d');
   const grd = g.createLinearGradient(0,0,0,256); grd.addColorStop(0,'#3f8fd8'); grd.addColorStop(.45,'#8cc8f0'); grd.addColorStop(.52,'#d6ecf6'); grd.addColorStop(1,'#d6ecf6');
   g.fillStyle = grd; g.fillRect(0,0,4,256);
   const sky = new THREE.Mesh(new THREE.SphereGeometry(650, 24, 16), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c), side:THREE.BackSide, fog:false}));
-  scene.add(sky);
+  scene.add(sky); SKY.sky = sky;
   const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(20, 16, 12), new THREE.MeshBasicMaterial({color:0xfff6c8, fog:false}));
-  sunDisc.position.set(260, 390, 160); scene.add(sunDisc); }
+  sunDisc.position.set(260, 390, 160); scene.add(sunDisc); SKY.disc = sunDisc; }
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(700,700), tmat(0xffffff,'grass',120,120));
 ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
 const yard = new THREE.Mesh(new THREE.CircleGeometry(15, 32), tmat(0xffffff,'dirt',5,5));
@@ -842,8 +864,10 @@ canvas.addEventListener('mousedown', e => {
   if(!started || paused()) return;
   if(!locked){ lock(); dragging = true; }
   if(build){ downAt = {x:e.clientX, y:e.clientY, b:e.button, m:0}; if(e.button === 0 && startDrag()) downAt.drag = true; return; }
-  if(e.button === 0){ if(S.crafted.gun && !TR.on) shoot(); else keys.Mouse = true; }
+  if(e.button === 0){ if(S.crafted.gun && !TR.on){ firing = true; shoot(); } else keys.Mouse = true; }
+  if(e.button === 2) zoomHeld = true;
 });
+let firing = false, zoomHeld = false;
 canvas.addEventListener('mouseup', e => {
   if(dragBelt){ dragBelt = null; downAt = null; return; }
   if(!downAt || !build || paused()){ downAt = null; return; }
@@ -851,7 +875,7 @@ canvas.addEventListener('mouseup', e => {
   downAt = null;
 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('mouseup', () => { dragging = false; keys.Mouse = false; });
+document.addEventListener('mouseup', () => { dragging = false; keys.Mouse = false; firing = false; zoomHeld = false; });
 addEventListener('keydown', e => {
   if(!started) return;
   if(e.code === 'Tab') e.preventDefault();
@@ -868,6 +892,8 @@ addEventListener('keydown', e => {
   if(e.code === 'KeyB' && !e.repeat && !TR.on){
     if(build) setBuild(false); else if(nearFactory(10)) setBuild(true); else toast('Loop naar je fabrieksterrein achter de schuur om te bouwen', '#fff'); }
   if(build){ if(e.code === 'KeyR') rotateAim(); const d = +e.key; if(d >= 1 && d <= PIECES.length){ buildSel = d-1; makeGhost(); renderBuildBar(); } }
+  else if(S.crafted.gun && /^Digit[1-9]$/.test(e.code)) selectWeapon(+e.code.slice(5) - 1);
+  else if(S.crafted.gun && e.code === 'KeyQ'){ const own = WEAPONS.filter(w => hasW(w.k)); selectWeapon(WEAPONS.indexOf(own[(own.indexOf(curW()) + 1) % own.length])); }
   if(e.code === 'KeyE' && !e.repeat && !TR.on) interact();
   if(e.code === 'KeyV') toggleCam();
   if(e.code === 'Space') e.preventDefault();
@@ -977,6 +1003,7 @@ function findTarget(){
   if(!S.fac.own) consider({type:'facbuy'}, facSignPos.x, facSignPos.z, 3.8);
   hoppers.forEach(h => consider({type:'hopper', h}, h.g.position.x, h.g.position.z, 2.8));
   RIVALS.forEach(r => consider({type:'chest', r}, r.cx, r.cz, 2.8));
+  consider({type:'bed'}, HOMES.me.bedSide.x, HOMES.me.bedSide.z, 2.4);
   fieldObjs.forEach((o,i) => { if(!S.fields[i] && o.sign) consider({type:'field', i}, o.sign.pos.x, o.sign.pos.z, 3.8); });
   return best;
 }
@@ -989,6 +1016,7 @@ function interact(){
   else if(target.type === 'tractor') enterTractor();
   else if(target.type === 'facbuy'){ if(!buyFactory()) toast(`Je hebt ${eur(FAC.cost)} nodig`, '#fff'); }
   else if(target.type === 'hopper') dumpBag(target.h);
+  else if(target.type === 'bed') sleep();
   else if(target.type === 'stack' && target.s.crow) scareCrow(target.s.crow, false);
 }
 
@@ -1325,7 +1353,7 @@ $('bbody').onclick = e => {
     save(); updateHUD(); const card = $('bbody').querySelector(`[data-card="${u.k}"]`); if(card) card.classList.add('pop'); }
   else if(b.dataset.f){ if(unlockField(+b.dataset.f)) coins(b); }
   else if(b.id === 'prestBtn'){ if(!prestArm){ prestArm = true; renderMenu(); return; }
-    const keep = {stars:S.stars + starsFor(S.run), found:S.found, earned:S.earned, parts:S.parts, crafted:S.crafted, gun:S.gun, q:S.q, stats:S.stats, talked:S.talked, music:S.music};
+    const keep = {stars:S.stars + starsFor(S.run), found:S.found, earned:S.earned, parts:S.parts, crafted:S.crafted, gun:S.gun, q:S.q, stats:S.stats, talked:S.talked, music:S.music, weap:S.weap, wsel:S.wsel, time:S.time, day:S.day};
     S = Object.assign(fresh(), keep); save(); location.reload(); }
   else if(b.id === 'resetBtn'){ if(!resetArm){ resetArm = true; renderMenu(); return; }
     try{ localStorage.removeItem(SAVE_KEY); }catch(e){} location.reload(); }
@@ -1389,7 +1417,7 @@ function checkGoal(){
 // Plekken waar geen bomen/gras mogen (dorp, weg, meer, wei, molen)
 function blocked(x,z){
   return (x>-45 && x<45 && z>-140 && z<-78) || (Math.abs(x)<6 && z>-86 && z<-27) || Math.hypot(x+80,z+100)<25 ||
-         (x>66 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+122)<9 || (x>5 && x<35 && z>-60 && z<-30) ||
+         (x>66 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+122)<9 || (x>5 && x<35 && z>-80 && z<-30) || (x>-34 && x<-18 && z>-44 && z<-28) ||
          (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || (x>-26 && x<26 && z>52 && z<84);
 }
 
@@ -1529,16 +1557,60 @@ function house(x, z, rot, wallC, roofC){
   const swap = Math.abs(Math.sin(rot)) > .5;
   colliders.push({b:[x-(swap?3.5:4)-.2, x+(swap?3.5:4)+.2, z-(swap?4:3.5)-.2, z+(swap?4:3.5)+.2]});
 }
+// huizen waar je naar binnen kunt lopen
+const winMat = new THREE.MeshStandardMaterial({color:0x6fa8d8, roughness:.25, metalness:.1, emissive:0xffb040, emissiveIntensity:0});
+const lampMat = new THREE.MeshStandardMaterial({color:0xfff0c0, roughness:.4, emissive:0xffd890, emissiveIntensity:.3});
+const HOMES = {};
+function openHouse(x, z, rot, wallC, roofC, kind){
+  const g = new THREE.Group(); g.position.set(x,0,z); g.rotation.y = rot; scene.add(g);
+  const wm = tmat(wallC,'plankH',3,2), rm = tmat(roofC,'roof',3,2), trim = tmat(0xf6eedc,'plankV',1,1), wood = tmat(0x8b5a2b,'plankH',1,1);
+  const c = Math.cos(rot), sn = Math.sin(rot), toW = (lx,lz) => ({x: x + lx*c + lz*sn, z: z - lx*sn + lz*c});
+  const solid = (w,d,lx,lz) => { const a = toW(lx-w/2,lz-d/2), b = toW(lx+w/2,lz+d/2);
+    colliders.push({b:[Math.min(a.x,b.x), Math.max(a.x,b.x), Math.min(a.z,b.z), Math.max(a.z,b.z)]}); };
+  const wall = (w,d,lx,lz) => { box(w,4.5,d,wm,lx,2.25,lz,g); solid(w,d,lx,lz); };
+  wall(8,.2,0,-3.4); wall(.2,7,-3.9,0); wall(.2,7,3.9,0); wall(3.2,.2,-2.4,3.4); wall(3.2,.2,2.4,3.4);
+  box(1.6,1.9,.2,wm,0,3.55,3.4,g);                                              // boven de deur
+  gableRoof(8,7,3,4.5,0,0,rm,wm,g);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(7.6,6.6), tmat(0xe8dcc0,'plankH',2,2)); ceil.rotation.x = Math.PI/2; ceil.position.y = 4.42; g.add(ceil);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(7.6,6.6), tmat(0xb07a48,'plankH',3,3)); fl.rotation.x = -Math.PI/2; fl.position.y = .05; fl.receiveShadow = true; g.add(fl);
+  box(.2,2.7,.35,trim,-.9,1.35,3.45,g); box(.2,2.7,.35,trim,.9,1.35,3.45,g); box(2,.25,.35,trim,0,2.75,3.45,g);
+  box(1.4,2.5,.1,tmat(0x6b3f1f,'plankV',1,1),-.61,1.25,4.17,g).rotation.y = -1.3;      // open deur
+  [-2.4,2.4].forEach(dx => { box(1.3,1.2,.2,trim,dx,2.6,3.55,g); box(1,.9,.25,winMat,dx,2.6,3.57,g); box(1,.9,.05,winMat,dx,2.6,3.28,g); box(.6,.35,.5,0xd63b2f,dx,1.8,3.7,g); });
+  box(.25,.9,1.2,winMat,4.02,2.6,0,g); box(.05,.9,1.2,winMat,3.78,2.6,0,g); box(.25,.9,1.2,winMat,-4.02,2.6,0,g); box(.05,.9,1.2,winMat,-3.78,2.6,0,g);
+  box(.9,2.2,.9,tmat(0x8a6a5a,'roof',1,1),2.2,7,-1.2,g);
+  cyl(.02,.02,.6,0x333333,0,4.1,0,4,g); const bulb = new THREE.Mesh(new THREE.SphereGeometry(.2,10,8), lampMat); bulb.position.set(0,3.7,0); g.add(bulb);
+  const H = {g, toW, door:toW(0,5.4), inside:toW(.6,1.2)};
+  if(kind === 'home'){
+    box(1.6,.45,2.4,wood,-2.7,.28,-2,g); box(1.5,.18,1.7,tmat(0xd63b2f,'leaf',1,1),-2.7,.58,-1.65,g); box(1.1,.2,.5,0xfff8e7,-2.7,.6,-2.85,g); box(1.7,1.2,.15,wood,-2.7,.6,-3.25,g);
+    solid(1.6,2.4,-2.7,-2);
+    box(1.6,.1,1,wood,1.7,.85,-1.4,g); [[1.05,-1.8],[2.35,-1.8],[1.05,-1],[2.35,-1]].forEach(([a,b]) => box(.1,.8,.1,wood,a,.4,b,g)); solid(1.6,1,1.7,-1.4);
+    [[1.2,-.4],[2.2,-.4]].forEach(([a,b]) => { box(.5,.08,.5,wood,a,.5,b,g); box(.5,.6,.08,wood,a,.8,b+.22,g); });
+    box(1.4,2,.6,wood,2.9,1,-2.95,g); box(.08,.08,.05,0xd4a017,2.5,1.2,-2.62,g); solid(1.4,.6,2.9,-2.95);
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.6), tmat(0x7b4fa0,'leaf',1,1)); rug.rotation.x = -Math.PI/2; rug.position.set(-.3,.07,.6); g.add(rug);
+    H.bed = toW(-2.7,-2); H.bedSide = toW(-1.3,-1.4);
+  } else if(kind === 'shop'){
+    box(5,1.1,.8,wood,0,.55,-1,g); box(5.2,.12,1,trim,0,1.16,-1,g); solid(5,.8,0,-1);
+    [1.3,2.1,2.9].forEach((y,k) => { box(6,.1,.5,wood,0,y,-3.05,g);
+      for(let i=0;i<9;i++) box(.35,.4,.3,[0xd63b2f,0xf2c14e,0xe08a2e,0x5fae44,0xfff8e7][(i+k)%5],-2.6+i*.65,y+.25,-3.05,g); });
+    const menu = new THREE.Mesh(new THREE.PlaneGeometry(3.2,1), new THREE.MeshBasicMaterial({map:signTex(['MENU','patat · kroket · taart'],'#2b1d0e','#ffcc33')})); menu.position.set(0,3.75,-3.28); g.add(menu);
+    H.clerk = toW(0,-2.2);
+  }
+  return H;
+}
 const FORGE = {light:null, fire:null};
 const MILL = {};
 { // dorpsplein, weg en huizen
   const sq = new THREE.Mesh(new THREE.CircleGeometry(16, 32), tmat(0xffffff,'dirt',6,6));
   sq.rotation.x = -Math.PI/2; sq.position.set(0,.02,-102); sq.receiveShadow = true; scene.add(sq);
   path(0,-28,0,-87); path(-16,-102,-60,-100); path(24,-12,68,-30);
-  house(24,-92,-Math.PI/2, 0xe8d6a8, 0x4a3b35);        // Gerrit
-  house(-14,-124,0, 0xa8c8e0, 0x6b3f2f);               // Fenna
-  house(16,-124,0, 0xf0b8b8, 0x3a3a4a);                // Truus
-  house(-34,-112,Math.PI/2, 0xd8e8c0, 0x4a3b35);
+  HOMES.gerrit = openHouse(24,-92,-Math.PI/2, 0xe8d6a8, 0x4a3b35, 'home');
+  HOMES.fenna  = openHouse(-14,-124,0, 0xa8c8e0, 0x6b3f2f, 'home');
+  HOMES.truus  = openHouse(16,-124,0, 0xf0b8b8, 0x3a3a4a, 'home');
+  HOMES.snack  = openHouse(-34,-112,Math.PI/2, 0xfff1b8, 0xd63b2f, 'shop');     // Snackbar Kees
+  { const H = HOMES.snack, a = H.toW(2.6,6), b = H.toW(2.6,14); sign(['SNACKBAR','De Volle Maag'], a.x, a.z, b.x, b.z, '#d63b2f', '#fff8e7'); }
+  // jouw eigen huis, links achter de schuur
+  HOMES.me = openHouse(-27,-36,Math.PI/2, 0xf6e3b4, 0xb8322a, 'home');
+  { const H = HOMES.me, a = H.toW(2.8,6.2), b = H.toW(2.8,14); sign(['JOUW HUIS','slapen in je bed'], a.x, a.z, b.x, b.z, '#fff8e7', '#b8322a'); path(H.door.x, H.door.z, -13.5, -31); }
   // smederij: open schuur met aambeeld en vuur
   const sm = new THREE.Group(); sm.position.set(-24,0,-94); sm.rotation.y = Math.PI/2; scene.add(sm);
   const stone = tmat(0x8a8a8a,'roof',2,2), wood = tmat(0x6b4a2b,'plankV',1,1);
@@ -1591,18 +1663,32 @@ const cows = [];
 // ---- Boeren in het dorp --------------------------------------------------
 const NPCS = [
   {id:'henk',   name:'Smid Henk',    role:'smith', shirt:0x4a4a4a, hair:'#3a2a1a', x:-19, z:-92},
-  {id:'gerrit', name:'Boer Gerrit',  role:'shop',  shirt:0x2a9bb3, hair:'#8a5a2a', x:18,  z:-96},
-  {id:'fenna',  name:'Boerin Fenna', role:'fenna', shirt:0xc94f7c, hair:'#d4a017', x:-12, z:-116},
-  {id:'truus',  name:'Oma Truus',    role:'truus', shirt:0x7b4fa0, hair:'#d8d8d8', x:13,  z:-116},
+  {id:'gerrit', name:'Boer Gerrit',  role:'shop',  shirt:0x2a9bb3, hair:'#8a5a2a', x:18,  z:-96, home:'gerrit'},
+  {id:'fenna',  name:'Boerin Fenna', role:'fenna', shirt:0xc94f7c, hair:'#d4a017', x:-12, z:-116, home:'fenna'},
+  {id:'truus',  name:'Oma Truus',    role:'truus', shirt:0x7b4fa0, hair:'#d8d8d8', x:13,  z:-116, home:'truus'},
+  {id:'kees',   name:'Snackbar Kees', role:'food',  shirt:0xfff8e7, hair:'#2b1d0e', x:HOMES.snack.clerk.x, z:HOMES.snack.clerk.z, stay:true},
 ];
 NPCS.forEach(n => {
   n.g = new THREE.Group(); n.limbs = farmer(n.shirt, n.g); n.g.position.set(n.x,0,n.z); scene.add(n.g);
   n.tx = n.x; n.tz = n.z; n.wait = rnd(1,4); n.walk = 0;
   const sp = labelSprite(n.name); sp.position.set(0,3.1,0); sp.scale.set(2.2,.55,1); n.g.add(sp);
+  if(n.home){ n.zzz = labelSprite('Zzz...', '#cfe0ff'); n.zzz.position.set(0,3.8,0); n.zzz.scale.set(1.6,.4,1); n.zzz.visible = false; n.g.add(n.zzz); }
+  if(n.stay) n.g.rotation.y = Math.atan2(HOMES.snack.door.x - n.x, HOMES.snack.door.z - n.z) + Math.PI;
 });
 function updateNPCs(dt){
+  const night = isNight();
   NPCS.forEach(n => {
     const p = n.g.position, dp = Math.hypot(P.pos.x-p.x, P.pos.z-p.z);
+    if(n.home){ const H = HOMES[n.home];                 // 's nachts naar huis om te slapen
+      if(n.nm !== night){ n.nm = night; n.queue = night ? [H.door, H.inside] : (n.inside ? [H.door, {x:n.x, z:n.z}] : []); }
+      if(n.queue.length){ const q = n.queue[0], dx = q.x-p.x, dz = q.z-p.z, d = Math.hypot(dx,dz);
+        if(d < .3){ n.queue.shift(); if(!n.queue.length) n.inside = night; }
+        else { const sp = Math.min(d, 2.4*dt); p.x += dx/d*sp; p.z += dz/d*sp; n.g.rotation.y = Math.atan2(dx,dz) + Math.PI; n.walk += dt*8; animLimbs(n.limbs, Math.sin(n.walk)*.5); }
+        n.zzz.visible = false; return; }
+      n.zzz.visible = night;
+      if(night){ animLimbs(n.limbs, 0); n.zzz.position.y = 3.8 + Math.sin(performance.now()/350)*.12; return; }
+    }
+    if(n.stay){ if(dp < 9) n.g.rotation.y = Math.atan2(P.pos.x-p.x, P.pos.z-p.z) + Math.PI; animLimbs(n.limbs, 0); return; }
     if(dp < 5){ n.g.rotation.y = Math.atan2(P.pos.x-p.x, P.pos.z-p.z) + Math.PI; animLimbs(n.limbs, 0, undefined); return; }
     const dx = n.tx-p.x, dz = n.tz-p.z, d = Math.hypot(dx,dz);
     if(d < .2){ n.wait -= dt; animLimbs(n.limbs, 0); if(n.wait < 0){ n.tx = n.x + rnd(-3,3); n.tz = n.z + rnd(-3,3); n.wait = rnd(2,6); } return; }
@@ -1637,6 +1723,7 @@ const faceSvg = n => `<svg viewBox="0 0 64 64" width="64" height="64" aria-hidde
   <path d="M10 28Q12 8 32 8Q52 8 54 28Q46 18 32 18Q18 18 10 28Z" fill="${n.hair}" ${K}/>
   <circle cx="24" cy="34" r="3" fill="#2b1d0e"/><circle cx="40" cy="34" r="3" fill="#2b1d0e"/><path d="M23 44Q32 51 41 44" fill="none" stroke="#2b1d0e" stroke-width="2.6" stroke-linecap="round"/>
   ${n.id==='henk' ? `<path d="M14 40Q16 60 32 60Q48 60 50 40Q42 50 32 50Q22 50 14 40Z" fill="#3a2a1a" ${K}/>` : ''}
+  ${n.id==='kees' ? `<path d="M16 16Q10 4 22 6Q32 -2 42 6Q54 4 48 16Z" fill="#fff" ${K}/>` : ''}
   ${n.id==='truus' ? `<circle cx="24" cy="34" r="6" fill="none" stroke="#2b1d0e" stroke-width="1.6"/><circle cx="40" cy="34" r="6" fill="none" stroke="#2b1d0e" stroke-width="1.6"/>` : ''}</svg>`;
 const say = (n, text) => `<div class="say"><div class="face">${faceSvg(n)}</div><div class="bubble">${text}</div></div>`;
 const chips = need => Object.entries(need).map(([i,c]) => { const have = S.parts[i]||0;
@@ -1661,10 +1748,18 @@ function renderTalk(){
         <div class="lv">niv. ${l}<span class="track"><i style="width:${l/u.max*100}%"></i></span>${u.max}</div>
         <div class="ds">${u.d(l)}${maxed ? '' : `<br>daarna: ${u.d(l+1)}`}</div>${maxed ? '' : `<div class="needs">${chips(need)}</div>`}
         <button class="buy" data-gun="${u.k}" ${can?'':'disabled'}>${maxed ? 'Maximaal!' : (can ? 'Bouwen voor ' : 'Nodig: ') + eur(c)}</button></div>`; }).join('') + '</div>'
-      : '<p class="intro">Als ik je kurkgeweer heb gebouwd, kan ik het ook nog sneller en sterker maken.</p>');
+      + '<h2>Nieuwe wapens</h2><p class="intro">Upgrades gelden voor al je wapens. Kies je wapen met de toetsen 1 tot en met 5.</p><div class="cards">' + WEAPONS.slice(1).map(w => { const own = hasW(w.k), can = !own && S.money >= w.cost && Object.entries(w.need).every(([i,c]) => (S.parts[i]||0) >= c);
+        return `<div class="card${can?' can':''}${own?' max':''}"><div class="ic" style="--bgc:${w.bg}">${svg(WEAP_ICON[w.k],42)}</div><div class="nm">${w.n}</div><div class="ds">${w.d}</div>${own ? '' : `<div class="needs">${chips(w.need)}</div>`}
+          <button class="buy" data-weap="${w.k}" ${can?'':'disabled'}>${own ? 'Heb je! Toets ' + (WEAPONS.indexOf(w)+1) : (can ? 'Maken voor ' : 'Nodig: ') + eur(w.cost)}</button></div>`; }).join('') + '</div>'
+      : '<p class="intro">Als ik je kurkgeweer heb gebouwd, kan ik het ook nog sneller en sterker maken. En daarna maak ik nog veel gekkere wapens!</p>');
   if(n.role === 'shop') h = say(n, curTip) + '<div class="cards">' + PARTS.map((p,i) => { const can = S.money >= p.p;
     return `<div class="card${can?' can':''}"><div class="ic" style="--bgc:#e8e0d0">${svg(PART_ICON[i],42)}</div><div class="nm">${p.n}</div>
       <div class="ds">${p.d} Je hebt er <b>${S.parts[i]||0}</b>.</div><button class="buy" data-part="${i}" ${can?'':'disabled'}>${can ? 'Koop ' : 'Nog '}${eur(can ? p.p : p.p - S.money)}</button></div>`; }).join('') + '</div>';
+  if(n.role === 'food') h = say(n, isNight() ? 'Ook \'s nachts open hoor! Wat mag het zijn?' : 'Welkom bij De Volle Maag! Alles vers uit het vet. Wat mag het zijn?')
+    + `<p class="vit">Jouw leven: ${Math.round(S.hp)} / 100 · jouw eten: ${Math.round(S.food)} / 100</p><div class="cards">` + FOOD.map((fd,i) => { const can = S.money >= fd.p;
+      return `<div class="card${can?' can':''}"><div class="ic" style="--bgc:#fff1b8">${svg(fd.ic,42)}</div><div class="nm">${fd.n}</div>
+        <div class="ds">${fd.d}<br>${fd.f ? `eten <b>+${fd.f}</b>` : ''}${fd.f && fd.h ? ' · ' : ''}${fd.h ? `leven <b>+${fd.h}</b>` : ''}</div>
+        <button class="buy" data-food="${i}" ${can?'':'disabled'}>${can ? (fd.f ? 'Opeten voor ' : 'Kopen voor ') : 'Nog '}${eur(can ? fd.p : fd.p - S.money)}</button></div>`; }).join('') + '</div>';
   if(n.role === 'fenna'){ const q = FENNA[S.q.fenna];
     if(!q) h = say(n, 'Dankzij jou ben ik de gelukkigste boerin van het dorp. Dankjewel!');
     else { const have = S.bag.filter(it => it[0] === q.need[0]).length;
@@ -1686,6 +1781,12 @@ $('tbody').onclick = e => {
   if(b.dataset.gun){ const u = GUNUP.find(u => u.k === b.dataset.gun), l = gunLv(u.k), need = u.need[l];
     if(S.money < u.cost[l]) return; S.money -= u.cost[l]; Object.entries(need).forEach(([i,c]) => { S.parts[i] -= c; });
     S.gun = S.gun || {}; S.gun[u.k] = l + 1; SFX.clang(); setTimeout(SFX.clang, 250); coins(b); toast(`${u.n} niveau ${l+1}!`, '#ffcc33', true); }
+  if(b.dataset.weap){ const w = WEAPONS.find(w => w.k === b.dataset.weap); if(hasW(w.k) || S.money < w.cost) return;
+    S.money -= w.cost; Object.entries(w.need).forEach(([i,c]) => { S.parts[i] -= c; }); (S.weap = S.weap || {})[w.k] = true; S.wsel = w.k; drawWeap();
+    SFX.clang(); setTimeout(SFX.clang, 250); setTimeout(SFX.clang, 500); coins(b); toast(`Smid Henk heeft je ${w.n} gemaakt! Wissel van wapen met 1 tot en met 5`, '#ffcc33', true); }
+  if(b.dataset.food){ const fd = FOOD[+b.dataset.food]; if(S.money < fd.p) return;
+    S.money -= fd.p; S.food = Math.min(100, S.food + fd.f); S.hp = Math.min(100, S.hp + fd.h); coins(b); SFX.coin(); noise(.2,'bandpass',600,1,.2);
+    toast(fd.f ? `Mmm, ${fd.n.toLowerCase()}! Eten +${fd.f}` : `${fd.n}: leven +${fd.h}`, '#e08a2e'); drawVitals(); }
   if(b.dataset.part){ const i = +b.dataset.part, p = PARTS[i]; if(S.money < p.p) return; S.money -= p.p; S.parts[i] = (S.parts[i]||0) + 1; coins(b); SFX.coin(); }
   if(b.dataset.fenna){ const q = FENNA[S.q.fenna]; let left = q.need[1];
     S.bag = S.bag.filter(it => { if(left > 0 && it[0] === q.need[0]){ left--; return false; } return true; }); reward(q); S.q.fenna++; }
@@ -1830,7 +1931,36 @@ function updateCrows(dt, now){
 // kurkgeweer in je hand (hangt aan de camera)
 scene.add(camera);
 const GUN = new THREE.Group(); camera.add(GUN); GUN.position.set(.36,-.34,-.75); GUN.scale.setScalar(.6); GUN.visible = false;
-box(.09,.09,.65,tmat(0x9aa3ad,'metal',1,1),0,0,-.15,GUN); box(.12,.14,.4,tmat(0xa0703a,'plankH',1,1),0,-.04,.25,GUN); box(.08,.2,.1,tmat(0x6b4a2b),0,-.16,.12,GUN);
+const WEAPONS = [
+  {k:'cork',     n:'Kurkgeweer',       rate:.35, dmg:1,  range:70,  splash:0, spd:90,  col:0xd4a017, bg:'#ffd9a0'},
+  {k:'egg',      n:'Eierblaster',      rate:.09, dmg:.4, range:50,  splash:0, spd:70,  col:0xfff8e7, bg:'#fff1d0', cost:40000,   need:{2:3,3:2}, d:'Schiet supersnel kleine eitjes. Houd de muisknop ingedrukt.'},
+  {k:'tomato',   n:'Tomatenkanon',     rate:.8,  dmg:2,  range:60,  splash:3, spd:45,  col:0xe02a1a, bg:'#ffc0b0', cost:150000,  need:{4:2,1:4}, d:'Tomaten spatten uit elkaar en raken alles in de buurt.'},
+  {k:'cucumber', n:'Komkommer-sniper', rate:1.3, dmg:6,  range:220, splash:0, spd:240, col:0x3a9a3a, bg:'#c8f0a8', cost:600000,  need:{3:3,6:1}, d:'Heel ver en heel hard. Houd de rechter muisknop ingedrukt om in te zoomen.', zoom:true},
+  {k:'mest',     n:'Mestbazooka',      rate:2,   dmg:5,  range:90,  splash:6, spd:38,  col:0x6b4a2b, bg:'#d8b890', cost:3000000, need:{5:2,6:2}, d:'Een raket vol mest. BOEM! Alles in de buurt ligt knock-out.'},
+];
+const WEAP_ICON = {
+  egg:`<rect x="3" y="12" width="18" height="8" rx="4" fill="#fff8e7" ${K}/><path d="M14 20L11 28H6L9 20Z" fill="#a0703a" ${K}/><ellipse cx="26" cy="16" rx="3" ry="4" fill="#fff8e7" ${K}/>`,
+  tomato:`<rect x="3" y="12" width="17" height="9" rx="3" fill="#3a8f5c" ${K}/><circle cx="25" cy="16" r="5" fill="#e02a1a" ${K}/><path d="M23 11L25 9L27 11" stroke="#2e6b1f" stroke-width="2" fill="none"/><path d="M12 21L9 28H5L8 21Z" fill="#a0703a" ${K}/>`,
+  cucumber:`<path d="M2 15H22V18H2Z" fill="#2b2b2b" ${K}/><rect x="8" y="9" width="10" height="4" rx="2" fill="#3a9a3a" ${K}/><path d="M24 12Q31 16 24 21Q27 16 24 12Z" fill="#3a9a3a" ${K}/><path d="M10 18L7 28H3L6 18Z" fill="#3a9a3a" ${K}/>`,
+  mest:`<rect x="2" y="11" width="22" height="9" rx="4" fill="#5a6a3a" ${K}/><circle cx="27" cy="15.5" r="4" fill="#6b4a2b" ${K}/><path d="M10 20L8 27H4L6 20Z" fill="#6b4a2b" ${K}/><rect x="9" y="7" width="4" height="4" fill="#ffcc33" ${K}/>`,
+};
+const hasW = k => k === 'cork' ? !!S.crafted.gun : !!(S.weap && S.weap[k]);
+const curW = () => WEAPONS.find(w => w.k === S.wsel && hasW(w.k)) || WEAPONS[0];
+const WM = {};
+const wmod = (k, build) => { const g = new THREE.Group(); GUN.add(g); build(g); WM[k] = g; g.visible = false; };
+wmod('cork', g => { box(.09,.09,.65,tmat(0x9aa3ad,'metal',1,1),0,0,-.15,g); box(.12,.14,.4,tmat(0xa0703a,'plankH',1,1),0,-.04,.25,g); box(.08,.2,.1,tmat(0x6b4a2b),0,-.16,.12,g); });
+wmod('egg', g => { cyl(.12,.12,.5,tmat(0xfff8e7),0,0,-.1,10,g).rotation.x = Math.PI/2; box(.3,.18,.3,tmat(0xf2c14e,'metal',1,1),0,.02,.25,g); box(.08,.2,.1,tmat(0x6b4a2b),0,-.16,.2,g);
+  [0,1,2].forEach(i => { const e = new THREE.Mesh(new THREE.SphereGeometry(.07,8,6), tmat(0xfff8e7)); e.scale.y = 1.3; e.position.set(-.06+i*.06,.17,.25); g.add(e); }); });
+wmod('tomato', g => { cyl(.16,.2,.7,tmat(0x3a8f5c,'metal',1,1),0,0,-.15,10,g).rotation.x = Math.PI/2; const t = new THREE.Mesh(new THREE.SphereGeometry(.15,10,8), tmat(0xe02a1a)); t.position.set(0,.2,.15); g.add(t); box(.08,.2,.1,tmat(0x6b4a2b),0,-.18,.15,g); });
+wmod('cucumber', g => { box(.07,.07,1.1,tmat(0x2b2b2b,'metal',1,1),0,0,-.35,g); cyl(.06,.06,.35,tmat(0x3a9a3a),0,.12,-.05,8,g).rotation.x = Math.PI/2; box(.12,.16,.45,tmat(0x3a9a3a,'plankH',1,1),0,-.04,.3,g); box(.08,.2,.1,tmat(0x6b4a2b),0,-.16,.15,g); });
+wmod('mest', g => { cyl(.17,.17,1.1,tmat(0x5a6a3a,'metal',1,1),0,.05,-.2,12,g).rotation.x = Math.PI/2; cyl(.22,.17,.2,tmat(0x6b4a2b),0,.05,-.8,12,g).rotation.x = Math.PI/2; box(.08,.22,.1,tmat(0x6b4a2b),0,-.18,.1,g); box(.1,.1,.1,0xffcc33,0,.26,-.1,g); });
+function selectWeapon(i){
+  const W = WEAPONS[i]; if(!W) return;
+  if(!hasW(W.k)){ toast(`${W.n}: die kan Smid Henk voor je maken`, '#fff'); return; }
+  S.wsel = W.k; SFX.pop(); drawWeap();
+}
+function drawWeap(){ const el = $('weap'), on = !!S.crafted.gun && !TR.on && !build; el.classList.toggle('hidden', !on);
+  if(on){ const W = curW(); el.innerHTML = `${W.n} <kbd>${WEAPONS.indexOf(W)+1}</kbd>` + (WEAPONS.some(w => w !== W && hasW(w.k)) ? ' <small>1-5 wisselen</small>' : ''); } }
 const corkM = tmat(0xd4a017);
 const corks = []; let gunCool = 0, recoil = 0;
 const gunLv = k => (S.gun && S.gun[k]) || 0;
@@ -1841,27 +1971,46 @@ const GUNUP = [
   {k:'scope', n:'Vizier',         bg:'#cfe9ff', max:2, d:l => `bereik <b>${70+30*l}</b> meter`,                                    cost:[5000,40000],        need:[{3:1,2:1},{3:2,2:3}]},
 ];
 const corkGeo = new THREE.CylinderGeometry(.06,.08,.14,8), upY = new THREE.Vector3(0,1,0);
+const projGeo = {cork:corkGeo, egg:new THREE.SphereGeometry(.09,8,6), tomato:new THREE.SphereGeometry(.16,10,8), cucumber:new THREE.CylinderGeometry(.07,.07,.5,8), mest:new THREE.SphereGeometry(.22,10,8)};
+const projMat = {}; WEAPONS.forEach(w => { projMat[w.k] = w.k === 'cork' ? corkM : tmat(w.col); });
 function shoot(){
-  if(gunCool > 0) return; gunCool = .35 / (1 + .5*gunLv('rate')); recoil = 1; SFX.pop();
+  if(gunCool > 0) return; const W = curW(); gunCool = W.rate / (1 + .5*gunLv('rate')); recoil = W.k === 'mest' ? 2 : 1;
+  if(W.k === 'mest') sweep(220, 50, .45, 'sawtooth', .09); else if(W.k === 'cucumber') sweep(1500, 250, .16, 'square', .05); else if(W.k === 'egg') sweep(900, 500, .05, 'square', .03); else SFX.pop();
   const o = new THREE.Vector3(), dir0 = new THREE.Vector3(); camera.getWorldPosition(o); camera.getWorldDirection(dir0);
-  const n = 1 + gunLv('multi');
+  const n = W.k === 'mest' ? 1 : 1 + gunLv('multi'), power = 1 + .5*gunLv('power');
   for(let s=0;s<n;s++){
     const dir = dir0.clone(); if(n > 1) dir.applyAxisAngle(upY, (s - (n-1)/2) * .06);
-    let hit = null, best = 70 + 30*gunLv('scope');
+    if(W.k === 'egg') dir.add(new THREE.Vector3(rnd(-.015,.015), rnd(-.015,.015), rnd(-.015,.015))).normalize();
+    let hit = null, best = W.range + 30*gunLv('scope');
+    if(W.splash && dir.y < -.01) best = Math.min(best, (o.y - .1) / -dir.y);           // spat op de grond
     const test = (pos, obj, r) => { const v = pos.clone().sub(o), t = v.dot(dir); if(t < 0 || t > best) return; if(v.sub(dir.clone().multiplyScalar(t)).length() < r){ best = t; hit = obj; } };
     crows.forEach(c => { if(c.state !== 'out') test(c.g.position, c, 1.1); });
     geese.forEach(g => { if(g.stun <= 0) test(g.g.position.clone().setY(.9), g, 1.2); });
-    const cork = new THREE.Mesh(corkGeo, corkM); cork.rotation.x = Math.PI/2;
-    cork.position.copy(new THREE.Vector3(.36,-.3,-1.1).applyMatrix4(camera.matrixWorld)); scene.add(cork);
-    corks.push({m:cork, v:dir.multiplyScalar(90), life: hit ? best/90 : .8, hit});
+    swans.forEach(sw => { if(!(sw.dead > 0) && !(sw.gone > 0)) test(sw.g.position.clone().setY(.7), sw, 1.3); });
+    const m = new THREE.Mesh(projGeo[W.k], projMat[W.k]); m.quaternion.setFromUnitVectors(upY, dir);
+    m.position.copy(new THREE.Vector3(.36,-.3,-1.1).applyMatrix4(camera.matrixWorld)); scene.add(m);
+    corks.push({m, v:dir.clone().multiplyScalar(W.spd), life:best/W.spd, hit, pt:o.clone().addScaledVector(dir, best), W, dmg:W.dmg*power});
   }
+}
+function hitGoose(g, dmg){ g.hp = (g.hp === undefined ? 1 : g.hp) - dmg; puff(g.g.position.x, .9, g.g.position.z, 0xffffff, 3); if(g.hp <= 0){ g.hp = 1; stunGoose(g); } }
+function impact(c){
+  const W = c.W || WEAPONS[0], dmg = c.dmg || 1;
+  if(W.splash){ const p = c.hit ? c.hit.g.position.clone() : c.pt;
+    puff(p.x, Math.max(.4, p.y), p.z, W.col, W.k === 'mest' ? 45 : 18);
+    if(W.k === 'mest'){ noise(.6, 'lowpass', 400, 1, .5); sweep(120, 40, .5, 'sine', .12); } else noise(.15, 'lowpass', 900, 1, .3);
+    crows.forEach(cr => { if(cr.state !== 'out' && cr.g.position.distanceTo(p) < W.splash + 1.5) scareCrow(cr, true); });
+    geese.forEach(g => { if(g.stun <= 0 && Math.hypot(g.g.position.x - p.x, g.g.position.z - p.z) < W.splash) hitGoose(g, dmg); });
+    swans.forEach(sw => { if(Math.hypot(sw.g.position.x - p.x, sw.g.position.z - p.z) < W.splash) killSwan(sw); });
+    return; }
+  if(!c.hit) return;
+  if(swans.includes(c.hit)) killSwan(c.hit); else if(c.hit.legs && c.hit.r) hitGoose(c.hit, dmg); else scareCrow(c.hit, true);
 }
 function updateCorks(dt){
   gunCool -= dt; recoil = Math.max(0, recoil - dt*6);
-  GUN.visible = !!S.crafted.gun && !thirdPerson && !TR.on && started;
+  GUN.visible = !!S.crafted.gun && !thirdPerson && !TR.on && started; const cw = curW().k; for(const k in WM) WM[k].visible = k === cw;
   GUN.position.z = -.75 + recoil*.12; GUN.rotation.x = recoil*.25;
-  for(let i = corks.length-1; i >= 0; i--){ const c = corks[i]; c.life -= dt; c.m.position.addScaledVector(c.v, dt); c.v.y -= 9*dt;
-    if(c.life <= 0){ if(c.hit){ if(c.hit.legs && c.hit.r) stunGoose(c.hit); else scareCrow(c.hit, true); } scene.remove(c.m); corks.splice(i,1); } }
+  for(let i = corks.length-1; i >= 0; i--){ const c = corks[i]; c.life -= dt; c.m.position.addScaledVector(c.v, dt);
+    if(c.life <= 0){ impact(c); scene.remove(c.m); corks.splice(i,1); } }
 }
 
 // ---- Bouwsels tonen (ploeg, vogelverschrikkers) ---------------------------
@@ -1873,6 +2022,118 @@ function applyCrafts(){
     cyl(.07,.07,2.6,0x6b4a2b,0,1.3,0,6,g); box(1.8,.1,.1,0x6b4a2b,0,1.9,0,g);
     box(.8,.8,.35,tmat(0xd63b2f,'leaf',1,1),0,1.7,0,g); const h = new THREE.Mesh(new THREE.SphereGeometry(.28,10,8), tmat(0xf2d27a,'hay',1,1)); h.position.y = 2.4; g.add(h);
     cyl(.5,.5,.06,tmat(0x6b4a2b,'hay',1,1),0,2.6,0,10,g); cyl(.25,.28,.3,tmat(0x6b4a2b,'hay',1,1),0,2.75,0,10,g); });
+}
+
+// ---- Dag en nacht ---------------------------------------------------------
+const isNight = () => S.time >= 20 || S.time < 6;
+const smooth = (a,b,x) => { const k = Math.max(0, Math.min(1, (x-a)/(b-a))); return k*k*(3-2*k); };
+const dayF = t => smooth(5.5, 7.5, t) * (1 - smooth(18.5, 20.5, t));
+const DC = {dayFog:new THREE.Color(0xcfe9f5), nightFog:new THREE.Color(0x0c1630), dusk:new THREE.Color(0xf09a60), daySky:new THREE.Color(0xffffff), nightSky:new THREE.Color(0x1a2648),
+  sun:new THREE.Color(0xfff0d0), moon:new THREE.Color(0x9fb4ff), disc:new THREE.Color(0xfff6c8), moonDisc:new THREE.Color(0xe8eeff)};
+const STARS = (() => { const n = 800, pos = new Float32Array(n*3);
+  for(let i=0;i<n;i++){ const a = Math.random()*Math.PI*2, b = Math.asin(.08 + Math.random()*.92), r = 560; pos[i*3] = Math.cos(a)*Math.cos(b)*r; pos[i*3+1] = Math.sin(b)*r; pos[i*3+2] = Math.sin(a)*Math.cos(b)*r; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({color:0xffffff, size:2, sizeAttenuation:false, transparent:true, opacity:0, fog:false, depthWrite:false}));
+  scene.add(pts); return pts; })();
+let sleeping = 0;
+function updateDay(dt){
+  if(!sleeping){ S.time += dt / (isNight() ? 20 : 50); if(S.time >= 24){ S.time -= 24; S.day = (S.day||1) + 1; } }
+  const d = dayF(S.time), dusk = (1 - Math.abs(2*d - 1)) * (d > 0 && d < 1 ? 1 : 0);
+  scene.fog.color.copy(DC.nightFog).lerp(DC.dayFog, d).lerp(DC.dusk, dusk*.35);
+  scene.fog.near = 60 + 50*d; scene.fog.far = 230 + 130*d;
+  SKY.sky.material.color.copy(DC.nightSky).lerp(DC.daySky, d).lerp(DC.dusk, dusk*.45);
+  hemi.intensity = .2 + .52*d; sun.intensity = .2 + .8*d; sun.color.copy(DC.moon).lerp(DC.sun, d);
+  const a = (S.time - 6) / 14 * Math.PI, up = d > .05;
+  const sx = up ? Math.cos(a) : -.45, sy = up ? Math.max(.3, Math.sin(a)) : .85;
+  sunOff.set(sx*65, sy*70, 25);
+  SKY.disc.position.set(sx*420, Math.max(60, sy*430), 160); SKY.disc.material.color.copy(DC.moonDisc).lerp(DC.disc, d); SKY.disc.scale.setScalar(up ? 1 : .6);
+  STARS.material.opacity = 1 - d; STARS.visible = d < .97; STARS.position.copy(camera.position);
+  winMat.emissiveIntensity = (1 - d)*1.1; lampMat.emissiveIntensity = .3 + (1 - d)*1.2;
+}
+const clockTxt = () => { const h = Math.floor(S.time), m = Math.floor((S.time - h)*60/10)*10; return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0'); };
+function drawClock(){ $('clock').innerHTML = `<span style="color:${isNight() ? '#4a5a9a' : '#e0a020'}">${isNight() ? '&#9790;' : '&#9728;'}</span> Dag ${S.day||1} · ${clockTxt()}`; }
+function sleep(){
+  if(sleeping) return;
+  const night = isNight(), hrs = night ? (7 - S.time + 24) % 24 : 2;
+  sleeping = 1; $('sleepFx').textContent = night ? 'Zzz... welterusten!' : 'Zzz... even een dutje'; $('sleepFx').style.opacity = 1; unlock(); SFX.door();
+  setTimeout(() => {
+    S.time += hrs; if(S.time >= 24){ S.time -= 24; S.day = (S.day||1) + 1; }
+    const gain = S.autoRate * hrs * (night ? 20 : 50) * .5; if(gain > 0) addMoney(gain, true);
+    S.hp = 100; S.food = Math.max(5, S.food - hrs*1.5);
+    $('sleepFx').style.opacity = 0; sleeping = 0; drawClock(); drawVitals();
+    toast(night ? `Goedemorgen! Het is dag ${S.day}.` + (gain > 0 ? ` Je knechten verdienden ${eur(gain)} terwijl je sliep.` : '') : 'Uitgerust! Je leven is weer vol.', '#ffcc33', true);
+    save(); updateHUD();
+  }, 1700);
+}
+
+// ---- Leven en eten -------------------------------------------------------
+let hurtT = 0, hungryWarn = false;
+function hurt(n){
+  if(sleeping || !started) return;
+  S.hp = Math.max(0, S.hp - n); $('hurt').style.opacity = 1; clearTimeout(hurt.t); hurt.t = setTimeout(() => $('hurt').style.opacity = 0, 260);
+  drawVitals(); if(S.hp <= 0) faint();
+}
+function faint(){
+  const lost = Math.round(S.money * .05); S.money -= lost;
+  if(TR.on) exitTractor();
+  const b = HOMES.me.bedSide; P.pos.set(b.x, 0, b.z); P.vy = 0; P.yaw = Math.PI/2;
+  S.hp = 60; S.food = Math.max(S.food, 40);
+  $('sleepFx').textContent = 'Je bent flauwgevallen...'; $('sleepFx').style.opacity = 1; setTimeout(() => $('sleepFx').style.opacity = 0, 1600);
+  toast(`Je bent flauwgevallen en wakker geworden in je bed.${lost ? ' Je bent ' + eur(lost) + ' kwijt.' : ''} Eet op tijd en pas op voor ganzen!`, '#d63b2f', true);
+  drawVitals(); updateHUD(); save();
+}
+function updateVitals(dt, running){
+  S.food = Math.max(0, S.food - .15 * (running ? 1.6 : 1) * (TR.on ? .5 : 1) * dt);
+  if(S.food <= 0){ S.hp -= .8*dt; hurtT -= dt;
+    if(hurtT <= 0){ hurtT = 4; hurt(0); toast('Je hebt honger! Je leven gaat omlaag. Haal eten bij Snackbar Kees in het dorp', '#e08a2e'); }
+    if(S.hp <= 0) faint(); }
+  else if(S.food > 40 && S.hp < 100) S.hp = Math.min(100, S.hp + .6*dt);
+  if(S.food < 20 && !hungryWarn){ hungryWarn = true; toast('Je krijgt honger. Ga eten halen bij Snackbar Kees in het dorp!', '#e08a2e', true); }
+  if(S.food > 30) hungryWarn = false;
+}
+function drawVitals(){ $('hpBar').style.width = Math.max(0, S.hp) + '%'; $('foodBar').style.width = S.food + '%'; $('vitals').classList.toggle('low', S.food < 20); }
+const FOOD = [
+  {n:'Appel',              p:15,   f:8,   h:0,   d:'Gezond en goedkoop.', ic:`<circle cx="16" cy="18" r="10" fill="#d63b2f" ${K}/><path d="M16 8Q17 4 20 3" stroke="#6b4a2b" stroke-width="2"/><path d="M17 7Q23 4 24 9Q19 10 17 7Z" fill="#5fae44" ${K}/>`},
+  {n:'Kroket',             p:60,   f:20,  h:0,   d:'Knapperig en heet!', ic:`<rect x="5" y="11" width="22" height="10" rx="5" fill="#c07a2a" ${K}/><path d="M9 14L11 18M15 13L17 18M21 14L23 18" stroke="#8a5218" stroke-width="1.5"/>`},
+  {n:'Frikandel speciaal', p:150,  f:30,  h:0,   d:'Met mayo, curry en uitjes.', ic:`<rect x="3" y="13" width="26" height="6" rx="3" fill="#8a4a2a" ${K}/><path d="M7 12Q12 9 16 12Q20 9 25 12" stroke="#fff8e7" stroke-width="2.5" fill="none"/>`},
+  {n:'Patatje oorlog',     p:400,  f:45,  h:5,   d:'Een berg patat met alles erop.', ic:`<path d="M9 14L12 30H20L23 14Z" fill="#d63b2f" ${K}/><path d="M11 14L10 5M14 14L14 3M17 14L18 4M20 14L22 6" stroke="#f2c14e" stroke-width="2.6" stroke-linecap="round"/><path d="M10 14Q16 10 22 14" fill="#fff" ${K}/>`},
+  {n:'Stamppot met worst', p:1200, f:70,  h:10,  d:'Boerenkost: daar word je sterk van.', ic:`<ellipse cx="16" cy="20" rx="12" ry="7" fill="#fff8e7" ${K}/><ellipse cx="14" cy="17" rx="8" ry="4" fill="#c9d77a" ${K}/><path d="M18 18Q24 12 28 16" stroke="#8a3a2a" stroke-width="3.5" stroke-linecap="round" fill="none"/>`},
+  {n:'Mega-taart',         p:5000, f:100, h:50,  d:'Je buik vol en je leven half terug.', ic:`<path d="M4 18H28V27H4Z" fill="#f6c6d6" ${K}/><path d="M4 18Q16 10 28 18" fill="#fff8e7" ${K}/><circle cx="16" cy="11" r="2.5" fill="#d63b2f" ${K}/>`},
+  {n:'Pleister',           p:200,  f:0,   h:25,  d:'Voor kleine gansbeten.', ic:`<g transform="rotate(-25 16 16)"><rect x="4" y="11" width="24" height="10" rx="5" fill="#f1c27d" ${K}/><rect x="12" y="12" width="8" height="8" fill="#fff8e7"/></g>`},
+  {n:'EHBO-koffer',        p:2500, f:0,   h:100, d:'Je leven helemaal vol.', ic:`<rect x="4" y="9" width="24" height="18" rx="3" fill="#2f8f3a" ${K}/><path d="M16 12V24M10 18H22" stroke="#fff" stroke-width="4"/><path d="M12 9V6H20V9" fill="none" ${K}/>`},
+];
+
+// ---- Zwanen in het meer --------------------------------------------------
+const LAKE = {x:-80, z:-100};
+const swans = [];
+function makeSwan(){
+  const g = new THREE.Group(), wh = tmat(0xfbfbf6), or = tmat(0xff8a1a), blk = tmat(0x1b1b1b);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.6,12,8), wh); body.scale.set(.9,.6,1.5); body.position.y = .25; body.castShadow = true; g.add(body);
+  box(.5,.35,.5,wh,0,.5,.6,g).rotation.x = -.5;
+  box(.18,1.1,.18,wh,0,.95,-.8,g).rotation.x = -.15;
+  box(.26,.26,.36,wh,0,1.5,-.92,g); box(.1,.1,.3,or,0,1.46,-1.22,g); box(.27,.14,.08,blk,0,1.5,-1.08,g);
+  [-1,1].forEach(sd => { box(.12,.4,1.1,wh,sd*.5,.5,.05,g).rotation.z = sd*.35; });
+  scene.add(g); return g;
+}
+for(let i=0;i<5;i++) swans.push({g:makeSwan(), a:rnd(0,7), r:rnd(5,14), sp:rnd(.06,.13)*(Math.random() < .5 ? -1 : 1), dead:0, gone:0});
+function updateSwans(dt, now){
+  swans.forEach(s => {
+    const p = s.g.position;
+    if(s.gone > 0){ s.gone -= dt; if(s.gone <= 0){ s.g.visible = true; s.dead = 0; s.g.rotation.set(0,0,0); } return; }
+    if(s.dead > 0){ s.dead += dt; p.y = .35 - Math.max(0, s.dead - 2)*.7; if(s.dead > 3.6){ s.g.visible = false; s.gone = 90; } return; }
+    s.a += s.sp*dt; s.r = Math.max(4, Math.min(15, s.r + Math.sin(now*.3 + s.a*3)*dt*.5));
+    const x = LAKE.x + Math.cos(s.a)*s.r, z = LAKE.z + Math.sin(s.a)*s.r, dx = x - p.x, dz = z - p.z;
+    p.set(x, Math.sin(now*2 + s.a)*.04, z); if(Math.hypot(dx,dz) > 1e-4) s.g.rotation.y = Math.atan2(dx,dz) + Math.PI;
+  });
+}
+function killSwan(s){
+  if(s.dead > 0 || s.gone > 0) return;
+  s.dead = .01; s.g.rotation.z = Math.PI; const p = s.g.position;
+  puff(p.x, 1, p.z, 0xffffff, 28); sweep(760, 180, .45, 'sawtooth', .06);
+  const cash = Math.round(Math.max(250, rates().all*20)); addMoney(cash, false); popMoney();
+  floater('+' + eur(cash), p.x, 2.6, p.z, '#fff', true);
+  S.stats.swans = (S.stats.swans||0) + 1; if(Math.random() < .35) givePart(rollPart(), p.x, p.z);
+  toast(`Raak! Je verkoopt de zwanenveren voor ${eur(cash)}`, '#fff');
 }
 
 // ---- Kompas en kleine dingen in de wereld ---------------------------------
@@ -1899,7 +2160,7 @@ function updateWorld(dt, now){
   mooT -= dt; if(mooT < 0){ mooT = rnd(10,25); const c = cows[Math.floor(Math.random()*cows.length)]; if(Math.hypot(c.g.position.x-P.pos.x, c.g.position.z-P.pos.z) < 45) SFX.moo(); }
   if(ENG){ const on = TR.on; ENG.g.gain.setTargetAtTime(on ? .045 : 0, AC.currentTime, .15);
     const f = 42 + Math.abs(TR.speed)*5.5; ENG.o.frequency.setTargetAtTime(f, AC.currentTime, .1); ENG.o2.frequency.setTargetAtTime(f/2, AC.currentTime, .1); }
-  sun.position.set(P.pos.x + 40, 60, P.pos.z + 25); sun.target.position.set(P.pos.x, 0, P.pos.z);
+  sun.position.set(P.pos.x + sunOff.x, sunOff.y, P.pos.z + sunOff.z); sun.target.position.set(P.pos.x, 0, P.pos.z);
 }
 scene.add(sun.target);
 
@@ -1909,7 +2170,7 @@ $('musBtn').onclick = toggleMusic;
 //  FABRIEK: zelf lopende banden en machines neerzetten
 //  Hooi -> sorteren -> poetsen -> inpakken -> verzenden
 // =====================================================================
-const FAC = {x0:9, z0:-56, n:11, cs:2, cost:2500};          // bouwterrein: n x n vakjes van 2 meter
+const FAC = {x0:9, z0:-74, nx:11, nz:20, cs:2, cost:2500};  // bouwterrein: nx x nz vakjes van 2 meter
 const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];                    // 0 = noord, 1 = oost, 2 = zuid, 3 = west
 const cellX = i => FAC.x0 + FAC.cs*(i+.5), cellZ = j => FAC.z0 + FAC.cs*(j+.5);
 const PIECES = [
@@ -1930,22 +2191,26 @@ const facItems = [];
 let build = false, buildSel = 0, buildDir = 1, ghost = null, aim = null; const hoppers = [];
 
 // het terrein zelf
-const facPad = new THREE.Mesh(new THREE.PlaneGeometry(FAC.n*FAC.cs, FAC.n*FAC.cs), tmat(0xb9b4aa,'metal',FAC.n/2,FAC.n/2));
-facPad.rotation.x = -Math.PI/2; facPad.position.set(FAC.x0 + FAC.n, .025, FAC.z0 + FAC.n); facPad.receiveShadow = true; scene.add(facPad);
-const facGrid = new THREE.GridHelper(FAC.n*FAC.cs, FAC.n, 0x2b1d0e, 0x2b1d0e); facGrid.position.set(FAC.x0 + FAC.n, .04, FAC.z0 + FAC.n);
-facGrid.material.transparent = true; facGrid.material.opacity = .18; scene.add(facGrid);
-[[0,0],[1,0],[0,1],[1,1]].forEach(([a,b]) => { const x = FAC.x0 + a*FAC.n*FAC.cs, z = FAC.z0 + b*FAC.n*FAC.cs;
+const FW = FAC.nx*FAC.cs, FD = FAC.nz*FAC.cs;
+const facPad = new THREE.Mesh(new THREE.PlaneGeometry(FW, FD), tmat(0xb9b4aa,'metal',FAC.nx/2,FAC.nz/2));
+facPad.rotation.x = -Math.PI/2; facPad.position.set(FAC.x0 + FW/2, .025, FAC.z0 + FD/2); facPad.receiveShadow = true; scene.add(facPad);
+const facGrid = (() => { const v = []; for(let i=0;i<=FAC.nx;i++) v.push(FAC.x0 + i*FAC.cs, .04, FAC.z0, FAC.x0 + i*FAC.cs, .04, FAC.z0 + FD);
+  for(let j=0;j<=FAC.nz;j++) v.push(FAC.x0, .04, FAC.z0 + j*FAC.cs, FAC.x0 + FW, .04, FAC.z0 + j*FAC.cs);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v,3));
+  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({color:0x2b1d0e, transparent:true, opacity:.18})); })();
+scene.add(facGrid);
+[[0,0],[1,0],[0,1],[1,1]].forEach(([a,b]) => { const x = FAC.x0 + a*FW, z = FAC.z0 + b*FD;
   box(.5,1.2,.5,0xf2c14e,x,.6,z,scene,true); box(.52,.25,.52,0x2b1d0e,x,.85,z); });
-const facSignPos = {x:FAC.x0 + FAC.n - 4, z:FAC.z0 + FAC.n*FAC.cs + 1.6};
+const facSignPos = {x:FAC.x0 + FW/2 - 4, z:FAC.z0 + FD + 1.6};
 let facSign = S.fac.own ? null : sign(['TE KOOP', `Fabrieksterrein  ${eur(FAC.cost)}`], facSignPos.x, facSignPos.z, facSignPos.x, facSignPos.z + 5, '#fff8e7', '#b8322a');
-sign(['FABRIEK','druk B om te bouwen'], FAC.x0 + FAC.n + 4, FAC.z0 + FAC.n*FAC.cs + 1.6, FAC.x0 + FAC.n + 4, FAC.z0 + FAC.n*FAC.cs + 6, '#3a3a4a', '#ffcc33');
+sign(['FABRIEK','druk B om te bouwen'], FAC.x0 + FW/2 + 4, FAC.z0 + FD + 1.6, FAC.x0 + FW/2 + 4, FAC.z0 + FD + 6, '#3a3a4a', '#ffcc33');
 function buyFactory(){
   if(S.fac.own) return true;
   if(S.money < FAC.cost) return false;
   S.money -= FAC.cost; S.fac.own = true; if(facSign){ scene.remove(facSign.g); facSign = null; }
   toast('Je hebt een fabrieksterrein! Druk B om lopende banden en machines te bouwen', '#ffcc33', true); SFX.coin(); save(); updateHUD(); return true;
 }
-const nearFactory = (pad=4) => P.pos.x > FAC.x0-pad && P.pos.x < FAC.x0+FAC.n*FAC.cs+pad && P.pos.z > FAC.z0-pad && P.pos.z < FAC.z0+FAC.n*FAC.cs+pad;
+const nearFactory = (pad=4) => P.pos.x > FAC.x0-pad && P.pos.x < FAC.x0+FW+pad && P.pos.z > FAC.z0-pad && P.pos.z < FAC.z0+FD+pad;
 
 // ---- de 3D-modellen van de stukken ----------------------------------------
 const beltTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
@@ -2245,7 +2510,7 @@ function aimCell(){
   if(d.y > -.02) return null;
   const t = -o.y / d.y; if(t > 30) return null;
   const x = o.x + d.x*t, z = o.z + d.z*t, i = Math.floor((x - FAC.x0)/FAC.cs), j = Math.floor((z - FAC.z0)/FAC.cs);
-  if(i < 0 || j < 0 || i >= FAC.n || j >= FAC.n) return null;
+  if(i < 0 || j < 0 || i >= FAC.nx || j >= FAC.nz) return null;
   return {i, j};
 }
 function canPlace(){
@@ -2297,6 +2562,7 @@ function updateBuild(){
   $('bar').style.display = 'none';
 }
 // opgeslagen fabriek opbouwen
+if(S.fac.v !== 2){ S.fac.cells.forEach(c => { c[1] += 9; }); S.fac.v = 2; }     // oude fabriek: terrein is naar achteren groter geworden
 facLoading = true; S.fac.cells.forEach(([i,j,k,d]) => { if(PK[k]) makePiece(k,i,j,d); }); facLoading = false; refreshBelts();
 
 // =====================================================================
@@ -2383,7 +2649,7 @@ function updateRaids(dt, now){
       honk(); g.rest = 2.5; r.raid = 0;
       const fine = Math.round(Math.min(S.money*.02, lootBase(r)*.3)); S.money -= fine;
       const ax = P.pos.x - p.x, az = P.pos.z - p.z, al = Math.hypot(ax,az) || 1; P.pos.x += ax/al*3.5; P.pos.z += az/al*3.5; P.vy = 5; P.ground = false; collide(P.pos, .45);
-      toast(fine > 0 ? `Au! Een gans pikt je in je billen. Je verliest ${eur(fine)}` : 'Au! Een gans pikt je in je billen!', '#ff9a1a'); updateHUD();
+      toast(fine > 0 ? `Au! Een gans pikt je in je billen. Je verliest ${eur(fine)}` : 'Au! Een gans pikt je in je billen!', '#ff9a1a'); updateHUD(); hurt(12);
     }
   }
 }
@@ -2413,7 +2679,7 @@ for(let i = trees.length-1; i >= 0; i--){ const t = trees[i];
 function bakeStatic(){
   const dyn = new Set([player, TR.g, camera, MILL.hub, ...stacks.map(s => s.g), ...workers.map(w => w.g), ...NPCS.map(n => n.g), ...cows.map(c => c.g),
     ...clouds, ...spinners, ...STATIONS.map(s => s.ring), ...fieldObjs.flatMap(o => [o.gate, o.sign && o.sign.g]), facSign && facSign.g,
-    ...Object.values(grid).map(e => e.g), ...geese.map(g => g.g), ...RIVALS.flatMap(r => [r.npc, r.chest]), facPad]);
+    ...Object.values(grid).map(e => e.g), ...geese.map(g => g.g), ...RIVALS.flatMap(r => [r.npc, r.chest]), facPad, ...swans.map(s => s.g), STARS, SKY.sky, SKY.disc, facGrid]);
   scene.updateMatrixWorld(true);
   const buckets = new Map();
   (function walk(o){
@@ -2456,7 +2722,7 @@ $('playBtn').onclick = () => {
   started = true; $('start').classList.add('hidden'); $('hud').classList.remove('hidden');
   initAudio(); applyCrafts(); $('musBtn').textContent = 'Muziek: ' + (S.music === false ? 'uit' : 'aan');
   if(offlineGain > 0){ addMoney(offlineGain, true); toast(`Offline verdiend: ${eur(offlineGain)}`, '#3a8f5c'); offlineGain = 0; save(); }
-  lock(); updateHUD(); updateStations(); renderGoal();
+  lock(); updateHUD(); updateStations(); renderGoal(); drawClock(); drawVitals(); drawWeap();
   if(S.earned === 0) setTimeout(() => toast('Loop naar het hooi in de Weide en houd E ingedrukt', '#f2c14e'), 600);
 };
 
@@ -2524,7 +2790,8 @@ function frame(){
         else if(target.type === 'market') msg = S.bag.length ? `E: alles verkopen voor ${eur(bagValue())}` : 'Markt: hier verkoop je je vondsten';
         else if(target.type === 'field') msg = `E: ${FIELDS[target.i].n} kopen voor ${eur(FIELDS[target.i].cost)}`;
         else if(target.type === 'tractor') msg = 'F: instappen in je trekker';
-        else if(target.type === 'npc') msg = `E: praten met ${target.n.name}`;
+        else if(target.type === 'npc') msg = target.n.zzz && target.n.zzz.visible ? `${target.n.name} slaapt... (E: toch wakker maken)` : `E: ${target.n.role === 'food' ? 'eten kopen bij' : 'praten met'} ${target.n.name}`;
+        else if(target.type === 'bed') msg = isNight() ? 'E: slapen tot de ochtend (je leven wordt weer vol)' : `E: middagdutje van 2 uur (leven weer vol) · het is nu ${clockTxt()}`;
         else if(target.type === 'facbuy') msg = `E: fabrieksterrein kopen voor ${eur(FAC.cost)}`;
         else if(target.type === 'chest'){ const r = target.r, left = raidLeft(r);
           if(left > 0) msg = `De kist van ${r.name} is leeg. Kom over ${Math.ceil(left/60)} min terug`;
@@ -2552,14 +2819,20 @@ function frame(){
       camera.lookAt(head.x, head.y + .4, head.z);
     } else { camera.position.copy(head); camera.rotation.set(P.pitch, P.yaw, 0); }
 
+    if(!paused() && !sleeping) updateVitals(dt, (keys.ShiftLeft || keys.ShiftRight) && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD));
+    if(firing && S.crafted.gun && !TR.on && !paused() && !build) shoot();
+    { const W = curW(), fov = zoomHeld && W.zoom && S.crafted.gun && !build && !TR.on && !thirdPerson ? 22 : 70;
+      if(Math.abs(camera.fov - fov) > .05){ camera.fov += (fov - camera.fov) * Math.min(1, dt*12); camera.updateProjectionMatrix(); } }
+    updateDay(dt); updateSwans(dt, now);
     // automatisering loopt altijd door, ook als de schuur open is
     updateWorkers(dt, now);
     updateGold(dt);
     updateFactory(dt, now);
     updateRaids(dt, now); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateCompass(); updateWorld(dt, now);
-    rateTimer += dt; if(rateTimer > .5){ updateRate(); checkGoal(); updateStations(); rateTimer = 0; $('money').textContent = eur(S.money); if(menuOpen) $('mmoney').textContent = eur(S.money) + (S.stars ? `  ★${S.stars}` : ''); }
+    rateTimer += dt; if(rateTimer > .5){ drawClock(); drawVitals(); drawWeap(); updateRate(); checkGoal(); updateStations(); rateTimer = 0; $('money').textContent = eur(S.money); if(menuOpen) $('mmoney').textContent = eur(S.money) + (S.stars ? `  ★${S.stars}` : ''); }
     saveTimer += dt; if(saveTimer > 5){ save(); saveTimer = 0; }
   } else {
+    updateDay(0); updateSwans(dt, now);
     camera.position.set(Math.sin(now*.08)*40, 19, Math.cos(now*.08)*40 + 4);
     camera.lookAt(0, 0, 4);
     player.visible = false;
