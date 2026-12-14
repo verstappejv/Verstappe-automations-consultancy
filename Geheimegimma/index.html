@@ -193,6 +193,7 @@ body.building #toasts{bottom:180px}
 #nitro span{width:150px;height:12px;border:2px solid var(--ink);border-radius:7px;background:#fff;overflow:hidden}#nitro span i{display:block;height:100%;background:linear-gradient(90deg,#4ab4ff,#a0e0ff)}
 .relbar{height:14px;border:2px solid var(--ink);border-radius:8px;background:linear-gradient(90deg,#d63b2f,#f2c14e 50%,#7ccf43);position:relative;margin:5px 0}
 .relbar i{position:absolute;top:-5px;width:7px;height:20px;margin-left:-3px;background:#2b1d0e;border-radius:3px}
+#pauseFx{position:fixed;inset:0;background:rgba(10,14,30,.55);display:grid;place-items:center;z-index:60}#pauseFx .panel{padding:20px 34px;text-align:center}#pauseFx h1{margin:0 0 6px;font:44px 'Lilita One',sans-serif}#pauseFx p{font-weight:700;margin:0 0 14px}
 #sleepFx{position:fixed;inset:0;background:#05070f;pointer-events:none;opacity:0;transition:opacity 1.2s;display:grid;place-items:center;color:#fff;font:40px 'Lilita One',sans-serif;z-index:50}
 .vit{font-weight:900;margin:0 0 10px}
 </style>
@@ -200,6 +201,7 @@ body.building #toasts{bottom:180px}
 <body>
 <div id="game"></div>
 <div id="sleepFx"></div>
+<div id="pauseFx" class="hidden"><div class="panel"><h1>Gepauzeerd</h1><p>Alles staat stil: je knechten, machines, de klok en de dieven.</p><button id="resumeBtn">Verder spelen</button></div></div>
 <div id="nitro" class="panel hidden"><b>NITRO</b><span><i id="nitroFill"></i></span></div>
 <div id="pimp" class="panel hidden" role="dialog" aria-label="Pimp je rit"><div class="phead"><h2>Pimp je rit!</h2><b id="pmoney"></b><button id="pclose">Klaar</button></div><div id="ptabs"></div><div id="pbody"></div></div>
 
@@ -214,6 +216,7 @@ body.building #toasts{bottom:180px}
   </div>
   <div id="tools">
     <div id="clock" class="panel">Dag 1 · 08:00</div>
+    <button id="pauseBtn" title="Pauze (P)">Pauze</button>
     <button id="camBtn" title="Wissel camera (V)">Camera: ik</button>
     <button id="invBtn" title="Rugzak (I)">Rugzak</button>
     <button id="musBtn" title="Muziek aan/uit (M)">Muziek: aan</button>
@@ -251,7 +254,7 @@ body.building #toasts{bottom:180px}
       <kbd>M</kbd><span>muziek aan of uit</span>
     </div>
     <button id="playBtn">Spelen</button>
-    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 11.2</p>
+    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12</p>
   </div>
 </div>
 
@@ -356,10 +359,10 @@ const ITEMS = [
 // ---- Velden: mult = waarde-vermenigvuldiger, hard = hoe lang zoeken --
 const FIELDS = [
   {n:'Weide',       cost:0,      mult:1,   hard:1,   x:0,   z:36,  w:36, d:24, g:0xa8d070, hay:0xf2d27a},
-  {n:'Graanveld',   cost:3000,    mult:3,   hard:1.5, x:-46, z:8,   w:26, d:36, g:0xe0c878, hay:0xf5b04a},
-  {n:'Goudakker',   cost:60000,   mult:10,  hard:2.2, x:46,  z:8,   w:26, d:36, g:0xc09858, hay:0xffd84a},
-  {n:'Sterrenveld', cost:750000,  mult:35,  hard:3.2, x:46,  z:-46, w:28, d:28, g:0x8c9ad0, hay:0xe2ccff},
-  {n:'Maanveld',    cost:8000000, mult:120, hard:4.5, x:-46, z:-46, w:28, d:28, g:0x7a86a8, hay:0xc8f0ff},
+  {n:'Graanveld',   cost:3000,    mult:3,   hard:1.5, x:-56, z:8,   w:26, d:36, g:0xe0c878, hay:0xf5b04a},
+  {n:'Goudakker',   cost:60000,   mult:10,  hard:2.2, x:56,  z:8,   w:26, d:36, g:0xc09858, hay:0xffd84a},
+  {n:'Sterrenveld', cost:750000,  mult:35,  hard:3.2, x:56,  z:-50, w:28, d:28, g:0x8c9ad0, hay:0xe2ccff},
+  {n:'Maanveld',    cost:8000000, mult:120, hard:4.5, x:-56, z:-50, w:28, d:28, g:0x7a86a8, hay:0xc8f0ff},
 ];
 
 // ---- Werelden: als Godskind reis je naar een nieuwe wereld (zelfde spel, ander thema) --
@@ -571,6 +574,50 @@ function sign(lines, x, z, faceX, faceZ, bg='#fff8e7', fg='#2b1d0e', h=2.2){
   box(2.9,1.5,.15,tmat(0x8b6a43,'plankH',1,1),0,h-.3,0,g);
   scene.add(g); return {g, board};
 }
+
+// ---- Voertuig-bouwstenen: afgeronde vormen, banden met profiel ----------
+function rboxGeo(w, h, d, r){
+  r = Math.min(r, w/2 - .01, h/2 - .01, d/2 - .01);
+  const g = new THREE.BoxGeometry(w, h, d, 4, 4, 4), p = g.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3();
+  const hx = w/2 - r, hy = h/2 - r, hz = d/2 - r;
+  for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p, i); c.set(Math.max(-hx, Math.min(hx, v.x)), Math.max(-hy, Math.min(hy, v.y)), Math.max(-hz, Math.min(hz, v.z)));
+    v.sub(c); if(v.lengthSq() > 1e-8){ v.setLength(r); } c.add(v); p.setXYZ(i, c.x, c.y, c.z); }
+  g.computeVertexNormals(); return g; }
+function rbox(w, h, d, r, m, x, y, z, parent=scene){
+  const mesh = new THREE.Mesh(rboxGeo(w, h, d, r), typeof m === 'number' ? mat(m) : m); mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); return mesh; }
+const TREAD_MAT = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#262626'; g.fillRect(0,0,256,64); g.strokeStyle = '#3e3e3e'; g.lineWidth = 7;
+  for(let i=0;i<16;i++){ const x = i*16; g.beginPath(); g.moveTo(x, 2); g.lineTo(x + 9, 32); g.lineTo(x, 62); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return new THREE.MeshStandardMaterial({color:0xffffff, map:t, roughness:.95}); })();
+const SIDE_MAT = new THREE.MeshStandardMaterial({color:0x2e2e2e, roughness:.9});
+const GLASS = new THREE.MeshStandardMaterial({color:0xcfeeff, roughness:.1, metalness:.2, transparent:true, opacity:.35, depthWrite:false});
+const CHROME = new THREE.MeshStandardMaterial({color:0xe8eef4, roughness:.25, metalness:.5, emissive:0x22262a});
+const LAMP = new THREE.MeshStandardMaterial({color:0xfff6c8, emissive:0xffe08a, emissiveIntensity:.8});
+const TAIL = new THREE.MeshStandardMaterial({color:0xd62a2a, emissive:0x801010, emissiveIntensity:.8});
+const DARK = new THREE.MeshStandardMaterial({color:0x2a2a2e, roughness:.8});
+function wheel(g, wh, x, y, z, r, w, rimC){
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 22), [TREAD_MAT, SIDE_MAT, SIDE_MAT]); m.position.set(x, y, z); m.rotation.z = Math.PI/2; m.castShadow = true; g.add(m); wh.push({m, r});
+  const hb = cyl(r*.56, r*.56, w + .04, tmat(rimC,'metal',1,1).clone(), x, y, z, 14, g); hb.rotation.z = Math.PI/2; wh.push({m:hb, r, hub:true});
+  hb.add(new THREE.Mesh(new THREE.CylinderGeometry(r*.18, r*.22, w + .12, 8), CHROME));
+  for(let k=0;k<5;k++){ const a = k/5*Math.PI*2, b = new THREE.Mesh(new THREE.BoxGeometry(r*.1, w + .08, r*.1), DARK); b.position.set(Math.cos(a)*r*.36, 0, Math.sin(a)*r*.36); hb.add(b); }
+}
+function fender(g, x, y, z, r, w, m){ const f = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 16, 1, true, 0, Math.PI), m); f.material.side = THREE.DoubleSide; f.position.set(x, y, z); f.rotation.set(0, 0, Math.PI/2); f.rotation.order = 'ZXY'; f.castShadow = true; g.add(f); return f; }
+function lamp(g, x, y, z, r=.13, back=false){ const l = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .08, 12), back ? TAIL : LAMP); l.rotation.x = Math.PI/2; l.position.set(x, y, z); g.add(l); return l; }
+// statische onderdelen van een voertuig samenvoegen (minder draw calls)
+function mergeLocal(g, keep){
+  g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), buckets = new Map();
+  (function walk(o){ if(keep.has(o)) return;
+    if(o !== g && o.isMesh && !Array.isArray(o.material) && o.geometry.attributes.uv && o.geometry.attributes.normal){ const k = o.material.uuid + (o.castShadow ? 'c' : '');
+      if(!buckets.has(k)) buckets.set(k, {m:o.material, cs:o.castShadow, list:[]}); buckets.get(k).list.push(o); }
+    o.children.slice().forEach(walk); })(g);
+  buckets.forEach(b => { if(b.list.length < 2) return;
+    const geos = b.list.map(m => { const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); return q; });
+    const n = geos.reduce((a,q) => a + q.attributes.position.count, 0), pos = new Float32Array(n*3), nor = new Float32Array(n*3), uv = new Float32Array(n*2); let k = 0;
+    geos.forEach(q => { pos.set(q.attributes.position.array, k*3); nor.set(q.attributes.normal.array, k*3); uv.set(q.attributes.uv.array, k*2); k += q.attributes.position.count; q.dispose(); });
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos,3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor,3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv,2)); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, b.m); mesh.castShadow = b.cs; mesh.receiveShadow = true; g.add(mesh); b.list.forEach(m => m.parent.remove(m)); });
+}
+const keepSet = v => new Set([...v.wheels.map(w => w.m), v.driver, v.plough, v.flame, v.reel].filter(Boolean));
 
 // Lucht (kleurverloop) en grond
 const SKY = {};
@@ -862,7 +909,7 @@ function buildField(f, idx){
   fieldObjs[idx] = o;
 }
 FIELDS.forEach(buildField);
-path(0,0,0,24); path(0,0,-33,8); path(0,0,33,8); path(14,-4,46,-31); path(-14,-4,-46,-31); path(16,-6,20,-33);
+path(0,0,0,24); path(0,0,-43,8); path(0,0,43,8); path(14,-4,56,-35); path(-14,-4,-56,-35); path(16,-6,20,-33);
 
 function unlockField(i){
   const f = FIELDS[i], o = fieldObjs[i];
@@ -933,8 +980,9 @@ applyGear();
 const keys = {};
 let started = false, menuOpen = false, invOpen = false, thirdPerson = false, locked = false, dragging = false;
 const canvas = renderer.domElement;
-let pimpOpen = false;
-const paused = () => menuOpen || invOpen || talkOpen || pimpOpen;
+let pimpOpen = false, gamePaused = false;
+const paused = () => menuOpen || invOpen || talkOpen || pimpOpen || gamePaused;
+function setPause(on){ gamePaused = on; $('pauseFx').classList.toggle('hidden', !on); $('pauseBtn').textContent = on ? 'Verder' : 'Pauze'; if(on){ unlock(); save(); } }
 function lock(){ try{ const r = canvas.requestPointerLock(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
 function unlock(){ if(document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); for(const k in keys) keys[k] = false; }
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; });
@@ -967,6 +1015,8 @@ addEventListener('keydown', e => {
   if(e.code === 'KeyI' || e.code === 'Tab'){ if(talkOpen) closeTalk(); invOpen ? closeInv() : openInv(); return; }
   if(e.code === 'Escape'){ if(menuOpen) closeMenu(); if(invOpen) closeInv(); if(talkOpen) closeTalk(); if(pimpOpen) closePimp(); if(build) setBuild(false); return; }
   if(e.code === 'KeyM'){ toggleMusic(); return; }
+  if(e.code === 'KeyP' && !e.repeat){ setPause(!gamePaused); return; }
+  if(gamePaused){ if(e.code === 'Escape') setPause(false); return; }
   if(e.code === 'KeyK' && !paused()){ openMenu(STATIONS.find(st => st.crew)); return; }
   if(paused()) return;
   keys[e.code] = true;
@@ -991,6 +1041,7 @@ function toggleCam(){
   camLabel(); }
 function camLabel(){ $('camBtn').textContent = 'Camera: ' + (TR.on ? (driveFP ? 'stoel' : 'achter') : (thirdPerson ? 'achter' : 'ik')); }
 $('camBtn').onclick = toggleCam;
+$('pauseBtn').onclick = () => setPause(!gamePaused); $('resumeBtn').onclick = () => { setPause(false); lock(); };
 $('invBtn').onclick = $('bagbox').onclick = () => openInv();
 
 function collide(p, rad, skip, noStacks){
@@ -1130,19 +1181,22 @@ function interact(){
 // =====================================================================
 //  AUTOMATISERING: knechten (lopen naar de markt) en hooimachines
 // =====================================================================
-const workers = [];
+const workers = []; let machNight = false;
 let autoCash = 0, autoTimer = 0;
 const shirts = [0x3a8f5c, 0xe08a2e, 0x7b4fa0, 0x2a9bb3, 0xc94f7c];
 const sackMat = tmat(0xc9954f,'hay',1,1);
 function makeMachine(){
-  const g = new THREE.Group(), body = tmat(0x2f8f3a,'metal',1,1);
-  box(1.8,.9,2.6,body,0,1,0,g); box(1.3,1.2,1.2,tmat(0xbfe6ff,null,1,1,{metalness:.3,roughness:.3}),0,2.05,.4,g);
-  box(1.45,.15,1.35,body,0,2.7,.4,g);
+  const g = new THREE.Group(), body = tmat(0x2f8f3a,'metal',1,1), yel = tmat(0xf2c14e,'metal',1,1);
+  box(1.2,.3,2.8,DARK,0,.55,0,g); rbox(1.8,.9,2.6,.22,body,0,1.1,0,g);
+  box(1.3,1.15,1.2,GLASS,0,2.12,.4,g); [[-.62,-.18],[.62,-.18],[-.62,.98],[.62,.98]].forEach(([x,z]) => box(.08,1.15,.08,DARK,x,2.12,z,g));
+  rbox(1.5,.15,1.4,.06,body,0,2.75,.4,g); [-.5,.5].forEach(x => lamp(g, x, 2.72, -.32, .09)); [-.5,.5].forEach(x => lamp(g, x, 1.2, -1.32, .11));
+  cyl(.09,.09,1,CHROME,.6,2.3,1.1,8,g); [-.6,.6].forEach(x => lamp(g, x, 1.2, 1.32, .08, true));
   const wheels = [];
-  [[-1,.8,.8,.6],[1,.8,.8,.6],[-1,-.9,.5,.4],[1,-.9,.5,.4]].forEach(([x,z,r,w]) => { const wh = cyl(r,r,w,0x333333,x*(.9+w/2),r,z,14,g); wh.rotation.z = Math.PI/2; wheels.push(wh); });
-  const drum = cyl(.5,.5,2.4,tmat(0xf2c14e,'metal',2,1),0,.6,-1.7,10,g); drum.rotation.z = Math.PI/2;
-  cyl(.12,.12,1,0x444444,.6,2.3,1.1,8,g);
-  return {g, drum, wheels};
+  [[-1,.8,.8,.6],[1,.8,.8,.6],[-1,-.9,.5,.4],[1,-.9,.5,.4]].forEach(([x,z,r,w]) => { const wh = new THREE.Mesh(new THREE.CylinderGeometry(r,r,w,18), [TREAD_MAT, SIDE_MAT, SIDE_MAT]); wh.position.set(x*(.9+w/2),r,z); wh.rotation.z = Math.PI/2; wh.castShadow = true; g.add(wh);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(r*.55,r*.55,w+.04,10), yel); wh.add(rim); wheels.push(wh); });
+  const drum = cyl(.5,.5,2.4,yel,0,.6,-1.7,10,g); drum.rotation.z = Math.PI/2;
+  for(let k=0;k<4;k++){ const a = k/4*Math.PI*2, t = new THREE.Mesh(new THREE.BoxGeometry(.08,2.4,.12), DARK); t.position.set(Math.cos(a)*.5, 0, Math.sin(a)*.5); drum.add(t); }
+  mergeLocal(g, new Set([...wheels, drum])); return {g, drum, wheels};
 }
 function syncWorkers(){
   const nH = workers.filter(w => w.kind === 'helper').length, nM = workers.filter(w => w.kind === 'machine').length;
@@ -1184,7 +1238,7 @@ function buyTrf(fi){
   toast(`Trekkerveld ${fi+1} is van jou! Je kunt nu ${5*trfOwned()} hooimachines hebben (koop ze bij de trekker in de schuur).`, '#2f8f3a', true); SFX.coin(); save(); updateHUD(); return true;
 }
 // Maaiveld: een eigen graanveld voor de maaidorser (rechts van de Goudakker)
-const MAF = {x:88, z:14, w:39.2, d:32.2, cs:1.4};
+const MAF = {x:92, z:20, w:39.2, d:32.2, cs:1.4};
 MAF.nx = Math.round(MAF.w / MAF.cs); MAF.nz = Math.round(MAF.d / MAF.cs); MAF.grow = new Float32Array(MAF.nx * MAF.nz).fill(1);
 { const patch = new THREE.Mesh(new THREE.PlaneGeometry(MAF.w, MAF.d), tmat(0xc9a84a,'soil',MAF.w/4,MAF.d/4)); patch.rotation.x = -Math.PI/2; patch.position.set(MAF.x,.03,MAF.z); patch.receiveShadow = true; scene.add(patch);
   // een bosje graan: 7 dunne halmen met een aar erop, samengevoegd tot 1 vorm
@@ -1205,7 +1259,7 @@ MAF.nx = Math.round(MAF.w / MAF.cs); MAF.nz = Math.round(MAF.d / MAF.cs); MAF.gr
     colliders.push({b:[Math.min(x1,x2)-.15, Math.max(x1,x2)+.15, Math.min(z1,z2)-.15, Math.max(z1,z2)+.15]}); };
   fence(L,T,Rr,T); fence(Rr,T,Rr,B); fence(Rr,B,L,B); fence(L,T,L,MAF.z-5); fence(L,MAF.z+5,L,B);   // poort van 10 m aan de kant van de boerderij
   sign(['MAAIVELD','alleen voor de maaidorser'], L - 2, MAF.z - 7, 0, MAF.z - 7, '#f0c850', '#2b1d0e');
-  path(L, MAF.z, 59, MAF.z); }
+  path(L, MAF.z, 69, MAF.z); }
 const mafCell = k => [MAF.x - MAF.w/2 + (k % MAF.nx + .5)*MAF.cs, MAF.z - MAF.d/2 + (Math.floor(k / MAF.nx) + .5)*MAF.cs];
 function mafMatrices(){
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -1240,7 +1294,7 @@ function updateMaaiveld(dt){
 const GRAIN_CAP = 150, AUTOCOMB = 1500000;
 const ACP = {lane:0, dir:1, ld:1};
 function updateAutoCombine(dt, now){
-  if(!S.autoComb) return; const v = VEH.find(q => q.k === 'combine'); if(!v || v.on) return;
+  if(!S.autoComb || isNight()) return; const v = VEH.find(q => q.k === 'combine'); if(!v || v.on) return;
   const p = v.g.position; if(Math.abs(p.x - MAF.x) > MAF.w/2 + 2 || Math.abs(p.z - MAF.z) > MAF.d/2 + 2) return;
   const nl = Math.floor((MAF.d - 3) / 4.4), lz = MAF.z - MAF.d/2 + 2.6 + ACP.lane*4.4, x0 = MAF.x - MAF.w/2 + 3.2, x1 = MAF.x + MAF.w/2 - 3.2, tx = ACP.dir > 0 ? x1 : x0;
   if(Math.abs(p.x - tx) < 1.2){ ACP.lane += ACP.ld; if(ACP.lane >= nl || ACP.lane < 0){ ACP.ld = -ACP.ld; ACP.lane += 2*ACP.ld; } ACP.dir = -ACP.dir; return; }
@@ -1340,6 +1394,8 @@ function updateWorkers(dt, now){
   for(const w of workers){
     // --- hooimachine: blijft staan en oogst op afstand ---
     if(w.kind === 'machine'){
+      if(isNight()){ w.g.position.y = 0; if(!machNight){ machNight = true; if(started) toast('Het is nacht: de hooimachines en de maaidorser rusten uit tot de ochtend.', '#cfe0ff'); } continue; }
+      machNight = false;
       w.acc += machineSpeed({f:w.field}) * dt * .85;
       // rijdt heen en weer over zijn eigen baan op het trekkerveld
       const p = w.g.position, sp = 3.2 * (1 + .1*S.upg.turbo), x0 = w.F.x - w.F.w/2 + 3, x1 = w.F.x + w.F.w/2 - 3;
@@ -1681,8 +1737,8 @@ function checkGoal(){
 // Plekken waar geen bomen/gras mogen (dorp, weg, meer, wei, molen)
 function blocked(x,z){
   return (x>-45 && x<45 && z>-140 && z<-78) || (Math.abs(x)<6 && z>-86 && z<-27) || Math.hypot(x+104,z+100)<25 ||
-         (x>66 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+122)<9 || (x>5 && x<35 && z>-80 && z<-30) || (x>-34 && x<-13 && z>-60 && z<-28) ||
-         (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || Math.hypot(x-165,z+150) < 27 || Math.hypot(x+165,z+165) < 27 || (x>-26 && x<26 && z>52 && z<140) || (x>62 && x<114 && z>-8 && z<36) || (x>-148 && x<-70 && z>-18 && z<22) || (x>-68 && x<74 && z>-170 && z<-66) || (x>98 && x<214 && z>-136 && z<22);
+         (x>72 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+122)<9 || (x>5 && x<35 && z>-80 && z<-30) || (x>-34 && x<-13 && z>-60 && z<-28) ||
+         (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || Math.hypot(x-165,z+150) < 27 || Math.hypot(x+165,z+165) < 27 || (x>-26 && x<26 && z>52 && z<140) || (x>68 && x<116 && z>-2 && z<40) || (x>-158 && x<-80 && z>-18 && z<22) || (x>-68 && x<74 && z>-170 && z<-66) || (x>98 && x<214 && z>-136 && z<22);
 }
 
 // ---- Geluid: effecten en muziek (alles gemaakt met WebAudio) -------------
@@ -1880,7 +1936,7 @@ const MILL = {};
 { // dorpsplein, weg en huizen
   const sq = new THREE.Mesh(new THREE.CircleGeometry(16, 32), tmat(0xffffff,'dirt',6,6));
   sq.rotation.x = -Math.PI/2; sq.position.set(0,.02,-102); sq.receiveShadow = true; scene.add(sq);
-  path(0,-28,0,-87); path(-16,-102,-60,-100); path(24,-12,68,-30);
+  path(0,-28,0,-87); path(-16,-102,-60,-100); path(24,-12,74,-30);
   HOMES.gerrit = openHouse(24,-92,-Math.PI/2, 0xe8d6a8, 0x4a3b35, 'home');
   HOMES.fenna  = openHouse(-14,-124,0, 0xa8c8e0, 0x6b3f2f, 'home');
   HOMES.truus  = openHouse(16,-124,0, 0xf0b8b8, 0x3a3a4a, 'home');
@@ -2030,14 +2086,14 @@ const LAKE_COL = {c:[-104,-100,19.5], pier:[-93,-84.2,-101.2,-98.8]};
 }
 const cows = [], COWM = {w:new THREE.MeshStandardMaterial({color:0xf4f4ee, roughness:.95, flatShading:true}), b:new THREE.MeshStandardMaterial({color:0x222222, roughness:.95, flatShading:true})};
 { // koeienwei
-  const L = 70, Rr = 102, T = -60, B = -26, post = tmat(0x8b6a43,'plankV',.3,1), rail = tmat(0xb08a5a,'plankH',4,.2);
+  const L = 76, Rr = 102, T = -60, B = -26, post = tmat(0x8b6a43,'plankV',.3,1), rail = tmat(0xb08a5a,'plankH',4,.2);
   [[L,T,Rr,T],[Rr,T,Rr,B],[Rr,B,L,B],[L,B,L,T]].forEach(([x1,z1,x2,z2]) => {
     const len = Math.hypot(x2-x1,z2-z1), n = Math.round(len/3), horiz = Math.abs(x2-x1) > 1;
     for(let i=0;i<=n;i++) box(.24,1.3,.24,post,x1+(x2-x1)*i/n,.65,z1+(z2-z1)*i/n);
     [.5,1].forEach(y => box(horiz?len:.1,.15,horiz?.1:len,rail,(x1+x2)/2,y,(z1+z2)/2));
     colliders.push({b:[Math.min(x1,x2)-.15, Math.max(x1,x2)+.15, Math.min(z1,z2)-.15, Math.max(z1,z2)+.15]}); });
   for(let i=0;i<6;i++){
-    const g = new THREE.Group(); g.position.set(rnd(74,98),0,rnd(-56,-30)); scene.add(g);
+    const g = new THREE.Group(); g.position.set(rnd(80,98),0,rnd(-56,-30)); scene.add(g);
     const wht = COWM.w, blk = COWM.b;
     box(1.1,.9,2,wht,0,1.2,0,g); box(.6,.5,.7,blk,.3,1.45,.3,g).scale.set(1,1,1); box(1.12,.4,.6,blk,0,1.1,-.5,g);
     box(.6,.6,.7,wht,0,1.5,-1.2,g); box(.5,.25,.2,0xf2a0a0,0,1.3,-1.58,g); box(.15,.2,.15,0xeeeecc,-.25,1.85,-1.1,g); box(.15,.2,.15,0xeeeecc,.25,1.85,-1.1,g);
@@ -2341,23 +2397,33 @@ $('talk').onclick = e => { if(e.target.id === 'talk') closeTalk(); };
 // ---- Jouw eigen trekker --------------------------------------------------
 function makeTractor(){
   const g = new THREE.Group(), red = tmat(0xc8302a,'metal',1,1).clone(), dark = tmat(0x2b2b2b), yel = tmat(0xf2c14e,'metal',1,1).clone();
-  box(1.6,1,3.2,red,0,1.2,-.2,g); box(1.3,.6,1.4,red,0,1.9,-1.1,g);                     // motorkap
-  box(1.9,.25,1.8,dark,0,1.55,1,g);                                                    // vloer cabine
-  [[-.85,.25],[.85,.25],[-.85,1.75],[.85,1.75]].forEach(([x,z]) => box(.12,1.9,.12,dark,x,2.55,z,g));
-  box(2,.15,1.8,red,0,3.5,1,g);                                                        // dak
-  box(.6,.5,.6,tmat(0x5a3a2a),0,1.95,1.2,g);                                          // stoel
+  box(1,.35,3.4,DARK,0,.75,-.1,g);                                                            // chassis
+  rbox(1.5,1,2.7,.2,red,0,1.25,-.55,g);                                                       // motorkap
+  rbox(1.3,.62,1.45,.22,red,0,1.9,-1.1,g);                                                   // bovenkap
+  box(1.16,.78,.06,DARK,0,1.2,-1.92,g); [0,1,2,3].forEach(i => box(1.1,.05,.07,CHROME,0,.9 + i*.18,-1.95,g));   // grille
+  [-.5,.5].forEach(x => lamp(g, x, 1.62, -1.92, .12));
+  [-1,1].forEach(sd => { for(let i=0;i<4;i++) box(.04,.32,.1,DARK,sd*.76,1.3,-1.4 + i*.22,g); });  // luchtroosters
+  box(1.5,.5,.35,DARK,0,.75,-2.05,g); [-.45,0,.45].forEach(x => box(.3,.42,.05,0xf2c14e,x,.75,-2.24,g));    // frontgewicht
+  cyl(.1,.1,1.3,CHROME,.55,2.5,-1.4,8,g); cyl(.14,.12,.12,DARK,.55,3.2,-1.4,8,g);           // uitlaat
+  box(1.9,.22,1.8,dark,0,1.55,1,g);                                                          // vloer cabine
+  [[-.85,.25],[.85,.25],[-.85,1.75],[.85,1.75]].forEach(([x,z]) => box(.12,1.9,.12,DARK,x,2.55,z,g));
+  box(1.6,1.7,.04,GLASS,0,2.55,.25,g); box(1.6,1.5,.04,GLASS,0,2.65,1.75,g); [-1,1].forEach(sd => box(.04,1.5,1.4,GLASS,sd*.85,2.65,1,g));
+  rbox(2.1,.2,2,.08,red,0,3.5,1,g); [-.7,.7].forEach(x => lamp(g, x, 3.46, -.02, .1));      // dak met werklampen
+  box(.6,.12,.6,0x5a3a2a,0,1.75,1.25,g); box(.6,.6,.1,0x5a3a2a,0,2.05,1.55,g);               // stoel
+  const sw = new THREE.Mesh(new THREE.TorusGeometry(.22,.035,6,16), DARK); sw.position.set(0,2.35,.55); sw.rotation.x = -1; g.add(sw); cyl(.03,.03,.5,DARK,0,2.1,.45,6,g).rotation.x = -.5;
+  box(1.2,.3,.25,DARK,0,1.85,.35,g);                                                         // dashboard
+  [-1,1].forEach(sd => { fender(g, sd*1.1, 1.2, 1.2, 1.2, .78, red); fender(g, sd*1, .62, -1.4, .7, .5, red); box(.3,.08,.4,DARK,sd*.95,.95,.3,g); });   // spatborden + treeplank
+  [-.55,.55].forEach(x => lamp(g, x, 1.35, 1.95, .09, true));
+  box(.3,.3,.5,DARK,0,.75,1.85,g);                                                          // trekhaak
   const wheels = [];
-  [[-1.1,1.2,1.05,.7],[1.1,1.2,1.05,.7],[-1,-1.4,.6,.45],[1,-1.4,.6,.45]].forEach(([x,z,r,w]) => {
-    const wh = cyl(r,r,w,dark,x,r,z,16,g); wh.rotation.z = Math.PI/2; wheels.push({m:wh, r});
-    const hub = cyl(r*.45,r*.45,w+.02,yel,x,r,z,10,g); hub.rotation.z = Math.PI/2; wheels.push({m:hub, r, hub:true}); });
-  cyl(.1,.1,1.3,0x444444,.55,2.5,-1.4,8,g);                                           // uitlaat
-  box(1.4,.5,.1,0xffe680,0,1.4,-1.82,g);                                               // grille
+  [[-1.1,1.2,1.05,.7],[1.1,1.2,1.05,.7],[-1,-1.4,.6,.45],[1,-1.4,.6,.45]].forEach(([x,z,r,w]) => wheel(g, wheels, x, r, z, r, w, 0xf2c14e));
+  wheels.filter(w => w.hub).forEach(w => w.m.material = yel);
   const driver = new THREE.Group(); farmer(0xd63b2f, driver); driver.position.set(0,1.4,1.1); driver.rotation.y = 0; driver.scale.setScalar(.9); g.add(driver); driver.visible = false;
   const plough = new THREE.Group(); plough.position.set(0,0,2.6); g.add(plough); plough.visible = false;
   box(2.6,.25,.25,tmat(0x5f6a75,'metal',1,1),0,.9,0,plough); box(.2,.2,1,tmat(0x5f6a75),0,.9,-.6,plough);
   [-.9,0,.9].forEach(x => { const sh = box(.15,.9,.7,tmat(0xc0c7cf,null,1,1,{metalness:.6,roughness:.3}),x,.45,.3,plough); sh.rotation.x = -.4; });
   const flame = new THREE.Mesh(new THREE.ConeGeometry(.18,.7,8), new THREE.MeshBasicMaterial({color:0xff8a1a})); flame.position.set(.55,3.45,-1.4); g.add(flame); flame.visible = false;
-  return {g, wheels, driver, plough, flame, body:red, hub:yel, bodyMap:red.map};
+  const T = {g, wheels, driver, plough, flame, body:red, hub:yel, bodyMap:red.map}; mergeLocal(g, keepSet(T)); return T;
 }
 let TR = Object.assign(makeTractor(), {k:'tractor', on:false, speed:0, yaw:Math.PI*.8, full:0, smoke:0, vy:0, jy:0});
 TR.g.position.set(-11,0,-5); TR.g.rotation.y = TR.yaw; scene.add(TR.g);
@@ -2383,31 +2449,59 @@ const VEH_ICON = {
   monster:`<rect x="5" y="8" width="22" height="8" rx="2" fill="#7b4fa0" ${K}/><rect x="10" y="4" width="11" height="5" fill="#bfe6ff" ${K}/><circle cx="9" cy="23" r="6" fill="#3b3b3b" ${K}/><circle cx="23" cy="23" r="6" fill="#3b3b3b" ${K}/><circle cx="9" cy="23" r="2.5" fill="#d63b2f"/><circle cx="23" cy="23" r="2.5" fill="#d63b2f"/>`,
 };
 function seatDriver(g, y, z, sc=.9){ const d = new THREE.Group(); farmer(0xd63b2f, d); d.position.set(0,y,z); d.rotation.y = 0; d.scale.setScalar(sc); g.add(d); d.visible = false; return d; }
-function wheel(g, wh, x, y, z, r, w, rimC){ const m = cyl(r,r,w,tmat(0x2b2b2b),x,y,z,16,g); m.rotation.z = Math.PI/2; wh.push({m, r}); const hb = cyl(r*.5,r*.5,w+.02,tmat(rimC,'metal',1,1).clone(),x,y,z,10,g); hb.rotation.z = Math.PI/2; wh.push({m:hb, r, hub:true}); }
 const VMODEL = {
   quad: () => { const g = new THREE.Group(), wh = [], c = tmat(0x2a9bb3,'metal',1,1).clone();
-    box(1.2,.5,2,c,0,.8,0,g); box(1,.25,.9,tmat(0x2b2b2b),0,1.15,.35,g); box(1.3,.15,.6,c,0,1.05,-.9,g); box(1.3,.15,.6,c,0,1.05,.95,g);
-    box(.9,.08,.08,0x444444,0,1.45,-.65,g); box(.08,.4,.08,0x444444,0,1.25,-.65,g);
+    box(.7,.3,2.1,DARK,0,.55,0,g);
+    rbox(1.1,.55,1.5,.2,c,0,.85,-.15,g); rbox(.9,.35,.8,.15,c,0,1.15,-.55,g);                   // tank en neus
+    rbox(.75,.22,.95,.1,tmat(0x2b2b2b,'leaf',1,1),0,1.17,.45,g);                                  // zadel
+    [-1,1].forEach(sd => { fender(g, sd*.75, .5, -.75, .55, .42, c); fender(g, sd*.75, .5, .75, .55, .42, c); });
+    box(1.3,.06,.5,DARK,0,1.12,-1.05,g); box(1.3,.06,.5,DARK,0,1.12,1.05,g);                     // bagagerekken
+    [-.4,0,.4].forEach(x => { box(.04,.04,.5,DARK,x,1.17,-1.05,g); box(.04,.04,.5,DARK,x,1.17,1.05,g); });
+    cyl(.04,.04,1,CHROME,0,1.45,-.65,8,g).rotation.z = Math.PI/2; cyl(.05,.05,.4,DARK,0,1.27,-.6,6,g);
+    [-.5,.5].forEach(x => { cyl(.055,.055,.2,DARK,x,1.45,-.65,8,g).rotation.z = Math.PI/2; });
+    [-.28,.28].forEach(x => lamp(g, x, 1.08, -.96, .1)); lamp(g, 0, .95, 1.31, .08, true);
+    cyl(.07,.07,.5,CHROME,.35,.7,.95,8,g).rotation.x = Math.PI/2;
     [[-.75,-.75],[.75,-.75],[-.75,.75],[.75,.75]].forEach(([x,z]) => wheel(g, wh, x, .42, z, .42, .4, 0xc0c7cf));
-    return {g, wheels:wh, body:c, driver:seatDriver(g,.75,.35,.85)}; },
-  tub: () => { const g = new THREE.Group(), wh = [], wht = tmat(0xfbfbf6,null,1,1,{roughness:.3}).clone();
-    box(1.5,.9,2.6,wht,0,1,0,g); box(1.2,.1,2.2,tmat(0x7fc8f0,null,1,1,{roughness:.1}),0,1.4,0,g);
-    cyl(.05,.05,.9,tmat(0xc0c7cf,'metal',1,1),0,1.8,-1.1,6,g); box(.4,.08,.08,tmat(0xc0c7cf,'metal',1,1),0,2.25,-1,g);
-    [[-.4,.6],[.45,-.5]].forEach(([x,z]) => { const d = new THREE.Mesh(new THREE.SphereGeometry(.16,8,6), tmat(0xffd700)); d.position.set(x,1.55,z); g.add(d); box(.1,.06,.12,0xff8a1a,x,1.55,z-.17,g); });
+    const V = {g, wheels:wh, body:c, driver:seatDriver(g,.75,.35,.85)}; mergeLocal(g, keepSet(V)); return V; },
+  tub: () => { const g = new THREE.Group(), wh = [], wht = tmat(0xfbfbf6,null,1,1,{roughness:.25}).clone(), gold = tmat(0xd4a017,null,1,1,{metalness:.5, roughness:.3, emissive:0x3a2a00});
+    rbox(1.55,.95,2.7,.4,wht,0,1.05,0,g); rbox(1.62,.12,2.78,.06,wht,0,1.5,0,g);                 // badkuip met rand
+    box(1.25,.06,2.3,tmat(0x7fc8f0,null,1,1,{roughness:.05, metalness:.1, emissive:0x10304a}),0,1.42,0,g);   // water
+    for(let i=0;i<7;i++){ const b = new THREE.Mesh(new THREE.SphereGeometry(rnd(.1,.18),8,6), wht); b.position.set(rnd(-.5,.5),1.48,rnd(-.9,.9)); g.add(b); }   // schuim
+    cyl(.05,.05,.8,gold,0,1.85,-1.15,8,g); const sp = cyl(.05,.05,.45,gold,0,2.22,-.98,8,g); sp.rotation.x = Math.PI/2; cyl(.09,.06,.12,gold,0,2.16,-.76,8,g);
+    [-.25,.25].forEach(x => { const k = cyl(.07,.07,.08,gold,x,1.85,-1.18,8,g); k.rotation.x = Math.PI/2; });
+    [[-.4,.6],[.45,-.5],[.1,.1]].forEach(([x,z]) => { const d = new THREE.Mesh(new THREE.SphereGeometry(.16,10,8), tmat(0xffd700)); d.position.set(x,1.55,z); g.add(d);
+      const hd = new THREE.Mesh(new THREE.SphereGeometry(.1,8,6), tmat(0xffd700)); hd.position.set(x,1.73,z-.1); g.add(hd); box(.1,.05,.12,0xff8a1a,x,1.72,z-.22,g); });
+    [[-.6,-1],[.6,-1],[-.6,1],[.6,1]].forEach(([x,z]) => { const f = new THREE.Mesh(new THREE.SphereGeometry(.13,8,6), gold); f.position.set(x,.62,z); g.add(f); });   // pootjes
+    [-.4,.4].forEach(x => lamp(g, x, 1.1, -1.36, .1)); [-.4,.4].forEach(x => lamp(g, x, 1.1, 1.36, .08, true));
     [[-.85,-.9],[.85,-.9],[-.85,.9],[.85,.9]].forEach(([x,z]) => wheel(g, wh, x, .35, z, .35, .25, 0xd4a017));
-    return {g, wheels:wh, body:wht, driver:seatDriver(g,.95,.3,.85)}; },
+    const V = {g, wheels:wh, body:wht, driver:seatDriver(g,.95,.3,.85)}; mergeLocal(g, keepSet(V)); return V; },
   combine: () => { const g = new THREE.Group(), wh = [], gr = tmat(0x3a9a3a,'metal',1,1).clone(), yel = tmat(0xf2c14e,'metal',1,1);
-    box(2.4,1.8,4,gr,0,1.9,.4,g); box(1.6,1.4,1.4,tmat(0xbfe6ff,null,1,1,{metalness:.3,roughness:.3}),0,3.4,-.8,g); box(1.8,.15,1.6,gr,0,4.15,-.8,g);
-    box(4.2,.6,1.2,yel,0,.8,-2.4,g); const reel = cyl(.45,.45,4,yel,0,1.2,-2.7,10,g); reel.rotation.z = Math.PI/2;
-    cyl(.25,.25,2.4,gr,1.4,3,1.6,8,g).rotation.z = .9;
+    rbox(2.4,1.8,4,.25,gr,0,1.9,.4,g); rbox(2.2,.9,2.4,.3,gr,0,3.1,.9,g);                         // romp en graantank
+    box(1.7,.06,2.2,yel,0,3.58,.9,g);
+    box(1.6,1.4,1.4,GLASS,0,3.4,-.8,g); [[-.78,-1.48],[.78,-1.48],[-.78,-.12],[.78,-.12]].forEach(([x,z]) => box(.08,1.4,.08,DARK,x,3.4,z,g));   // cabine
+    rbox(1.9,.18,1.7,.08,gr,0,4.15,-.8,g); [-.6,0,.6].forEach(x => lamp(g, x, 4.1, -1.66, .1));
+    box(4.2,.6,1.2,yel,0,.8,-2.4,g); box(4.2,.08,1.3,yel,0,1.12,-2.4,g); for(let i=-1.9;i<=1.9;i+=.25) box(.06,.1,.5,CHROME,i,.5,-3.05,g);   // maaibord met messen
+    const reel = new THREE.Group(); reel.position.set(0,1.25,-2.75); g.add(reel); cyl(.08,.08,4,DARK,0,0,0,8,reel).rotation.z = Math.PI/2;
+    for(let k=0;k<5;k++){ const a = k/5*Math.PI*2, b = box(4,.06,.06,yel,0,Math.cos(a)*.45,Math.sin(a)*.45,reel); }
+    [-2,2].forEach(x => { const s = cyl(.46,.46,.06,yel,x,0,0,10,reel); s.rotation.z = Math.PI/2; });
+    const au = cyl(.22,.22,2.6,gr,1.5,3.1,1.5,8,g); au.rotation.z = .9;   // losbuis
+    for(let i=0;i<5;i++) box(.5,.05,.12,DARK,-1.25,.9 + i*.45,-.6,g); [-1,1].forEach(sd => box(.05,2.2,.05,DARK,-1.25 + sd*.25,1.8,-.6,g));   // ladder
+    [-.7,.7].forEach(x => lamp(g, x, 1.4, 2.42, .1, true));
+    [-1,1].forEach(sd => fender(g, sd*1.3, 1, -.6, 1.05, .62, gr));
     [[-1.3,-.6,.95,.6],[1.3,-.6,.95,.6],[-1.2,1.7,.6,.45],[1.2,1.7,.6,.45]].forEach(([x,z,r,w]) => wheel(g, wh, x, r, z, r, w, 0xf2c14e));
-    return {g, wheels:wh, body:gr, driver:seatDriver(g,2.7,-.8), reel}; },
+    const V = {g, wheels:wh, body:gr, driver:seatDriver(g,2.7,-.8), reel}; mergeLocal(g, keepSet(V)); return V; },
   monster: () => { const g = new THREE.Group(), wh = [], c = tmat(0x7b4fa0,'metal',1,1).clone();
-    box(2.2,1,3.6,c,0,2.3,0,g); box(2,.9,1.6,c,0,3.2,.3,g); box(1.8,.6,.1,tmat(0xbfe6ff,null,1,1,{metalness:.3,roughness:.3,transparent:true,opacity:.3}),0,3.2,-.52,g);
-    box(2.3,.3,.2,0xc0c7cf,0,1.9,-1.9,g); [-.6,.6].forEach(x => box(.35,.2,.05,0xfff6c8,x,2.5,-1.85,g));
-    box(.2,1.3,.2,0x444444,-.8,1.4,0,g); box(.2,1.3,.2,0x444444,.8,1.4,0,g);
+    box(1.4,.3,3.4,DARK,0,1.35,0,g); [-.8,.8].forEach(x => { box(.18,1.1,.18,CHROME,x,1.55,-1.2,g); box(.18,1.1,.18,CHROME,x,1.55,1.2,g); });   // vering
+    rbox(2.3,.9,3.7,.25,c,0,2.3,0,g); rbox(2,.95,1.7,.3,c,0,3.2,.35,g);                           // carrosserie en cabine
+    box(1.8,.62,.06,GLASS,0,3.25,-.52,g); [-1,1].forEach(sd => box(.06,.55,1.1,GLASS,sd*1.0,3.25,.35,g)); box(1.7,.5,.06,GLASS,0,3.25,1.22,g);
+    box(2.0,.12,1.2,DARK,0,2.8,1.4,g);                                                           // laadbak
+    rbox(2.4,.35,.3,.1,CHROME,0,1.95,-1.95,g); [-.7,0,.7].forEach(x => box(.1,.6,.1,CHROME,x,2.2,-1.98,g));   // bullbar
+    [-.65,.65].forEach(x => lamp(g, x, 2.45, -1.87, .15)); [-.75,.75].forEach(x => lamp(g, x, 2.4, 1.87, .12, true));
+    [-.6,-.2,.2,.6].forEach(x => lamp(g, x, 3.72, -.4, .09));                                  // daklampen
+    [-1,1].forEach(sd => { fender(g, sd*1.3, 2, -1.2, 1.15, .95, c); fender(g, sd*1.3, 2, 1.2, 1.15, .95, c); });
+    [-.5,.5].forEach(x => { cyl(.1,.1,1.4,CHROME,x,3.5,1.9,8,g); });                              // stapels
     [[-1.35,-1.2],[1.35,-1.2],[-1.35,1.2],[1.35,1.2]].forEach(([x,z]) => wheel(g, wh, x, 1.05, z, 1.05, .9, 0xd63b2f));
-    return {g, wheels:wh, body:c, driver:seatDriver(g,2.6,.3)}; },
+    const V = {g, wheels:wh, body:c, driver:seatDriver(g,2.6,.3)}; mergeLocal(g, keepSet(V)); return V; },
 };
 function spawnVehicle(k){
   const v = Object.assign(VMODEL[k](), {k, def:VDEF[k], on:false, speed:0, yaw:0, full:0, smoke:0, vy:0, jy:0}), [x,z] = VSLOT[k];
@@ -2963,9 +3057,9 @@ function updateWorld(dt, now){
   if(MILL.hub){ MILL.sp = (MILL.sp || .6) + ((MILL.spin || .6) - (MILL.sp || .6)) * Math.min(1, dt); MILL.hub.rotation.z += dt*MILL.sp; }
   if(FORGE.light){ FORGE.light.intensity = 1 + Math.sin(now*13)*.25 + Math.random()*.2; }
   cows.forEach(c => { const p = c.g.position, dx = c.tx-p.x, dz = c.tz-p.z, d = Math.hypot(dx,dz);
-    if(c.gone){ c.gone -= dt; if(c.gone <= 0){ c.gone = 0; c.dead = 0; c.g.visible = true; c.g.rotation.set(0,0,0); p.set(rnd(74,98), 0, rnd(-56,-30)); } return; }
+    if(c.gone){ c.gone -= dt; if(c.gone <= 0){ c.gone = 0; c.dead = 0; c.g.visible = true; c.g.rotation.set(0,0,0); p.set(rnd(80,98), 0, rnd(-56,-30)); } return; }
     if(c.dead){ c.dead += dt; if(c.dead > 4){ p.y -= dt*.8; } if(c.dead > 5.5){ c.g.visible = false; c.gone = 120; } return; }
-    if(d < .3){ c.t -= dt; if(c.t < 0){ c.tx = rnd(74,98); c.tz = rnd(-56,-30); c.t = rnd(3,9); } c.legs.forEach(l => l.rotation.x = 0); }
+    if(d < .3){ c.t -= dt; if(c.t < 0){ c.tx = rnd(80,98); c.tz = rnd(-56,-30); c.t = rnd(3,9); } c.legs.forEach(l => l.rotation.x = 0); }
     else { p.x += dx/d*.8*dt; p.z += dz/d*.8*dt; c.g.rotation.y = Math.atan2(dx,dz) + Math.PI; c.legs.forEach((l,i) => l.rotation.x = Math.sin(now*6 + i*Math.PI)*.35); } });
   chirpT -= dt; if(chirpT < 0){ chirpT = rnd(3,9); if(P.pos.z > -16 || P.pos.z < -29 || Math.abs(P.pos.x) > 11) SFX.chirp(); }
   mooT -= dt; if(mooT < 0){ mooT = rnd(10,25); const c = cows[Math.floor(Math.random()*cows.length)]; if(Math.hypot(c.g.position.x-P.pos.x, c.g.position.z-P.pos.z) < 45) SFX.moo(); }
@@ -3619,7 +3713,7 @@ function defendTick(w, dt, now){
 // =====================================================================
 //  SCHIETBAAN met schiet-challenges
 // =====================================================================
-const RANGE = {x:-74, z:2};                  // de toonbank; je schiet naar het westen
+const RANGE = {x:-84, z:2};                  // de toonbank; je schiet naar het westen
 const CHAL = [
   {k:'brons', n:'Brons',  bg:'#e8b080', cnt:12, need:9,  time:36, up:2.6, d0:22, d1:38, move:0,   sz:.7,   prize:4000,   mult:10,  d:'Kleine stilstaande schijven die snel weer zakken.'},
   {k:'zilver',n:'Zilver', bg:'#d8dde4', cnt:14, need:11, time:36, up:2,   d0:35, d1:55, move:3.5, sz:.55, prize:30000,  mult:30,  d:'Schijven die heen en weer schuiven.'},
@@ -3636,7 +3730,7 @@ clearTrees(RANGE.x - 30, RANGE.z, 40);
   box(.5,6,32,tmat(0x9a7a5a,'plankV',8,2),RANGE.x - 70,3,RANGE.z); colliders.push({b:[RANGE.x - 70.4, RANGE.x - 69.6, RANGE.z - 16, RANGE.z + 16]});   // kogelvanger
   const m = new THREE.Mesh(new THREE.PlaneGeometry(4,1.6), new THREE.MeshBasicMaterial({map:signTex(['SCHIETBAAN','challenges'],'#fff8e7','#d63b2f')}));
   m.position.set(RANGE.x - .3, 4.7, RANGE.z); m.rotation.y = Math.PI/2; scene.add(m); box(4.2,1.8,.1,post,RANGE.x - .38,4.7,RANGE.z).rotation.y = Math.PI/2;
-  path(RANGE.x + 2, RANGE.z, -59, RANGE.z); }
+  path(RANGE.x + 2, RANGE.z, -69, RANGE.z); }
 const ringTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   [[62,'#2b1d0e'],[58,'#fff'],[46,'#e02a1a'],[34,'#fff'],[22,'#e02a1a'],[10,'#fff']].forEach(([r,f]) => { g.fillStyle = f; g.beginPath(); g.arc(64,64,r,0,7); g.fill(); });
   return new THREE.CanvasTexture(c); })();
@@ -4368,7 +4462,7 @@ addEventListener('resize', resize); resize();
 
 function frame(){
   requestAnimationFrame(frame);
-  const rawDt = clock.getDelta(), dt = Math.min(rawDt, .05), now = performance.now()/1000;
+  const rawDt = clock.getDelta(), dt = gamePaused ? 0 : Math.min(rawDt, .05), now = performance.now()/1000;
   adaptQuality(Math.min(rawDt, .5));
 
   if(started){
