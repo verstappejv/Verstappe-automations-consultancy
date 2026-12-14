@@ -356,7 +356,7 @@ const SAVE_KEY = 'hooibergHoeve.v1';
 const fresh = () => ({money:0, bag:[], upg:Object.fromEntries(UPG.map(u => [u.k,0])), fields:FIELDS.map((f,i) => i===0),
   found:{}, earned:0, run:0, stars:0, autoRate:0, last:0, goal:0,
   parts:{}, crafted:{}, stats:{crows:0, plough:0, drive:0, facSold:0, packed:0}, q:{fenna:0, truus:0}, talked:{}, music:true, fac:{own:false, cells:[], v:2}, gun:{}, raidAt:{}, crew:[],
-  hp:100, food:100, time:8, day:1, weap:{}, wsel:'cork'});
+  hp:100, food:100, time:8, day:1, weap:{}, wsel:'cork', veh:{}, tune:{}, tuneOff:{}, paint:'red', armed:{}, vh:[], kh:[]});
 function load(){
   try{
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -887,8 +887,8 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if(e.code === 'KeyF' && !e.repeat){
     if(TR.on) exitTractor();
-    else if(Math.hypot(TR.g.position.x-P.pos.x, TR.g.position.z-P.pos.z) < 4.5){ if(build) setBuild(false); enterTractor(); }
-    else toast('Loop eerst naar je trekker', '#fff'); }
+    else { const v = nearVehicle(); if(v) enterVehicle(v); else toast('Loop eerst naar je trekker (of een ander voertuig)', '#fff'); } }
+  if(e.code === 'KeyH' && TR.on && TR === TRACTOR && tuneOn('horn')) hornTractor();
   if(e.code === 'KeyB' && !e.repeat && !TR.on){
     if(build) setBuild(false); else if(nearFactory(10)) setBuild(true); else toast('Loop naar je fabrieksterrein achter de schuur om te bouwen', '#fff'); }
   if(build){ if(e.code === 'KeyR') rotateAim(); const d = +e.key; if(d >= 1 && d <= PIECES.length){ buildSel = d-1; makeGhost(); renderBuildBar(); } }
@@ -998,12 +998,13 @@ function findTarget(){
   stacks.forEach(s => { if(s.g.visible && s.grow >= 1) consider({type:'stack', s}, s.x, s.z, s.r + 2.2); });
   STATIONS.forEach(st => consider({type:'station', st}, st.ix, st.iz, 1.9));
   consider({type:'market'}, MARKET.x, MARKET.z, 4.2);
-  if(!TR.on) consider({type:'tractor'}, TR.g.position.x, TR.g.position.z, 3.8);
+  if(!TR.on) VEH.forEach(v => consider({type:'tractor', v}, v.g.position.x, v.g.position.z, 2.1 + v.def.rad));
   NPCS.forEach(n => consider({type:'npc', n}, n.g.position.x, n.g.position.z, 3.2));
   if(!S.fac.own) consider({type:'facbuy'}, facSignPos.x, facSignPos.z, 3.8);
   hoppers.forEach(h => consider({type:'hopper', h}, h.g.position.x, h.g.position.z, 2.8));
   RIVALS.forEach(r => consider({type:'chest', r}, r.cx, r.cz, 2.8));
   consider({type:'bed'}, HOMES.me.bedSide.x, HOMES.me.bedSide.z, 2.4);
+  plots.forEach(p => { if(p.marker) consider({type:'plot', p}, p.x, p.z, 5.2); });
   fieldObjs.forEach((o,i) => { if(!S.fields[i] && o.sign) consider({type:'field', i}, o.sign.pos.x, o.sign.pos.z, 3.8); });
   return best;
 }
@@ -1013,10 +1014,12 @@ function interact(){
   else if(target.type === 'market') sell();
   else if(target.type === 'field'){ if(!unlockField(target.i)) toast(`Je hebt ${eur(FIELDS[target.i].cost)} nodig`, '#fff'); }
   else if(target.type === 'npc') openTalk(target.n);
-  else if(target.type === 'tractor') enterTractor();
+  else if(target.type === 'tractor') enterVehicle(target.v);
   else if(target.type === 'facbuy'){ if(!buyFactory()) toast(`Je hebt ${eur(FAC.cost)} nodig`, '#fff'); }
   else if(target.type === 'hopper') dumpBag(target.h);
   else if(target.type === 'bed') sleep();
+  else if(target.type === 'plot') buildPlot(target.p);
+  else if(target.type === 'chest' && target.r.kind === 'grab') grabPrize(target.r);
   else if(target.type === 'stack' && target.s.crow) scareCrow(target.s.crow, false);
 }
 
@@ -1044,7 +1047,9 @@ function syncWorkers(){
     const sack = box(.55,.6,.35,sackMat,0,1.5,.35,g); sack.visible = false;   // mand op de rug
     g.position.set(BARN.x + rnd(-4,4), 0, BARN.z + 10); scene.add(g);
     const bale = box(.75,.5,.55,tmat(0xf2d27a,'hay',1,1),0,2.05,.1,g); bale.visible = false;     // of een hooibaal op het hoofd
-    workers.push({kind:'helper', g, limbs, sack, bale, t:null, walk:0, load:[], mode:'work', idx:i});
+    const gun = box(.08,.1,.75,tmat(0x9aa3ad,'metal',1,1),.48,1.25,-.4,g); gun.visible = false;   // kurkgeweer
+    const zzz = labelSprite('Zzz...', '#cfe0ff'); zzz.position.set(0,2.9,0); zzz.scale.set(1.4,.35,1); zzz.visible = false; g.add(zzz);
+    workers.push({kind:'helper', g, limbs, sack, bale, gun, zzz, t:null, walk:0, load:[], mode:'work', idx:i, cool:0});
   }
   for(let i=nM;i<S.upg.machines;i++){
     const m = makeMachine(), lz = TRF.z - TRF.d/2 + 2.4 + i*4.2; m.g.position.set(TRF.x + rnd(-12,12), 0, lz); scene.add(m.g);
@@ -1147,6 +1152,11 @@ function updateWorkers(dt, now){
       if(w.acc >= 1){ w.acc -= 1; machineHarvest(w); }
       continue;
     }
+    if(w.kind === 'helper'){
+      w.gun.visible = isArmed(w);
+      if(crewOf(w).to === 'follow' && isArmed(w)){ followTick(w, dt, now); continue; }
+      if(nightTick(w, dt, now)) continue;
+    }
     // --- knecht met volle mand: naar de markt ---
     if(w.kind === 'helper'){
       const balesOn = w.load.length > 0 && !!w.load[0].bale;
@@ -1183,13 +1193,56 @@ function updateWorkers(dt, now){
     const speed = w.kind === 'machine' ? 6.5 : 4.6 * (1 + .08*S.upg.train);
     const reach = w.t.r + (w.kind === 'machine' ? 1.6 : .9);
     if(walkTo(w, w.t.x, w.t.z, reach, speed, dt, now)){
-      w.t.p += (w.kind === 'machine' ? machineSpeed(w.t) : helperSpeed(w.t)) * dt;
+      w.t.p += (w.kind === 'machine' ? machineSpeed(w.t) : helperSpeed(w.t) * (housedIn(w) ? 1.25 : 1)) * dt;
       if(w.limbs) animLimbs(w.limbs, 0, Math.sin(now*14)*.9); else w.drum.rotation.x += dt*20;
       w.t.g.rotation.z = Math.sin(now*30)*.03;
       if(Math.random() < dt*(w.kind === 'machine' ? 20 : 8)) puff(w.t.x, 1.5, w.t.z, FIELDS[w.t.f].hay, 1);
       if(w.t.p >= 1) finishStack(w.t, w.kind, w);
     }
   }
+}
+const ARM_COST = 5000;
+// 's nachts: knechten gaan naar hun knechtenhuis (of slapen bij de hooibalen voor de schuur)
+const housedIn = w => { const k = Math.floor(w.idx / 4); return S.kh && k < S.kh.length ? plots.find(p => p.kind === 'k' && p.i === S.kh[k]) : null; };
+function nightTick(w, dt, now){
+  const night = isNight();
+  if(!night && !w.sl) return false;
+  if(night && w.sl !== 'go' && w.sl !== 'zz'){
+    if(w.t && w.t.busy === w) w.t.busy = null; w.t = null;
+    const p = housedIn(w);
+    if(p && p.H){ const H = p.H, sp = H.spots[w.idx % 4]; w.sq = [{x:H.door.x, z:H.door.z}, Object.assign(H.toW(0,2.2), {d:1}), Object.assign({x:sp.x, z:sp.z}, {d:1})]; w.bed = p; }
+    else { w.sq = [{x:-9 + (w.idx % 8)*1.3, z:-8.6 - Math.floor(w.idx/8)*1.2}]; w.bed = null; }
+    w.sl = 'go';
+  }
+  if(!night && w.sl !== 'out'){ w.sq = w.bed && w.bed.H ? [Object.assign(w.bed.H.toW(0,2.2), {d:1}), Object.assign({x:w.bed.H.door.x, z:w.bed.H.door.z}, {d:1})] : []; w.sl = 'out'; }
+  w.sack.visible = w.bale.visible = false;
+  if(w.sq.length){ const q = w.sq[0]; w.zzz.visible = false;
+    if(walkTo(w, q.x, q.z, .35, 4.6 * (1 + .08*S.upg.train), dt, now, !!q.d)) w.sq.shift();
+    return true; }
+  if(w.sl === 'out'){ w.sl = null; w.zzz.visible = false; return false; }
+  w.sl = 'zz'; w.zzz.visible = true; w.zzz.position.y = 2.9 + Math.sin(now*3 + w.idx)*.12; animLimbs(w.limbs, 0);
+  return true;
+}
+const isArmed = w => !!(S.armed && S.armed[w.idx]);
+function fireAt(x, y, z, foe){
+  const t = foe.g.position.clone().setY(FOE[foe.kind].hy), o = new THREE.Vector3(x, y, z), d = t.clone().sub(o), dist = d.length(); d.normalize();
+  const m = new THREE.Mesh(corkGeo, corkM); m.quaternion.setFromUnitVectors(upY, d); m.position.copy(o); scene.add(m);
+  corks.push({m, v:d.multiplyScalar(60), life:dist/60, hit:foe, pt:t, W:WEAPONS[0], dmg:1 + .5*gunLv('power')}); beep(900, .05, 'square', .02);
+}
+// gewapende knecht: loopt achter je aan en schiet op ganzen, honden en de knokploeg
+function followTick(w, dt, now){
+  if(w.t && w.t.busy === w) w.t.busy = null; w.t = null; w.sack.visible = w.bale.visible = w.zzz.visible = false; w.sl = null; w.sq = [];
+  const fol = workers.filter(x => x.kind === 'helper' && crewOf(x).to === 'follow' && isArmed(x)), k = fol.indexOf(w), side = (k - (fol.length-1)/2)*1.7;
+  const tx = P.pos.x + Math.sin(P.yaw)*3.2 + Math.cos(P.yaw)*side, tz = P.pos.z + Math.cos(P.yaw)*3.2 - Math.sin(P.yaw)*side, pos = w.g.position;
+  if(Math.hypot(tx - pos.x, tz - pos.z) > 70) pos.set(tx, 0, tz);
+  w.cool -= dt;
+  let foe = null, fd = 24;
+  geese.forEach(g => { if(g.stun > 0 || Math.hypot(P.pos.x - g.r.x, P.pos.z - g.r.z) > RAID_R + 12) return;
+    const d = Math.hypot(g.g.position.x - pos.x, g.g.position.z - pos.z); if(d < fd){ fd = d; foe = g; } });
+  const atPlayer = walkTo(w, tx, tz, .8, TR.on ? Math.max(8, Math.abs(TR.speed) + 2) : 7.8, dt, now);
+  if(atPlayer) animLimbs(w.limbs, 0);
+  if(foe){ w.g.rotation.y = Math.atan2(foe.g.position.x - pos.x, foe.g.position.z - pos.z) + Math.PI;
+    if(w.cool <= 0){ w.cool = 1.1; fireAt(pos.x, 1.5, pos.z, foe); } }
 }
 function animLimbs(l, swing, arm){
   l.ll.rotation.x = swing; l.rl.rotation.x = -swing;
@@ -1327,23 +1380,27 @@ function crewHtml(){
   const hs = workers.filter(w => w.kind === 'helper');
   if(!hs.length) return '<h2>Knechten indelen</h2><p class="intro">Je hebt nog geen knechten.</p>';
   const all = '<div class="crewall"><span>Allemaal:</span><button data-crewall="f">ander veld</button><button data-crewall="to">andere bestemming</button></div>';
-  return '<h2>Knechten indelen</h2><p class="intro">Klik op een knop om te wisselen. Naar de fabriek brengen ze <b>hooibalen</b> naar je stortbak, die gaan dan de lopende band op.' + (hoppers.length ? '' : ' <b>Je hebt nog geen stortbak in je fabriek</b>, dus ze gaan nu nog naar de markt.') + '</p>' + all + '<div class="crew">' + hs.map(w => {
+  return '<h2>Knechten indelen</h2><p class="intro">Klik op een knop om te wisselen. Naar de fabriek brengen ze <b>hooibalen</b> naar je stortbak, die gaan dan de lopende band op. Geef een knecht een <b>geweer</b>, dan kan hij je <b>volgen</b> en meevechten bij een overval.' + (hoppers.length ? '' : ' <b>Je hebt nog geen stortbak in je fabriek</b>, dus ze gaan nu nog naar de markt.') + '</p>' + all + '<div class="crew">' + hs.map(w => {
     const c = crewOf(w), carrying = w.load.reduce((a,x) => a + (x.bale ? 1 : 1), 0);
     const doing = w.mode === 'sell' ? (w.load[0] && w.load[0].bale && hoppers.length ? 'loopt naar de fabriek' : 'loopt naar de markt') : w.t ? `zoekt in de ${FIELDS[w.t.f].n}` : 'wacht op hooi';
     return `<div class="crewrow"><i style="background:${shirtCss(w.idx)}"></i><b>Knecht ${w.idx+1}</b><small>${doing}${carrying ? ` · draagt ${carrying}` : ''}</small>
       <button data-crew="${w.idx}" data-k="f">Veld: ${c.f >= 0 && S.fields[c.f] ? FIELDS[c.f].n : 'beste veld'}</button>
-      <button data-crew="${w.idx}" data-k="to">Brengt naar: ${c.to === 'factory' ? 'fabriek' : 'markt'}</button></div>`; }).join('') + '</div>';
+      <button data-crew="${w.idx}" data-k="to">${c.to === 'follow' && isArmed(w) ? 'Volgt jou (raid)' : 'Brengt naar: ' + (c.to === 'factory' ? 'fabriek' : 'markt')}</button>
+      ${isArmed(w) ? '' : `<button data-arm="${w.idx}" ${S.money >= ARM_COST ? '' : 'disabled'}>Geweer geven (${eur(ARM_COST)})</button>`}</div>`; }).join('') + '</div>';
 }
-function cycleCrew(c, k){
+function cycleCrew(c, k, armed){
   if(k === 'f'){ const opts = [-1, ...FIELDS.map((f,i) => i).filter(i => S.fields[i])]; c.f = opts[(opts.indexOf(c.f) + 1) % opts.length]; }
-  else c.to = c.to === 'factory' ? 'market' : 'factory';
+  else { const opts = ['market', 'factory', ...(armed ? ['follow'] : [])]; c.to = opts[(opts.indexOf(c.to) + 1) % opts.length]; }
 }
 $('bbody').onclick = e => {
   const b = e.target.closest('button'); if(!b) return;
-  if(b.dataset.crew !== undefined){ const w = workers.find(w => w.kind === 'helper' && w.idx === +b.dataset.crew); const c = crewOf(w); cycleCrew(c, b.dataset.k);
+  if(b.dataset.arm !== undefined){ const w = workers.find(w => w.kind === 'helper' && w.idx === +b.dataset.arm); if(!w || S.money < ARM_COST) return;
+    S.money -= ARM_COST; (S.armed = S.armed || {})[w.idx] = true; crewOf(w).to = 'follow'; coins(b); SFX.clang();
+    toast(`Knecht ${w.idx+1} heeft een kurkgeweer en volgt jou nu. Neem hem mee op overval!`, '#ffcc33', true); save(); renderMenu(); updateHUD(); return; }
+  if(b.dataset.crew !== undefined){ const w = workers.find(w => w.kind === 'helper' && w.idx === +b.dataset.crew); const c = crewOf(w); cycleCrew(c, b.dataset.k, isArmed(w));
     if(b.dataset.k === 'f' && w.t){ if(w.t.busy === w) w.t.busy = null; w.t = null; } save(); renderMenu(); SFX.pop(); return; }
-  if(b.dataset.crewall){ const hs = workers.filter(w => w.kind === 'helper'); if(!hs.length) return; const c0 = Object.assign({}, crewOf(hs[0])); cycleCrew(c0, b.dataset.crewall);
-    hs.forEach(w => { const c = crewOf(w); c[b.dataset.crewall] = c0[b.dataset.crewall]; if(w.t && w.t.busy === w) w.t.busy = null; w.t = null; }); save(); renderMenu(); SFX.pop(); return; }
+  if(b.dataset.crewall){ const hs = workers.filter(w => w.kind === 'helper'); if(!hs.length) return; const c0 = Object.assign({}, crewOf(hs[0])); cycleCrew(c0, b.dataset.crewall, isArmed(hs[0]));
+    hs.forEach(w => { const c = crewOf(w); c[b.dataset.crewall] = c0[b.dataset.crewall]; if(c.to === 'follow' && !isArmed(w)) c.to = 'market'; if(w.t && w.t.busy === w) w.t.busy = null; w.t = null; }); save(); renderMenu(); SFX.pop(); return; }
   if(b.dataset.u){ const u = UPGK[b.dataset.u], p = price(u);
     if(S.money < p || S.upg[u.k] >= u.max) return;
     S.money -= p; S.upg[u.k]++; coins(b); syncWorkers();
@@ -1417,8 +1474,8 @@ function checkGoal(){
 // Plekken waar geen bomen/gras mogen (dorp, weg, meer, wei, molen)
 function blocked(x,z){
   return (x>-45 && x<45 && z>-140 && z<-78) || (Math.abs(x)<6 && z>-86 && z<-27) || Math.hypot(x+80,z+100)<25 ||
-         (x>66 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+122)<9 || (x>5 && x<35 && z>-80 && z<-30) || (x>-34 && x<-18 && z>-44 && z<-28) ||
-         (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || (x>-26 && x<26 && z>52 && z<84);
+         (x>66 && x<106 && z>-64 && z<-22) || Math.hypot(x-58,z+122)<9 || (x>5 && x<35 && z>-80 && z<-30) || (x>-34 && x<-13 && z>-60 && z<-28) ||
+         (x>-30 && x<-10 && z>-26 && z<-18) || Math.hypot(x-150,z-40) < 27 || Math.hypot(x+150,z-60) < 27 || Math.hypot(x-20,z-178) < 27 || Math.hypot(x-165,z+150) < 27 || Math.hypot(x+165,z+165) < 27 || (x>-26 && x<26 && z>52 && z<84);
 }
 
 // ---- Geluid: effecten en muziek (alles gemaakt met WebAudio) -------------
@@ -1561,6 +1618,7 @@ function house(x, z, rot, wallC, roofC){
 const winMat = new THREE.MeshStandardMaterial({color:0x6fa8d8, roughness:.25, metalness:.1, emissive:0xffb040, emissiveIntensity:0});
 const lampMat = new THREE.MeshStandardMaterial({color:0xfff0c0, roughness:.4, emissive:0xffd890, emissiveIntensity:.3});
 const HOMES = {};
+const GARAGE = {x:-23, z:-50};
 function openHouse(x, z, rot, wallC, roofC, kind){
   const g = new THREE.Group(); g.position.set(x,0,z); g.rotation.y = rot; scene.add(g);
   const wm = tmat(wallC,'plankH',3,2), rm = tmat(roofC,'roof',3,2), trim = tmat(0xf6eedc,'plankV',1,1), wood = tmat(0x8b5a2b,'plankH',1,1);
@@ -1594,6 +1652,13 @@ function openHouse(x, z, rot, wallC, roofC, kind){
       for(let i=0;i<9;i++) box(.35,.4,.3,[0xd63b2f,0xf2c14e,0xe08a2e,0x5fae44,0xfff8e7][(i+k)%5],-2.6+i*.65,y+.25,-3.05,g); });
     const menu = new THREE.Mesh(new THREE.PlaneGeometry(3.2,1), new THREE.MeshBasicMaterial({map:signTex(['MENU','patat · kroket · taart'],'#2b1d0e','#ffcc33')})); menu.position.set(0,3.75,-3.28); g.add(menu);
     H.clerk = toW(0,-2.2);
+  } else if(kind === 'bunk'){                                                   // knechtenhuis: 2 stapelbedden
+    const blanket = [0x3a8f5c, 0xe08a2e, 0x7b4fa0, 0x2a9bb3];
+    [-2.7, 2.7].forEach((lx, i) => { [.35, 1.85].forEach((y, k) => {
+      box(1.5,.3,2.6,wood,lx,y,-1.9,g); box(1.4,.15,2,tmat(blanket[i*2+k],'leaf',1,1),lx,y+.22,-1.65,g); box(1,.18,.45,0xfff8e7,lx,y+.24,-2.9,g); });
+      [[-.7,-3.15],[.7,-3.15],[-.7,-.65],[.7,-.65]].forEach(([a,b]) => box(.12,2.3,.12,wood,lx+a,1.15,b,g)); solid(1.6,2.7,lx,-1.9); });
+    box(1.4,.9,.8,wood,0,.45,-2.95,g); box(.3,.3,.3,0xd63b2f,0,1.05,-2.95,g); solid(1.4,.8,0,-2.95);
+    H.spots = [toW(-1.5,-2.4), toW(1.5,-2.4), toW(-1.5,-.6), toW(1.5,-.6)];
   }
   return H;
 }
@@ -1608,6 +1673,14 @@ const MILL = {};
   HOMES.truus  = openHouse(16,-124,0, 0xf0b8b8, 0x3a3a4a, 'home');
   HOMES.snack  = openHouse(-34,-112,Math.PI/2, 0xfff1b8, 0xd63b2f, 'shop');     // Snackbar Kees
   { const H = HOMES.snack, a = H.toW(2.6,6), b = H.toW(2.6,14); sign(['SNACKBAR','De Volle Maag'], a.x, a.z, b.x, b.z, '#d63b2f', '#fff8e7'); }
+  { // garage van Monteur Sjaak, achter je huis
+    const gx = GARAGE.x, gz = GARAGE.z, pad = new THREE.Mesh(new THREE.PlaneGeometry(16,16), tmat(0xb9b4aa,'metal',6,6)); pad.rotation.x = -Math.PI/2; pad.position.set(gx,.03,gz); pad.receiveShadow = true; scene.add(pad);
+    const post = tmat(0x5f6a75,'metal',1,1), roofM = tmat(0x8a4a3a,'roof',3,2);
+    [-7.6,-2.6,2.6,7.6].forEach(dx => [-7.6,-1.4].forEach(dz => { box(.3,5,.3,post,gx+dx,2.5,gz+dz,scene); colliders.push({c:[gx+dx, gz+dz, .3]}); }));
+    box(16,.3,7.2,roofM,gx,5.1,gz-4.5); box(16,4.6,.2,tmat(0x9aa3ad,'metal',4,2),gx,2.3,gz-7.9,scene,true);
+    box(2,1,.8,tmat(0xd63b2f,'metal',1,1),gx+5.5,.5,gz-7.2,scene,true); box(1.4,.15,.6,0x333333,gx+5.5,1.05,gz-7.2);
+    [[gx-6,gz-7],[gx-5,gz-7.2]].forEach(([x,z]) => cyl(.45,.45,.25,tmat(0x2b2b2b),x,.13,z,14));
+    sign(['GARAGE','Monteur Sjaak'], gx+6, gz+8.6, gx+6, gz+16, '#2a9bb3', '#fff8e7'); }
   // jouw eigen huis, links achter de schuur
   HOMES.me = openHouse(-27,-36,Math.PI/2, 0xf6e3b4, 0xb8322a, 'home');
   { const H = HOMES.me, a = H.toW(2.8,6.2), b = H.toW(2.8,14); sign(['JOUW HUIS','slapen in je bed'], a.x, a.z, b.x, b.z, '#fff8e7', '#b8322a'); path(H.door.x, H.door.z, -13.5, -31); }
@@ -1666,15 +1739,79 @@ const NPCS = [
   {id:'gerrit', name:'Boer Gerrit',  role:'shop',  shirt:0x2a9bb3, hair:'#8a5a2a', x:18,  z:-96, home:'gerrit'},
   {id:'fenna',  name:'Boerin Fenna', role:'fenna', shirt:0xc94f7c, hair:'#d4a017', x:-12, z:-116, home:'fenna'},
   {id:'truus',  name:'Oma Truus',    role:'truus', shirt:0x7b4fa0, hair:'#d8d8d8', x:13,  z:-116, home:'truus'},
+  {id:'sjaak',  name:'Monteur Sjaak', role:'garage', shirt:0x2a5fa8, hair:'#8a5a2a', x:GARAGE.x + 4, z:GARAGE.z - 5, stay:true, face:{x:GARAGE.x + 4, z:GARAGE.z + 10}},
   {id:'kees',   name:'Snackbar Kees', role:'food',  shirt:0xfff8e7, hair:'#2b1d0e', x:HOMES.snack.clerk.x, z:HOMES.snack.clerk.z, stay:true},
 ];
-NPCS.forEach(n => {
+function initNPC(n){
   n.g = new THREE.Group(); n.limbs = farmer(n.shirt, n.g); n.g.position.set(n.x,0,n.z); scene.add(n.g);
   n.tx = n.x; n.tz = n.z; n.wait = rnd(1,4); n.walk = 0;
   const sp = labelSprite(n.name); sp.position.set(0,3.1,0); sp.scale.set(2.2,.55,1); n.g.add(sp);
   if(n.home){ n.zzz = labelSprite('Zzz...', '#cfe0ff'); n.zzz.position.set(0,3.8,0); n.zzz.scale.set(1.6,.4,1); n.zzz.visible = false; n.g.add(n.zzz); }
-  if(n.stay) n.g.rotation.y = Math.atan2(HOMES.snack.door.x - n.x, HOMES.snack.door.z - n.z) + Math.PI;
-});
+  if(n.stay){ const f = n.face || HOMES.snack.door; n.g.rotation.y = Math.atan2(f.x - n.x, f.z - n.z) + Math.PI; }
+}
+NPCS.forEach(initNPC);
+
+// =====================================================================
+//  DORP BOUWEN: huizen voor dorpelingen + Knechtendorp
+// =====================================================================
+function clearTrees(x, z, r){
+  for(let i = trees.length-1; i >= 0; i--){ const t = trees[i];
+    if(Math.hypot(t.x - x, t.z - z) < r){ t.m.forEach(m => scene.remove(m)); colliders.splice(colliders.indexOf(t.col), 1); trees.splice(i,1); } } }
+const VPLOTS = [
+  {x:44, z:-104, rot:-Math.PI/2, n:'Bakker Bas',     shirt:0xf6eedc, hair:'#c98a3a', wall:0xf2d6a8, roof:0x8a3a2a},
+  {x:-50, z:-84, rot:Math.PI,    n:'Visser Vera',    shirt:0x2a5fa8, hair:'#d4a017', wall:0xbfe0d8, roof:0x2a4a6a},
+  {x:-14, z:-150, rot:0,         n:'Juf Jannie',     shirt:0xe0115f, hair:'#5a3a1a', wall:0xf0c8e0, roof:0x5a2a4a},
+  {x:16, z:-150, rot:0,          n:'Dokter Dirk',    shirt:0xffffff, hair:'#888888', wall:0xe8e8e0, roof:0x3a6a3a},
+  {x:40, z:-136, rot:0,          n:'Postbode Piet',  shirt:0xe08a2e, hair:'#2b1d0e', wall:0xf8e08a, roof:0xb8322a},
+  {x:-46, z:-132, rot:0,         n:'Schilder Saar',  shirt:0x7ccf43, hair:'#b8322a', wall:0xd0b8f0, roof:0x3a3a4a},
+];
+const KPLOTS = [[-26,30],[-26,40],[-26,50],[26,30],[26,40],[26,50]].map(([x,z]) => ({x, z, rot: x < 0 ? Math.PI/2 : -Math.PI/2, wall:0xd8b48a, roof:0x6b4a2b}));
+const vCost = k => Math.round(25000 * Math.pow(2.3, k)), kCost = k => Math.round(6000 * Math.pow(2, k));
+const RENT = 900;    // een dorpeling betaalt zijn huis in 15 minuten terug
+const plots = [];
+VPLOTS.forEach((p,i) => { p.kind = 'v'; p.i = i; plots.push(p); });
+KPLOTS.forEach((p,i) => { p.kind = 'k'; p.i = i; plots.push(p); });
+const builtList = p => p.kind === 'v' ? (S.vh = S.vh || []) : (S.kh = S.kh || []);
+const isBuilt = p => builtList(p).includes(p.i);
+const plotCost = p => p.kind === 'v' ? vCost(S.vh.length) : kCost(S.kh.length);
+function plotMarker(p){
+  const hold = new THREE.Group(); scene.add(hold);
+  const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.rot; hold.add(g);
+  const dirt = new THREE.Mesh(new THREE.PlaneGeometry(8.4,7.4), tmat(0xffffff,'dirt',3,3)); dirt.rotation.x = -Math.PI/2; dirt.position.y = .04; dirt.receiveShadow = true; g.add(dirt);
+  const post = tmat(0x8b6a43,'plankV',1,1);
+  [[-4,-3.5],[4,-3.5],[-4,3.5],[4,3.5]].forEach(([a,b]) => box(.2,1,.2,post,a,.5,b,g));
+  [[0,-3.5,8,.06],[0,3.5,8,.06]].forEach(([a,b,w,d]) => box(w,.06,d,0xffcc33,a,.8,b,g)); [[-4,0],[4,0]].forEach(([a,b]) => box(.06,.06,7,0xffcc33,a,.8,b,g));
+  const lab = labelSprite(p.kind === 'v' ? 'Bouwgrond: dorpshuis' : 'Bouwgrond: knechtenhuis', '#ffcc33'); lab.position.set(0,2.4,0); lab.scale.set(3.6,.9,1); g.add(lab);
+  mergeTree(g, new Set(), hold);      // paaltjes en linten samenvoegen: scheelt veel tekenwerk
+  p.marker = hold;
+}
+function raiseHouse(p){
+  const H = openHouse(p.x, p.z, p.rot, p.wall, p.roof, p.kind === 'v' ? 'home' : 'bunk'); p.H = H;
+  if(p.kind === 'v'){
+    const key = 'v' + p.i, out = H.toW(1.6, 7.5); HOMES[key] = H;
+    const n = {id:key, name:p.n, role:'villager', shirt:p.shirt, hair:p.hair, x:out.x, z:out.z, home:key, plot:p};
+    initNPC(n); NPCS.push(n);
+  } else { const a = H.toW(-2.6,4.4), b = H.toW(-2.6,12); sign(['KNECHTENHUIS', 'nr. ' + (p.i+1)], a.x, a.z, b.x, b.z, '#fff8e7', '#6b4a2b', 1.8); }
+  if(p.marker){ scene.remove(p.marker); p.marker = null; }
+}
+function buildPlot(p){
+  const c = plotCost(p); if(S.money < c){ toast(`Je hebt ${eur(c)} nodig om hier te bouwen`, '#fff'); return; }
+  S.money -= c; builtList(p).push(p.i); raiseHouse(p);
+  mergeTree(p.H.g, new Set());
+  SFX.clang(); setTimeout(SFX.clang, 200); setTimeout(SFX.coin, 450);
+  for(let k=0;k<14;k++) puff(p.x + rnd(-4,4), .5, p.z + rnd(-4,4), 0xc9a27a, 1);
+  toast(p.kind === 'v' ? `${p.n} komt in je dorp wonen! Ze betaalt je ${eur(c/RENT*60)} huur per minuut.` : `Knechtenhuis ${p.i+1} staat! Er slapen 4 knechten in, en uitgeruste knechten werken 25% sneller.`, '#7ccf43', true);
+  save(); updateHUD();
+}
+plots.forEach(p => { clearTrees(p.x, p.z, 7.5); if(isBuilt(p)) raiseHouse(p); else plotMarker(p); });
+sign(['KNECHTENDORP','hier slapen je knechten'], -21, 24, 0, 0, '#fff8e7', '#6b4a2b');
+let rentAcc = 0, rentT = 0;
+function updateVillage(dt){
+  const perSec = (S.vh || []).reduce((a, i, k) => a + vCost(k) / RENT, 0);
+  rentAcc += perSec * dt; rentT += dt;
+  if(rentT > 3 && rentAcc > 0){ addMoney(rentAcc, true); rentAcc = 0; rentT = 0; }
+}
+const rentPerMin = () => (S.vh || []).reduce((a, i, k) => a + vCost(k) / RENT, 0) * 60;
 function updateNPCs(dt){
   const night = isNight();
   NPCS.forEach(n => {
@@ -1755,6 +1892,13 @@ function renderTalk(){
   if(n.role === 'shop') h = say(n, curTip) + '<div class="cards">' + PARTS.map((p,i) => { const can = S.money >= p.p;
     return `<div class="card${can?' can':''}"><div class="ic" style="--bgc:#e8e0d0">${svg(PART_ICON[i],42)}</div><div class="nm">${p.n}</div>
       <div class="ds">${p.d} Je hebt er <b>${S.parts[i]||0}</b>.</div><button class="buy" data-part="${i}" ${can?'':'disabled'}>${can ? 'Koop ' : 'Nog '}${eur(can ? p.p : p.p - S.money)}</button></div>`; }).join('') + '</div>';
+  if(n.role === 'garage') h = say(n, 'Hoi! Ik ben Sjaak. Hier koop je nieuwe voertuigen, en ik maak je trekker zo gek als je maar wilt.')
+    + '<h2>Voertuigen</h2><div class="cards">' + VKEYS.map(k => { const D = VDEF[k], own = S.veh && S.veh[k], can = !own && S.money >= D.cost;
+      return `<div class="card${can?' can':''}${own?' max':''}"><div class="ic" style="--bgc:${D.bg}">${svg(VEH_ICON[k],42)}</div><div class="nm">${D.n}</div><div class="ds">${D.d}<br>topsnelheid <b>${Math.round(D.maxV*3.6)} km/u</b></div>
+        <button class="buy" data-veh="${k}" ${can?'':'disabled'}>${own ? 'Staat in de garage' : (can ? 'Kopen voor ' : 'Nog ') + eur(can ? D.cost : D.cost - S.money)}</button></div>`; }).join('') + '</div>'
+    + '<h2>Pimp je trekker</h2><p class="intro">Wat je gekocht hebt, kun je hier ook weer uit- en aanzetten.</p><div class="cards">' + TUNE.map(t => { const own = t.k === 'red' || (S.tune && S.tune[t.k]), on = t.paint ? (S.paint || 'red') === t.k : tuneOn(t.k), can = !own && S.money >= t.cost;
+      return `<div class="card${can?' can':''}${own && on?' max':''}"><div class="ic" style="--bgc:#ffe9f2">${svg(TUNE_ICON(t),42)}</div><div class="nm">${t.n}</div><div class="ds">${t.d}</div>
+        <button class="buy" data-tune="${t.k}" ${own || can ? '' : 'disabled'}>${own ? (t.paint ? (on ? 'In gebruik' : 'Gebruiken') : (on ? 'Uitzetten' : 'Aanzetten')) : (can ? 'Kopen voor ' : 'Nog ') + eur(can ? t.cost : t.cost - S.money)}</button></div>`; }).join('') + '</div>';
   if(n.role === 'food') h = say(n, isNight() ? 'Ook \'s nachts open hoor! Wat mag het zijn?' : 'Welkom bij De Volle Maag! Alles vers uit het vet. Wat mag het zijn?')
     + `<p class="vit">Jouw leven: ${Math.round(S.hp)} / 100 · jouw eten: ${Math.round(S.food)} / 100</p><div class="cards">` + FOOD.map((fd,i) => { const can = S.money >= fd.p;
       return `<div class="card${can?' can':''}"><div class="ic" style="--bgc:#fff1b8">${svg(fd.ic,42)}</div><div class="nm">${fd.n}</div>
@@ -1770,6 +1914,9 @@ function renderTalk(){
     else { const ok = q.chk();
       h = say(n, q.txt) + `<div class="req"><div>${q.prog()}<br>Beloning: <b>${eur(q.rew)}</b>${rewParts(q.parts)}</div></div>
         <button class="buy" data-truus="1" ${ok ? '' : 'disabled'}>${ok ? 'Beloning ophalen' : 'Nog niet klaar'}</button>`; } }
+  if(n.role === 'villager'){ const k = S.vh.indexOf(n.plot.i);
+    h = say(n, (isNight() ? 'Gaap... ik lag net te slapen. ' : '') + `Wat een fijn huis heb je voor me gebouwd! Ik betaal je elke minuut ${eur(vCost(k)/RENT*60)} huur.`)
+      + `<div class="req"><div>Je dorp heeft nu <b>${S.vh.length}</b> van ${VPLOTS.length} dorpelingen. Samen betalen ze <b>${eur(rentPerMin())}</b> per minuut.<br>Zoek de gele bouwgrond rond het dorp om meer huizen te bouwen.</div></div>`; }
   $('tbody').innerHTML = h;
 }
 function reward(q){ addMoney(q.rew, false); Object.entries(q.parts).forEach(([i,c]) => { S.parts[i] = (S.parts[i]||0) + c; }); SFX.coin(); popMoney(); toast(`Beloning: ${eur(q.rew)}${rewParts(q.parts)}`, '#7ccf43', true); }
@@ -1784,6 +1931,13 @@ $('tbody').onclick = e => {
   if(b.dataset.weap){ const w = WEAPONS.find(w => w.k === b.dataset.weap); if(hasW(w.k) || S.money < w.cost) return;
     S.money -= w.cost; Object.entries(w.need).forEach(([i,c]) => { S.parts[i] -= c; }); (S.weap = S.weap || {})[w.k] = true; S.wsel = w.k; drawWeap();
     SFX.clang(); setTimeout(SFX.clang, 250); setTimeout(SFX.clang, 500); coins(b); toast(`Smid Henk heeft je ${w.n} gemaakt! Wissel van wapen met 1 tot en met 5`, '#ffcc33', true); }
+  if(b.dataset.veh){ const k = b.dataset.veh, D = VDEF[k]; if((S.veh || {})[k] || S.money < D.cost) return;
+    S.money -= D.cost; (S.veh = S.veh || {})[k] = true; spawnVehicle(k); coins(b); SFX.coin(); toast(`Je ${D.n.toLowerCase()} staat klaar in de garage! Loop erheen en druk F`, '#ffcc33', true); }
+  if(b.dataset.tune){ const t = TUNE.find(t => t.k === b.dataset.tune); S.tune = S.tune || {}; S.tuneOff = S.tuneOff || {};
+    if(t.k !== 'red' && !S.tune[t.k]){ if(S.money < t.cost) return; S.money -= t.cost; S.tune[t.k] = true; delete S.tuneOff[t.k]; if(t.paint) S.paint = t.k; coins(b); SFX.clang(); setTimeout(SFX.clang, 250);
+      toast(`Sjaak heeft je trekker gepimpt: ${t.n.toLowerCase()}!`, '#ff8ac0', true); }
+    else if(t.paint) S.paint = t.k; else S.tuneOff[t.k] = !S.tuneOff[t.k];
+    applyTune(); }
   if(b.dataset.food){ const fd = FOOD[+b.dataset.food]; if(S.money < fd.p) return;
     S.money -= fd.p; S.food = Math.min(100, S.food + fd.f); S.hp = Math.min(100, S.hp + fd.h); coins(b); SFX.coin(); noise(.2,'bandpass',600,1,.2);
     toast(fd.f ? `Mmm, ${fd.n.toLowerCase()}! Eten +${fd.f}` : `${fd.n}: leven +${fd.h}`, '#e08a2e'); drawVitals(); }
@@ -1798,7 +1952,7 @@ $('talk').onclick = e => { if(e.target.id === 'talk') closeTalk(); };
 
 // ---- Jouw eigen trekker --------------------------------------------------
 function makeTractor(){
-  const g = new THREE.Group(), red = tmat(0xc8302a,'metal',1,1), dark = tmat(0x2b2b2b), yel = tmat(0xf2c14e,'metal',1,1);
+  const g = new THREE.Group(), red = tmat(0xc8302a,'metal',1,1).clone(), dark = tmat(0x2b2b2b), yel = tmat(0xf2c14e,'metal',1,1).clone();
   box(1.6,1,3.2,red,0,1.2,-.2,g); box(1.3,.6,1.4,red,0,1.9,-1.1,g);                     // motorkap
   box(1.9,.25,1.8,dark,0,1.55,1,g);                                                    // vloer cabine
   [[-.85,.25],[.85,.25],[-.85,1.75],[.85,1.75]].forEach(([x,z]) => box(.12,1.9,.12,dark,x,2.55,z,g));
@@ -1815,61 +1969,184 @@ function makeTractor(){
   box(2.6,.25,.25,tmat(0x5f6a75,'metal',1,1),0,.9,0,plough); box(.2,.2,1,tmat(0x5f6a75),0,.9,-.6,plough);
   [-.9,0,.9].forEach(x => { const sh = box(.15,.9,.7,tmat(0xc0c7cf,null,1,1,{metalness:.6,roughness:.3}),x,.45,.3,plough); sh.rotation.x = -.4; });
   const flame = new THREE.Mesh(new THREE.ConeGeometry(.18,.7,8), new THREE.MeshBasicMaterial({color:0xff8a1a})); flame.position.set(.55,3.45,-1.4); g.add(flame); flame.visible = false;
-  return {g, wheels, driver, plough, flame};
+  return {g, wheels, driver, plough, flame, body:red, hub:yel, bodyMap:red.map};
 }
-const TR = Object.assign(makeTractor(), {on:false, speed:0, yaw:Math.PI*.8, full:0, smoke:0});
+let TR = Object.assign(makeTractor(), {k:'tractor', on:false, speed:0, yaw:Math.PI*.8, full:0, smoke:0, vy:0, jy:0});
 TR.g.position.set(-11,0,-5); TR.g.rotation.y = TR.yaw; scene.add(TR.g);
 TR.col = {c:[-11,-5,1.7]}; colliders.push(TR.col);
+const TRACTOR = TR, VEH = [TR];
+TR.mods = new THREE.Group(); TR.g.add(TR.mods); TR.anim = {};
+
+// ---- Andere voertuigen (koop je bij Monteur Sjaak in de garage) ----------
+const VDEF = {
+  tractor:{n:'Trekker',          cost:0,       maxV:13, acc:11, turn:1.7, rad:1.7, cam:10, eye:2.6},
+  quad:   {n:'Quad',             cost:15000,   maxV:24, acc:22, turn:2.6, rad:1.1, cam:7,  eye:1.9, bg:'#bfe6ff', d:'Klein, wendbaar en supersnel.'},
+  tub:    {n:'Rijdende badkuip', cost:75000,   maxV:17, acc:14, turn:2.2, rad:1.3, cam:8,  eye:2.2, bg:'#e0f4ff', d:'Een badkuip op wielen, met badeendjes. Waarom niet?'},
+  combine:{n:'Maaidorser',       cost:250000,  maxV:8,  acc:6,  turn:1.1, rad:2.4, cam:13, eye:3.8, bg:'#c8f0a8', d:'Langzaam, maar hij doorzoekt elke hooiberg waar hij doorheen rijdt. Ook zonder ploeg!'},
+  monster:{n:'Monstertruck',     cost:1500000, maxV:21, acc:16, turn:1.9, rad:2.1, cam:11, eye:3.6, bg:'#e0c8ff', d:'Gigantische wielen. Druk op Spatie om te springen, zelfs over hekken!'},
+};
+TR.def = VDEF.tractor;
+const VKEYS = ['quad','tub','combine','monster'];
+const VSLOT = {quad:[-28.5,-45], tub:[-24.5,-45], combine:[-18.5,-45.5], monster:[-25,-54.5]};
+const VEH_ICON = {
+  quad:`<rect x="7" y="11" width="18" height="7" rx="2" fill="#2a9bb3" ${K}/><path d="M12 11L14 7H19" fill="none" ${K}/><circle cx="8" cy="22" r="5" fill="#3b3b3b" ${K}/><circle cx="24" cy="22" r="5" fill="#3b3b3b" ${K}/>`,
+  tub:`<path d="M4 13H28L25 24H7Z" fill="#fbfbf6" ${K}/><path d="M24 13V6H21" fill="none" ${K}/><circle cx="12" cy="11" r="2.5" fill="#ffd700" ${K}/><circle cx="9" cy="27" r="3" fill="#3b3b3b" ${K}/><circle cx="23" cy="27" r="3" fill="#3b3b3b" ${K}/>`,
+  combine:`<rect x="9" y="8" width="18" height="12" rx="2" fill="#3a9a3a" ${K}/><rect x="12" y="3" width="8" height="6" fill="#bfe6ff" ${K}/><rect x="2" y="17" width="10" height="5" fill="#f2c14e" ${K}/><circle cx="14" cy="25" r="4" fill="#3b3b3b" ${K}/><circle cx="25" cy="25" r="3" fill="#3b3b3b" ${K}/>`,
+  monster:`<rect x="5" y="8" width="22" height="8" rx="2" fill="#7b4fa0" ${K}/><rect x="10" y="4" width="11" height="5" fill="#bfe6ff" ${K}/><circle cx="9" cy="23" r="6" fill="#3b3b3b" ${K}/><circle cx="23" cy="23" r="6" fill="#3b3b3b" ${K}/><circle cx="9" cy="23" r="2.5" fill="#d63b2f"/><circle cx="23" cy="23" r="2.5" fill="#d63b2f"/>`,
+};
+function seatDriver(g, y, z, sc=.9){ const d = new THREE.Group(); farmer(0xd63b2f, d); d.position.set(0,y,z); d.rotation.y = Math.PI; d.scale.setScalar(sc); g.add(d); d.visible = false; return d; }
+function wheel(g, wh, x, y, z, r, w, rimC){ const m = cyl(r,r,w,tmat(0x2b2b2b),x,y,z,16,g); m.rotation.z = Math.PI/2; wh.push({m, r}); const hb = cyl(r*.5,r*.5,w+.02,tmat(rimC,'metal',1,1),x,y,z,10,g); hb.rotation.z = Math.PI/2; wh.push({m:hb, r}); }
+const VMODEL = {
+  quad: () => { const g = new THREE.Group(), wh = [], c = tmat(0x2a9bb3,'metal',1,1);
+    box(1.2,.5,2,c,0,.8,0,g); box(1,.25,.9,tmat(0x2b2b2b),0,1.15,.35,g); box(1.3,.15,.6,c,0,1.05,-.9,g); box(1.3,.15,.6,c,0,1.05,.95,g);
+    box(.9,.08,.08,0x444444,0,1.45,-.65,g); box(.08,.4,.08,0x444444,0,1.25,-.65,g);
+    [[-.75,-.75],[.75,-.75],[-.75,.75],[.75,.75]].forEach(([x,z]) => wheel(g, wh, x, .42, z, .42, .4, 0xc0c7cf));
+    return {g, wheels:wh, driver:seatDriver(g,.75,.35,.85)}; },
+  tub: () => { const g = new THREE.Group(), wh = [], wht = tmat(0xfbfbf6,null,1,1,{roughness:.3});
+    box(1.5,.9,2.6,wht,0,1,0,g); box(1.2,.1,2.2,tmat(0x7fc8f0,null,1,1,{roughness:.1}),0,1.4,0,g);
+    cyl(.05,.05,.9,tmat(0xc0c7cf,'metal',1,1),0,1.8,-1.1,6,g); box(.4,.08,.08,tmat(0xc0c7cf,'metal',1,1),0,2.25,-1,g);
+    [[-.4,.6],[.45,-.5]].forEach(([x,z]) => { const d = new THREE.Mesh(new THREE.SphereGeometry(.16,8,6), tmat(0xffd700)); d.position.set(x,1.55,z); g.add(d); box(.1,.06,.12,0xff8a1a,x,1.55,z-.17,g); });
+    [[-.85,-.9],[.85,-.9],[-.85,.9],[.85,.9]].forEach(([x,z]) => wheel(g, wh, x, .35, z, .35, .25, 0xd4a017));
+    return {g, wheels:wh, driver:seatDriver(g,.95,.3,.85)}; },
+  combine: () => { const g = new THREE.Group(), wh = [], gr = tmat(0x3a9a3a,'metal',1,1), yel = tmat(0xf2c14e,'metal',1,1);
+    box(2.4,1.8,4,gr,0,1.9,.4,g); box(1.6,1.4,1.4,tmat(0xbfe6ff,null,1,1,{metalness:.3,roughness:.3}),0,3.4,-.8,g); box(1.8,.15,1.6,gr,0,4.15,-.8,g);
+    box(4.2,.6,1.2,yel,0,.8,-2.4,g); const reel = cyl(.45,.45,4,yel,0,1.2,-2.7,10,g); reel.rotation.z = Math.PI/2;
+    cyl(.25,.25,2.4,gr,1.4,3,1.6,8,g).rotation.z = .9;
+    [[-1.3,-.6,.95,.6],[1.3,-.6,.95,.6],[-1.2,1.7,.6,.45],[1.2,1.7,.6,.45]].forEach(([x,z,r,w]) => wheel(g, wh, x, r, z, r, w, 0xf2c14e));
+    return {g, wheels:wh, driver:seatDriver(g,2.7,-.8), reel}; },
+  monster: () => { const g = new THREE.Group(), wh = [], c = tmat(0x7b4fa0,'metal',1,1);
+    box(2.2,1,3.6,c,0,2.3,0,g); box(2,.9,1.6,c,0,3.2,.3,g); box(1.8,.6,.1,tmat(0xbfe6ff,null,1,1,{metalness:.3,roughness:.3}),0,3.2,-.52,g);
+    box(2.3,.3,.2,0xc0c7cf,0,1.9,-1.9,g); [-.6,.6].forEach(x => box(.35,.2,.05,0xfff6c8,x,2.5,-1.85,g));
+    box(.2,1.3,.2,0x444444,-.8,1.4,0,g); box(.2,1.3,.2,0x444444,.8,1.4,0,g);
+    [[-1.35,-1.2],[1.35,-1.2],[-1.35,1.2],[1.35,1.2]].forEach(([x,z]) => wheel(g, wh, x, 1.05, z, 1.05, .9, 0xd63b2f));
+    return {g, wheels:wh, driver:seatDriver(g,2.6,.3)}; },
+};
+function spawnVehicle(k){
+  const v = Object.assign(VMODEL[k](), {k, def:VDEF[k], on:false, speed:0, yaw:0, full:0, smoke:0, vy:0, jy:0}), [x,z] = VSLOT[k];
+  v.g.position.set(x,0,z); scene.add(v.g); v.col = {c:[x,z,v.def.rad]}; colliders.push(v.col); VEH.push(v); return v;
+}
+VKEYS.forEach(k => { if(S.veh && S.veh[k]) spawnVehicle(k); });
+const nearVehicle = (d=4.5) => { let b = null, bd = d; VEH.forEach(v => { const q = Math.hypot(v.g.position.x-P.pos.x, v.g.position.z-P.pos.z) - (v.def.rad - 1.7)*.5; if(q < bd){ bd = q; b = v; } }); return b; };
+function enterVehicle(v){ TR = v; enterTractor(); }
 function enterTractor(){
-  TR.on = true; TR.driver.visible = true; P.yaw = TR.yaw; P.pitch = -.2; SFX.door();
+  TR.on = true; TR.driver.visible = true; P.yaw = TR.yaw; P.pitch = -.2; SFX.door(); if(build) setBuild(false);
   if(!S.talked.tractor){ S.talked.tractor = true; toast('W gas · S rem/achteruit · A/D sturen · F uitstappen', '#c8302a', true); }
+  if(TR.k === 'monster' && !S.talked.monster){ S.talked.monster = true; toast('Spatie = springen! Zo kom je zelfs over hekken.', '#7b4fa0', true); }
+  if(TR === TRACTOR && tuneOn('horn') && !S.talked.horn){ S.talked.horn = true; toast('Druk op H om te toeteren', '#ffcc33', true); }
 }
 function exitTractor(){
-  TR.on = false; TR.speed = 0; TR.driver.visible = false; SFX.door();
-  const p = TR.g.position, rx = Math.cos(TR.yaw), rz = -Math.sin(TR.yaw);
-  P.pos.set(p.x + rx*2.6, 0, p.z + rz*2.6); collide(P.pos, .45);
+  TR.on = false; TR.speed = 0; TR.driver.visible = false; SFX.door(); TR.jy = 0; TR.vy = 0; TR.g.position.y = 0;
+  const p = TR.g.position, rx = Math.cos(TR.yaw), rz = -Math.sin(TR.yaw), off = TR.def.rad + 1;
+  P.pos.set(p.x + rx*off, 0, p.z + rz*off); collide(P.pos, .45);
 }
 const angDiff = (a,b) => { let d = (a - b) % (Math.PI*2); if(d > Math.PI) d -= Math.PI*2; if(d < -Math.PI) d += Math.PI*2; return d; };
 function driveUpdate(dt, now){
-  const fwd = keys.KeyW || keys.ArrowUp, back = keys.KeyS || keys.ArrowDown;
-  const maxV = 13 * (S.crafted.turbo ? 1.5 : 1);
-  if(fwd) TR.speed += 11*dt; else if(back) TR.speed -= (TR.speed > 0 ? 22 : 8)*dt; else TR.speed *= Math.pow(.35, dt);
+  const D = TR.def, fwd = keys.KeyW || keys.ArrowUp, back = keys.KeyS || keys.ArrowDown, mine = TR === TRACTOR;
+  const maxV = D.maxV * (mine && S.crafted.turbo ? 1.5 : 1) * (mine && tuneOn('boost') ? 1.4 : 1);
+  if(fwd) TR.speed += D.acc*dt; else if(back) TR.speed -= (TR.speed > 0 ? D.acc*2 : D.acc*.7)*dt; else TR.speed *= Math.pow(.35, dt);
   TR.speed = Math.max(-5, Math.min(maxV, TR.speed));
   const steer = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
-  TR.yaw += steer * dt * 1.7 * Math.min(1, Math.abs(TR.speed)/4) * (TR.speed < 0 ? -1 : 1);
+  TR.yaw += steer * dt * D.turn * Math.min(1, Math.abs(TR.speed)/4) * (TR.speed < 0 ? -1 : 1);
   const p = TR.g.position, ox = p.x, oz = p.z;
   p.x += -Math.sin(TR.yaw)*TR.speed*dt; p.z += -Math.cos(TR.yaw)*TR.speed*dt;
-  // ploegen: rij door hooibergen
-  if(S.crafted.plough && Math.abs(TR.speed) > 1.5){
-    const bx = p.x + Math.sin(TR.yaw)*2.6, bz = p.z + Math.cos(TR.yaw)*2.6;
+  // springen met de monstertruck
+  if(TR.k === 'monster' && keys.Space && TR.jy <= 0 && TR.vy <= 0){ TR.vy = 10; sweep(180, 520, .3, 'sawtooth', .06); }
+  TR.vy -= 25*dt; TR.jy = Math.max(0, TR.jy + TR.vy*dt); if(TR.jy <= 0){ if(TR.vy < -9){ puff(p.x, .3, p.z, 0x9a8a6a, 14); noise(.2,'lowpass',200,1,.4); } TR.vy = 0; }
+  // door hooibergen rijden: ploeg achter de trekker, of de maaidorser
+  const reach = TR.k === 'combine' ? 2.7 : (mine && S.crafted.plough ? 1.7 : 0);
+  if(reach && Math.abs(TR.speed) > 1.5 && TR.jy < .5){
+    const sgn = TR.k === 'combine' ? -1 : 1, bx = p.x + sgn*Math.sin(TR.yaw)*2.6, bz = p.z + sgn*Math.cos(TR.yaw)*2.6;
     for(const s of stacks){
       if(!s.g.visible || s.grow < 1 || s.crow) continue;
-      if(Math.min(Math.hypot(s.x-p.x, s.z-p.z), Math.hypot(s.x-bx, s.z-bz)) > s.r + 1.7) continue;
+      if(Math.min(Math.hypot(s.x-p.x, s.z-p.z), Math.hypot(s.x-bx, s.z-bz)) > s.r + reach) continue;
       if(S.bag.length >= cap(S.upg.bag) && !S.upg.cart){ if(now - TR.full > 3){ toast('Rugzak vol! Verkoop bij de markt of koop een verkoopkar', '#fff'); TR.full = now; } break; }
       if(s.busy){ s.busy.t = null; s.busy = null; }
       finishStack(s, 'player'); S.stats.plough++; SFX.rustle(); SFX.whoosh();
     }
   }
-  collide(p, 1.7, TR.col);
+  if(TR.jy < 1.3) collide(p, D.rad, TR.col);
   const moved = Math.hypot(p.x-ox, p.z-oz), want = Math.abs(TR.speed*dt);
   if(want > .02 && moved < want*.5) TR.speed *= .3;
   S.stats.drive += moved;
   TR.col.c[0] = p.x; TR.col.c[1] = p.z;
-  TR.g.rotation.y = TR.yaw; p.y = Math.abs(TR.speed) > .5 ? Math.sin(now*18)*.03 : 0;
+  TR.g.rotation.y = TR.yaw; p.y = TR.jy + (Math.abs(TR.speed) > .5 && TR.jy <= 0 ? Math.abs(Math.sin(now*18))*.03 : 0);
   TR.wheels.forEach(w => w.m.rotation.x -= TR.speed*dt/w.r);
+  if(TR.reel) TR.reel.rotation.x -= dt*6;
   if(Math.abs(TR.speed) > 1) P.yaw += angDiff(TR.yaw, P.yaw) * Math.min(1, dt*2.2);
   P.pos.set(p.x, 0, p.z);
-  TR.flame.visible = S.crafted.turbo && TR.speed > 6; TR.flame.scale.y = .7 + Math.random()*.6;
-  TR.smoke -= dt; if(TR.smoke < 0 && Math.abs(TR.speed) > .5){ TR.smoke = .15; puff(p.x + Math.cos(TR.yaw)*.55 - Math.sin(TR.yaw)*-1.4, 3.6, p.z - Math.sin(TR.yaw)*.55 - Math.cos(TR.yaw)*-1.4, 0x777777, 1); }
-  $('ptxt').textContent = 'F: uitstappen' + (S.crafted.plough ? ' · rij door hooibergen om te ploegen' : '');
+  if(TR.flame){ TR.flame.visible = S.crafted.turbo && TR.speed > 6; TR.flame.scale.y = .7 + Math.random()*.6; }
+  TR.smoke -= dt; if(TR.smoke < 0 && Math.abs(TR.speed) > .5){ TR.smoke = .15;
+    const ex = mine ? .55 : 0, ez = mine ? -1.4 : 2, ey = mine ? 3.6 : 1.4 + TR.jy;
+    const col = mine && tuneOn('rainbow') ? new THREE.Color().setHSL((now*.6) % 1, .9, .6).getHex() : 0x777777;
+    puff(p.x + Math.cos(TR.yaw)*ex + Math.sin(TR.yaw)*ez, ey, p.z - Math.sin(TR.yaw)*ex + Math.cos(TR.yaw)*ez, col, mine && tuneOn('rainbow') ? 3 : 1); }
+  $('ptxt').textContent = 'F: uitstappen' + (reach ? ' · rij door hooibergen om ze te doorzoeken' : '') + (TR.k === 'monster' ? ' · Spatie = springen' : '') + (mine && tuneOn('horn') ? ' · H = toeteren' : '');
   $('bar').style.display = 'none';
   target = null;
 }
 function driveCamera(){
-  const p = TR.g.position, head = new THREE.Vector3(p.x, 2.6, p.z);
+  const p = TR.g.position, head = new THREE.Vector3(p.x, TR.def.eye + TR.jy, p.z);
   const back = new THREE.Vector3(Math.sin(P.yaw)*Math.cos(P.pitch), -Math.sin(P.pitch), Math.cos(P.yaw)*Math.cos(P.pitch));
-  camera.position.copy(head).addScaledVector(back, 10); camera.position.y = Math.max(1, camera.position.y + 1.2);
+  camera.position.copy(head).addScaledVector(back, TR.def.cam); camera.position.y = Math.max(1, camera.position.y + 1.2);
   camera.lookAt(head.x, head.y + .6, head.z);
+}
+
+// ---- Trekker pimpen ------------------------------------------------------
+const TUNE = [
+  {k:'red',     n:'Rode lak',               cost:0,        paint:0xc8302a, d:'De gewone kleur van je trekker.'},
+  {k:'nose',    n:'Clownsneus',             cost:500,      d:'Een rode neus op de grille. Toet toet.', ov:`<circle cx="4" cy="17" r="3.5" fill="#d63b2f" ${K}/>`},
+  {k:'duck',    n:'Badeendje',              cost:1000,     d:'Een badeend op de motorkap die meekijkt.', ov:`<circle cx="9" cy="10" r="3.5" fill="#ffd700" ${K}/>`},
+  {k:'eyes',    n:'Wiebelogen',             cost:2500,     d:'Twee gigantische wiebelogen op de voorruit.', ov:`<circle cx="15" cy="9" r="3" fill="#fff" ${K}/><circle cx="21" cy="9" r="3" fill="#fff" ${K}/><circle cx="14.5" cy="10" r="1.2" fill="#2b1d0e"/><circle cx="21.5" cy="8" r="1.2" fill="#2b1d0e"/>`},
+  {k:'horn',    n:'Koeientoeter',           cost:5000,     d:'Druk op H: je trekker zegt BOE. Kraaien en ganzen schrikken ervan.', ov:`<path d="M22 6L30 2V10Z" fill="#d4a017" ${K}/>`},
+  {k:'pink',    n:'Roze lak',               cost:8000,     paint:0xff8ac0, d:'Zo roze als een varkentje.'},
+  {k:'cow',     n:'Koeienvlekken-lak',      cost:15000,    paint:'cow', d:'Je trekker ziet eruit als een koe. Boe!'},
+  {k:'disco',   n:'Discolampen',            cost:50000,    d:'Knipperende lampen op het dak. Feest!', ov:`<circle cx="13" cy="5" r="2.2" fill="#ff4fd8" ${K}/><circle cx="18" cy="4" r="2.2" fill="#4fd8ff" ${K}/><circle cx="23" cy="5" r="2.2" fill="#ffe14a" ${K}/>`},
+  {k:'spoiler', n:'Racespoiler',            cost:75000,    d:'Maakt je trekker 0% sneller, maar wel 100% cooler.', ov:`<path d="M22 3H31V6H22Z" fill="#2b2b2b" ${K}/>`},
+  {k:'rims',    n:'Gouden velgen',          cost:250000,   d:'Blinkende gouden wielen.', ov:`<circle cx="23" cy="22" r="3.5" fill="#ffd700" ${K}/><circle cx="9" cy="24" r="2" fill="#ffd700"/>`},
+  {k:'prop',    n:'Propeller op het dak',   cost:400000,   d:'Draait als je rijdt. Vliegen kan hij niet.', ov:`<path d="M8 4H28" stroke="#2b1d0e" stroke-width="2.5"/><circle cx="18" cy="4" r="1.5" fill="#d63b2f"/>`},
+  {k:'boost',   n:'Raketboosters',          cost:2000000,  d:'Je trekker rijdt 40% harder, met vuur uit je billen!', ov:`<path d="M24 16H31" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round"/>`},
+  {k:'gold',    n:'Massief gouden lak',     cost:5000000,  paint:0xffd700, d:'Je hele trekker van goud. Heel erg nodig.'},
+  {k:'rainbow', n:'Regenboog-uitlaat',      cost:8000000,  d:'Uit je uitlaat komen regenbogen in plaats van rook.', ov:`<path d="M22 13Q26 2 31 10" stroke="#ff4f4f" stroke-width="2" fill="none"/><path d="M23 13Q26 5 30 11" stroke="#4fd84f" stroke-width="2" fill="none"/><path d="M24 13Q26 8 29 12" stroke="#4f8fff" stroke-width="2" fill="none"/>`},
+  {k:'ears',    n:'Varkensoren op het dak', cost:20000000, d:'Roze varkensoren die flapperen in de wind. Met krulstaartje!', ov:`<path d="M12 6L10 0L16 4Z M20 4L25 0L24 6Z" fill="#ff8ac0" ${K}/>`},
+];
+const TUNE_ICON = t => { const col = t.paint === 'cow' ? '#fff' : t.paint ? '#' + t.paint.toString(16).padStart(6,'0') : '#c8302a';
+  return `<rect x="4" y="13" width="17" height="8" rx="2" fill="${col}" ${K}/>${t.paint === 'cow' ? '<circle cx="9" cy="16" r="2" fill="#2b1d0e"/><circle cx="16" cy="18" r="1.6" fill="#2b1d0e"/>' : ''}<rect x="13" y="6" width="9" height="8" fill="#bfe6ff" ${K}/><circle cx="9" cy="24" r="4" fill="#3b3b3b" ${K}/><circle cx="23" cy="22" r="6" fill="#3b3b3b" ${K}/>` + (t.ov || ''); };
+const tuneOn = k => !!(S.tune && S.tune[k]) && !(S.tuneOff && S.tuneOff[k]);
+const COW_TEX = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fbfbf6'; g.fillRect(0,0,128,128);
+  g.fillStyle = '#1b1b1b'; for(let i=0;i<9;i++){ g.beginPath(); g.ellipse(Math.random()*128, Math.random()*128, 10 + Math.random()*16, 8 + Math.random()*12, Math.random()*3, 0, Math.PI*2); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+function applyTune(){
+  const T = TRACTOR; T.g.remove(T.mods); T.mods = new THREE.Group(); T.g.add(T.mods); const m = T.mods, A = T.anim = {};
+  const pt = TUNE.find(t => t.k === (S.paint || 'red')) || TUNE[0];
+  T.body.color.setHex(pt.paint === 'cow' ? 0xffffff : pt.paint); T.body.map = pt.paint === 'cow' ? COW_TEX : T.bodyMap;
+  T.body.metalness = pt.k === 'gold' ? .85 : 0; T.body.roughness = pt.k === 'gold' ? .25 : .95; T.body.needsUpdate = true;
+  const rims = tuneOn('rims'); T.hub.color.setHex(rims ? 0xffd700 : 0xf2c14e); T.hub.metalness = rims ? .9 : 0; T.hub.roughness = rims ? .2 : .95;
+  const ball = (r, c, x, y, z, ex) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r,12,8), tmat(c,null,1,1,ex || {})); b.position.set(x,y,z); m.add(b); return b; };
+  if(tuneOn('nose')) ball(.25, 0xd63b2f, 0, 1.45, -1.95);
+  if(tuneOn('duck')){ ball(.28, 0xffd700, 0, 2.45, -1.25).scale.set(1,.8,1.2); ball(.18, 0xffd700, 0, 2.78, -1.45); box(.12,.06,.2,0xff8a1a,0,2.75,-1.66,m); }
+  if(tuneOn('eyes')){ A.pupils = [-1,1].map(sd => { ball(.34, 0xffffff, sd*.42, 2.95, .1); return ball(.14, 0x111111, sd*.42, 2.95, -.2); }); }
+  if(tuneOn('horn')){ const h = new THREE.Mesh(new THREE.ConeGeometry(.18,.6,10,1,true), tmat(0xd4a017,null,1,1,{metalness:.7,roughness:.3,side:THREE.DoubleSide})); h.rotation.x = Math.PI/2; h.position.set(.7,3.7,.2); m.add(h); }
+  if(tuneOn('disco')) A.disco = [[-.9,.2],[.9,.2],[-.9,1.8],[.9,1.8]].map(([x,z]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(.16,10,8), new THREE.MeshStandardMaterial({color:0xffffff, emissive:0xff00ff, emissiveIntensity:1})); b.position.set(x,3.68,z); m.add(b); return b; });
+  if(tuneOn('spoiler')){ box(2.4,.1,.7,tmat(0x2b2b2b,'metal',1,1),0,4.1,2.15,m); [-.8,.8].forEach(x => box(.1,.5,.1,tmat(0x2b2b2b),x,3.82,2.05,m)); }
+  if(tuneOn('prop')){ const pg = new THREE.Group(); pg.position.set(0,3.95,1); m.add(pg); cyl(.06,.06,.4,0x444444,0,-.15,0,6,pg); box(2.6,.05,.28,tmat(0xd8dde2,'metal',1,1),0,.05,0,pg); box(.28,.05,2.6,tmat(0xd8dde2,'metal',1,1),0,.05,0,pg); A.prop = pg; }
+  if(tuneOn('boost')){ A.boost = [-.55,.55].map(x => { cyl(.22,.26,.8,tmat(0x5f6a75,'metal',1,1),x,1.7,2.1,10,m).rotation.x = Math.PI/2;
+    const f = new THREE.Mesh(new THREE.ConeGeometry(.2,.9,8), new THREE.MeshBasicMaterial({color:0xff7a1a})); f.rotation.x = Math.PI/2; f.position.set(x,1.7,2.9); m.add(f); return f; }); }
+  if(tuneOn('ears')){ const pk = tmat(0xff8ac0,'leaf',1,1); A.ears = [-1,1].map(sd => { const e = new THREE.Group(); e.position.set(sd*.75,3.62,1); m.add(e);
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(.45,1,4), pk); ear.position.y = .45; ear.scale.z = .25; e.add(ear); e.rotation.z = -sd*.5; e.userData.sd = sd; return e; });
+    const tail = new THREE.Mesh(new THREE.TorusGeometry(.16,.05,6,14,Math.PI*1.7), pk); tail.position.set(0,1.7,1.95); m.add(tail); }
+}
+function updateTune(dt, now){
+  const A = TRACTOR.anim, sp = TRACTOR.on ? Math.abs(TRACTOR.speed) : 0;
+  if(A.pupils) A.pupils.forEach((p,i) => { p.position.x = (i ? .42 : -.42) + Math.sin(now*(7 + sp) + i*2)*.1; p.position.y = 2.95 + Math.cos(now*(9 + sp) + i)*.08; });
+  if(A.disco) A.disco.forEach((b,i) => b.material.emissive.setHSL((now*.8 + i*.25) % 1, 1, .5));
+  if(A.prop) A.prop.rotation.y += dt*(2 + sp*2.5);
+  if(A.boost) A.boost.forEach(f => { f.visible = TRACTOR.on && TRACTOR.speed > 6; f.scale.y = .7 + Math.random()*.7; });
+  if(A.ears) A.ears.forEach(e => { e.rotation.z = -e.userData.sd*(.5 + Math.sin(now*(4 + sp*1.5))*(.15 + sp*.02)); e.rotation.x = Math.min(.9, sp*.05); });
+}
+function hornTractor(){
+  SFX.moo(); sweep(220, 160, .6, 'square', .05); if(tuneOn('ears')) sweep(520, 300, .25, 'sawtooth', .06, .5);
+  const p = TRACTOR.g.position;
+  crows.forEach(c => { if(c.state !== 'out' && Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z) < 30) scareCrow(c, false); });
+  geese.forEach(g => { if(g.stun <= 0 && Math.hypot(g.g.position.x - p.x, g.g.position.z - p.z) < 16) g.rest = 3; });
 }
 
 // ---- Kraaien en het kurkgeweer -------------------------------------------
@@ -1985,14 +2262,14 @@ function shoot(){
     if(W.splash && dir.y < -.01) best = Math.min(best, (o.y - .1) / -dir.y);           // spat op de grond
     const test = (pos, obj, r) => { const v = pos.clone().sub(o), t = v.dot(dir); if(t < 0 || t > best) return; if(v.sub(dir.clone().multiplyScalar(t)).length() < r){ best = t; hit = obj; } };
     crows.forEach(c => { if(c.state !== 'out') test(c.g.position, c, 1.1); });
-    geese.forEach(g => { if(g.stun <= 0) test(g.g.position.clone().setY(.9), g, 1.2); });
+    geese.forEach(g => { if(g.stun <= 0) test(g.g.position.clone().setY(FOE[g.kind].hy), g, FOE[g.kind].r); });
     swans.forEach(sw => { if(!(sw.dead > 0) && !(sw.gone > 0)) test(sw.g.position.clone().setY(.7), sw, 1.3); });
     const m = new THREE.Mesh(projGeo[W.k], projMat[W.k]); m.quaternion.setFromUnitVectors(upY, dir);
     m.position.copy(new THREE.Vector3(.36,-.3,-1.1).applyMatrix4(camera.matrixWorld)); scene.add(m);
     corks.push({m, v:dir.clone().multiplyScalar(W.spd), life:best/W.spd, hit, pt:o.clone().addScaledVector(dir, best), W, dmg:W.dmg*power});
   }
 }
-function hitGoose(g, dmg){ g.hp = (g.hp === undefined ? 1 : g.hp) - dmg; puff(g.g.position.x, .9, g.g.position.z, 0xffffff, 3); if(g.hp <= 0){ g.hp = 1; stunGoose(g); } }
+function hitGoose(g, dmg){ if(g.stun > 0) return; g.hp -= dmg; puff(g.g.position.x, FOE[g.kind].hy, g.g.position.z, 0xffffff, 3); if(g.hp <= 0) stunGoose(g); }
 function impact(c){
   const W = c.W || WEAPONS[0], dmg = c.dmg || 1;
   if(W.splash){ const p = c.hit ? c.hit.g.position.clone() : c.pt;
@@ -2003,7 +2280,7 @@ function impact(c){
     swans.forEach(sw => { if(Math.hypot(sw.g.position.x - p.x, sw.g.position.z - p.z) < W.splash) killSwan(sw); });
     return; }
   if(!c.hit) return;
-  if(swans.includes(c.hit)) killSwan(c.hit); else if(c.hit.legs && c.hit.r) hitGoose(c.hit, dmg); else scareCrow(c.hit, true);
+  if(swans.includes(c.hit)) killSwan(c.hit); else if(geese.includes(c.hit)) hitGoose(c.hit, dmg); else scareCrow(c.hit, true);
 }
 function updateCorks(dt){
   gunCool -= dt; recoil = Math.max(0, recoil - dt*6);
@@ -2016,7 +2293,7 @@ function updateCorks(dt){
 // ---- Bouwsels tonen (ploeg, vogelverschrikkers) ---------------------------
 const scarecrows = [];
 function applyCrafts(){
-  TR.plough.visible = !!S.crafted.plough;
+  TRACTOR.plough.visible = !!S.crafted.plough; applyTune();
   if(S.crafted.scare && !scarecrows.length) FIELDS.forEach(f => {
     const g = new THREE.Group(); g.position.set(f.x + f.w/2 - 1.6, 0, f.z + f.d/2 - 1.6); scene.add(g); scarecrows.push(g);
     cyl(.07,.07,2.6,0x6b4a2b,0,1.3,0,6,g); box(1.8,.1,.1,0x6b4a2b,0,1.9,0,g);
@@ -2158,6 +2435,7 @@ function updateWorld(dt, now){
     else { p.x += dx/d*.8*dt; p.z += dz/d*.8*dt; c.g.rotation.y = Math.atan2(dx,dz) + Math.PI; c.legs.forEach((l,i) => l.rotation.x = Math.sin(now*6 + i*Math.PI)*.35); } });
   chirpT -= dt; if(chirpT < 0){ chirpT = rnd(3,9); if(P.pos.z > -16 || P.pos.z < -29 || Math.abs(P.pos.x) > 11) SFX.chirp(); }
   mooT -= dt; if(mooT < 0){ mooT = rnd(10,25); const c = cows[Math.floor(Math.random()*cows.length)]; if(Math.hypot(c.g.position.x-P.pos.x, c.g.position.z-P.pos.z) < 45) SFX.moo(); }
+  updateTune(dt, now);
   if(ENG){ const on = TR.on; ENG.g.gain.setTargetAtTime(on ? .045 : 0, AC.currentTime, .15);
     const f = 42 + Math.abs(TR.speed)*5.5; ENG.o.frequency.setTargetAtTime(f, AC.currentTime, .1); ENG.o2.frequency.setTargetAtTime(f/2, AC.currentTime, .1); }
   sun.position.set(P.pos.x + sunOff.x, sunOff.y, P.pos.z + sunOff.z); sun.target.position.set(P.pos.x, 0, P.pos.z);
@@ -2570,12 +2848,18 @@ facLoading = true; S.fac.cells.forEach(([i,j,k,d]) => { if(PK[k]) makePiece(k,i,
 //  en pas op voor de ganzen (schiet ze knock-out met je kurkgeweer)
 // =====================================================================
 const RIVALS = [
-  {id:'barend', name:'Boer Barend',     x:150,  z:40,  geese:3, loot:1,   wall:0x7a9cc6, roof:0x3a3a4a, shirt:0x3a5fa8},
-  {id:'brecht', name:'Boerin Brecht',   x:-150, z:60,  geese:5, loot:3,   wall:0xd8b0d8, roof:0x5a2a4a, shirt:0x8a3a8a},
-  {id:'baron',  name:'Baron van Balen', x:20,   z:178, geese:8, loot:8,   wall:0xe8e0d0, roof:0x2b2b2b, shirt:0x2b2b2b},
+  {id:'barend', name:'Boer Barend',        x:150,  z:40,   lvl:1, kind:'chest',                 geese:3, dogs:0, guards:0, loot:1,  wall:0x7a9cc6, roof:0x3a3a4a, shirt:0x3a5fa8},
+  {id:'brecht', name:'Boerin Brecht',      x:-150, z:60,   lvl:2, kind:'grab', prize:'egg',     geese:4, dogs:1, guards:0, loot:3,  wall:0xd8b0d8, roof:0x5a2a4a, shirt:0x8a3a8a},
+  {id:'bram',   name:'Hondenboer Bram',    x:165,  z:-150, lvl:3, kind:'chest',                 geese:2, dogs:4, guards:0, loot:7,  wall:0xc8a878, roof:0x5a3a2a, shirt:0x8a5a2a},
+  {id:'baron',  name:'Baron van Balen',    x:20,   z:178,  lvl:4, kind:'grab', prize:'statue',  geese:5, dogs:2, guards:2, loot:16, wall:0xe8e0d0, roof:0x2b2b2b, shirt:0x2b2b2b},
+  {id:'graaf',  name:'Graaf Grijpstuiver', x:-165, z:-165, lvl:5, kind:'chest',                 geese:5, dogs:3, guards:5, loot:40, wall:0x9a9aa8, roof:0x3a2a4a, shirt:0x4a2a6a},
 ];
+const FOE = {goose:{hp:1, sp:6.6, bite:12, fine:.3, rest:2.5, r:1.2, hy:.9, reach:1.1}, dog:{hp:2, sp:9.5, bite:15, fine:.2, rest:1.8, r:1.2, hy:.7, reach:1.2}, guard:{hp:4, sp:5.4, bite:22, fine:.5, rest:2.2, r:1.4, hy:1.4, reach:1.4}};
+const PRIZE_N = {egg:'gouden ei', statue:'gouden beeld'};
 const RAID_R = 19, RAID_COOL = 240, RAID_TIME = 3.5;
-const geese = [];
+const geese = [];                 // alle bewakers: ganzen, honden en de knokploeg
+let carrying = null;              // de buit die je draagt (bij een grijp-overval)
+const stars5 = r => '\u2605'.repeat(r.lvl) + '\u2606'.repeat(5 - r.lvl);
 const lootBase = r => Math.max(600, rates().all*40, S.autoRate*40) * r.loot;
 function makeGoose(){
   const g = new THREE.Group(), wh = tmat(0xf4f4ee), or = tmat(0xff9a1a);
@@ -2587,6 +2871,23 @@ function makeGoose(){
   const stars = new THREE.Group(); stars.position.y = 1.9; g.add(stars); stars.visible = false;
   for(let i=0;i<3;i++){ const s = new THREE.Mesh(new THREE.OctahedronGeometry(.1,0), tmat(0xffd700,null,1,1,{emissive:0x886600})); s.position.set(Math.cos(i*2.1)*.35,0,Math.sin(i*2.1)*.35); stars.add(s); }
   scene.add(g); return {g, legs, stars, head};
+}
+function starRing(g, y){ const st = new THREE.Group(); st.position.y = y; g.add(st); st.visible = false;
+  for(let i=0;i<3;i++){ const s = new THREE.Mesh(new THREE.OctahedronGeometry(.1,0), tmat(0xffd700,null,1,1,{emissive:0x886600})); s.position.set(Math.cos(i*2.1)*.35,0,Math.sin(i*2.1)*.35); st.add(s); } return st; }
+function makeDog(){
+  const g = new THREE.Group(), br = tmat(0x8a5a2a,'leaf',1,1), dk = tmat(0x3a2a1a);
+  box(.5,.45,1.1,br,0,.65,0,g); box(.4,.38,.45,br,0,.95,-.65,g); box(.22,.18,.25,dk,0,.88,-.95,g);
+  box(.1,.22,.14,dk,-.17,1.2,-.6,g); box(.1,.22,.14,dk,.17,1.2,-.6,g);
+  box(.06,.06,.02,0x111111,-.1,1.02,-.88,g); box(.06,.06,.02,0x111111,.1,1.02,-.88,g);
+  const tail = box(.08,.08,.45,br,0,.85,.7,g); tail.rotation.x = -.6;
+  const legs = [[-.17,-.35],[.17,-.35],[-.17,.35],[.17,.35]].map(([x,z]) => box(.12,.45,.12,br,x,.22,z,g));
+  const stars = starRing(g, 1.5); scene.add(g); return {g, legs, stars, tail};
+}
+function makeGuard(){
+  const g = new THREE.Group(), limbs = farmer(0x3a3a3a, g); g.scale.setScalar(1.12);
+  const fork = box(.08,1.8,.08,0x6b4a2b,.55,1.3,-.35,g); fork.rotation.x = -.3; box(.4,.06,.06,0x9aa3ad,.55,2.15,-.62,g);
+  box(.5,.12,.06,0x111111,0,2.12,-.24,g);                                           // zonnebril
+  const stars = starRing(g, 2.9); scene.add(g); return {g, limbs, legs:[], stars};
 }
 RIVALS.forEach(r => {
   // erf: hek met een opening naar jouw boerderij
@@ -2601,19 +2902,29 @@ RIVALS.forEach(r => {
   house(hx, hz, toHome, r.wall, r.roof);
   const cx = r.x - Math.sin(toHome)*3, cz = r.z - Math.cos(toHome)*3;
   const chest = new THREE.Group(); chest.position.set(cx,0,cz); chest.rotation.y = toHome; scene.add(chest);
-  box(1.4,.8,.9,tmat(0x7a4a22,'plankH',1,1),0,.4,0,chest); box(1.45,.12,.95,0xd4a017,0,.55,0,chest);
-  const lid = new THREE.Group(); lid.position.set(0,.85,-.45); chest.add(lid); box(1.45,.3,.95,tmat(0x6b3f1f,'plankH',1,1),0,.1,.45,lid); box(.25,.3,.1,0xd4a017,0,0,.95,lid);
-  const gold = new THREE.Group(); chest.add(gold); for(let i=0;i<10;i++) cyl(.13,.13,.05,0xffd700,rnd(-.5,.5),.85,rnd(-.3,.3),10,gold);
+  let lid = null, gold = null;
+  if(r.kind === 'chest'){
+    box(1.4,.8,.9,tmat(0x7a4a22,'plankH',1,1),0,.4,0,chest); box(1.45,.12,.95,0xd4a017,0,.55,0,chest);
+    lid = new THREE.Group(); lid.position.set(0,.85,-.45); chest.add(lid); box(1.45,.3,.95,tmat(0x6b3f1f,'plankH',1,1),0,.1,.45,lid); box(.25,.3,.1,0xd4a017,0,0,.95,lid);
+    gold = new THREE.Group(); chest.add(gold); for(let i=0;i<10;i++) cyl(.13,.13,.05,0xffd700,rnd(-.5,.5),.85,rnd(-.3,.3),10,gold);
+  } else {                                     // grijp-overval: pak de prijs en ren ermee het erf af
+    cyl(.7,.8,.9,tmat(0x9a9a9a,'roof',1,1),0,.45,0,10,chest); cyl(.6,.6,.12,tmat(0xf2d27a,'hay',1,1),0,.95,0,10,chest);
+    const gm = tmat(0xffd700,null,1,1,{metalness:.8, roughness:.2, emissive:0x553300});
+    r.prizeM = new THREE.Group(); r.prizeM.position.y = 1; chest.add(r.prizeM);
+    if(r.prize === 'egg'){ const e = new THREE.Mesh(new THREE.SphereGeometry(.32,14,10), gm); e.scale.y = 1.35; e.position.y = .42; r.prizeM.add(e); }
+    else { box(.5,.25,.5,gm,0,.12,0,r.prizeM); box(.35,.55,.25,gm,0,.5,0,r.prizeM); const hd = new THREE.Mesh(new THREE.SphereGeometry(.2,10,8), gm); hd.position.y = .95; r.prizeM.add(hd); box(.5,.08,.5,gm,0,1.12,0,r.prizeM); }
+  }
   colliders.push({c:[cx,cz,.9]});
   for(let k=0;k<4;k++){ const a = toHome + 1.6 + k*.55, s = new THREE.Mesh(HAY_GEO, tmat(0xf2d27a,'hay',3,1.5)); s.position.set(r.x + Math.cos(a)*12, 0, r.z + Math.sin(a)*12); s.castShadow = true; scene.add(s); colliders.push({c:[s.position.x, s.position.z, 1.4]}); }
   const ex = r.x + Math.sin(toHome)*(RAID_R+3) + Math.cos(toHome)*4, ez = r.z + Math.cos(toHome)*(RAID_R+3) - Math.sin(toHome)*4;
-  sign([r.name, 'Verboden toegang!'], ex, ez, ex + Math.sin(toHome)*5, ez + Math.cos(toHome)*5, '#fff8e7', '#b8322a');
+  sign([r.name, stars5(r) + '  Verboden toegang!'], ex, ez, ex + Math.sin(toHome)*5, ez + Math.cos(toHome)*5, '#fff8e7', '#b8322a');
   // de boer zelf
   r.npc = new THREE.Group(); r.limbs = farmer(r.shirt, r.npc); r.npc.position.set(hx + Math.sin(toHome)*5, 0, hz + Math.cos(toHome)*5); scene.add(r.npc);
   const sp = labelSprite(r.name); sp.position.set(0,3.1,0); sp.scale.set(2.2,.55,1); r.npc.add(sp);
   Object.assign(r, {chest, lid, gold, cx, cz, toHome, raid:0, warned:false, wave:0});
-  for(let i=0;i<r.geese; i++){ const g = Object.assign(makeGoose(), {r, stun:0, rest:0, walk:rnd(0,6), home:{x:r.x + rnd(-10,10), z:r.z + rnd(-10,10)}});
-    g.g.position.set(g.home.x, 0, g.home.z); g.tx = g.home.x; g.tz = g.home.z; geese.push(g); }
+  [['goose', r.geese, makeGoose], ['dog', r.dogs, makeDog], ['guard', r.guards, makeGuard]].forEach(([kind, n, make]) => {
+    for(let i=0;i<n;i++){ const g = Object.assign(make(), {kind, r, stun:0, rest:0, hp:FOE[kind].hp, walk:rnd(0,6), home:{x:r.x + rnd(-10,10), z:r.z + rnd(-10,10)}});
+      g.g.position.set(g.home.x, 0, g.home.z); g.tx = g.home.x; g.tz = g.home.z; geese.push(g); } });
 });
 const raidLeft = r => Math.max(0, RAID_COOL - (Date.now() - ((S.raidAt||{})[r.id]||0))/1000);
 function stunGoose(g){
@@ -2622,50 +2933,63 @@ function stunGoose(g){
   S.stats.geese = (S.stats.geese||0) + 1;
 }
 function honk(){ sweep(420, 300, .16, 'sawtooth', .07); sweep(400, 280, .18, 'sawtooth', .07, .2); }
+function woof(){ sweep(520, 260, .08, 'square', .07); sweep(500, 240, .09, 'square', .07, .15); }
 function updateRaids(dt, now){
   RIVALS.forEach(r => {
     const dIn = Math.hypot(P.pos.x - r.x, P.pos.z - r.z), inside = dIn < RAID_R + .5 && !TR.on, left = raidLeft(r);
-    r.lid.rotation.x = left > 0 ? -1.2 : 0; r.gold.visible = left <= 0;
-    if(inside && !r.warned){ r.warned = true; toast(`${r.name}: "Hé! Van mijn erf af!"`, '#b8322a'); honk(); }
+    if(r.lid){ r.lid.rotation.x = left > 0 ? -1.2 : 0; r.gold.visible = left <= 0; }
+    if(r.prizeM){ r.prizeM.visible = left <= 0 && carrying !== r; r.prizeM.rotation.y += dt; }
+    if(inside && !r.warned){ r.warned = true; toast(`${r.name} (${stars5(r)}): "Hé! Van mijn erf af!"`, '#b8322a'); honk(); }
     if(dIn > RAID_R + 8){ r.warned = false; r.raid = 0; }
-    // boer kijkt boos en zwaait
+    if(carrying === r && dIn > RAID_R + 3){ carrying = null; raidWin(r); }
     const np = r.npc.position; r.npc.rotation.y = Math.atan2(P.pos.x - np.x, P.pos.z - np.z) + Math.PI;
     animLimbs(r.limbs, 0, inside ? Math.sin(now*10)*1.2 : undefined);
   });
   for(const g of geese){
-    const r = g.r, p = g.g.position;
-    if(g.stun > 0){ g.stun -= dt; g.stars.rotation.y += dt*5; if(g.stun <= 0){ g.g.rotation.z = 0; p.y = 0; g.stars.visible = false; g.rest = 1; } continue; }
+    const r = g.r, p = g.g.position, F = FOE[g.kind];
+    if(g.stun > 0){ g.stun -= dt; g.stars.rotation.y += dt*5; if(g.stun <= 0){ g.g.rotation.z = 0; p.y = 0; g.stars.visible = false; g.rest = 1; g.hp = F.hp; } continue; }
     g.rest -= dt;
     const pIn = Math.hypot(P.pos.x - r.x, P.pos.z - r.z) < RAID_R + 2 && !TR.on;
-    let tx = g.tx, tz = g.tz, sp = 1.2;
-    if(pIn && g.rest <= 0){ tx = P.pos.x; tz = P.pos.z; sp = 6.6 + r.loot*.08; }
+    let tx = g.tx, tz = g.tz, sp = g.kind === 'guard' ? 1.5 : 1.2;
+    if(pIn && g.rest <= 0){ tx = P.pos.x; tz = P.pos.z; sp = F.sp + r.lvl*.15; }
     else if(Math.hypot(tx - p.x, tz - p.z) < .4){ g.tx = r.x + rnd(-13,13); g.tz = r.z + rnd(-13,13); }
     const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx,dz);
-    if(d > .3){ p.x += dx/d*sp*dt; p.z += dz/d*sp*dt; g.g.rotation.y = Math.atan2(dx,dz) + Math.PI; g.walk += dt*sp*3; g.legs[0].rotation.x = Math.sin(g.walk)*.6; g.legs[1].rotation.x = -Math.sin(g.walk)*.6; }
-    // binnen het hek blijven
+    if(d > .3){ p.x += dx/d*sp*dt; p.z += dz/d*sp*dt; g.g.rotation.y = Math.atan2(dx,dz) + Math.PI; g.walk += dt*sp*3;
+      if(g.limbs) animLimbs(g.limbs, Math.sin(g.walk)*.7); else g.legs.forEach((l,i) => l.rotation.x = Math.sin(g.walk + i*Math.PI)*.6); }
+    else if(g.limbs) animLimbs(g.limbs, 0);
+    if(g.tail) g.tail.rotation.y = Math.sin(now*14)*.6;
     const hr = Math.hypot(p.x - r.x, p.z - r.z); if(hr > RAID_R){ p.x = r.x + (p.x - r.x)/hr*RAID_R; p.z = r.z + (p.z - r.z)/hr*RAID_R; }
-    // gans pikt je
-    if(pIn && g.rest <= 0 && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 1.1){
-      honk(); g.rest = 2.5; r.raid = 0;
-      const fine = Math.round(Math.min(S.money*.02, lootBase(r)*.3)); S.money -= fine;
-      const ax = P.pos.x - p.x, az = P.pos.z - p.z, al = Math.hypot(ax,az) || 1; P.pos.x += ax/al*3.5; P.pos.z += az/al*3.5; P.vy = 5; P.ground = false; collide(P.pos, .45);
-      toast(fine > 0 ? `Au! Een gans pikt je in je billen. Je verliest ${eur(fine)}` : 'Au! Een gans pikt je in je billen!', '#ff9a1a'); updateHUD(); hurt(12);
+    if(pIn && g.rest <= 0 && Math.random() < dt*.4){ if(g.kind === 'dog') woof(); else if(g.kind === 'goose') honk(); }
+    // aanval!
+    if(pIn && g.rest <= 0 && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < F.reach){
+      if(g.kind === 'dog') woof(); else if(g.kind === 'guard'){ noise(.15,'lowpass',300,1,.5); sweep(160, 90, .25, 'sawtooth', .07); } else honk();
+      g.rest = F.rest; r.raid = 0;
+      const fine = Math.round(Math.min(S.money*.02, lootBase(r)*F.fine)); S.money -= fine;
+      const ax = P.pos.x - p.x, az = P.pos.z - p.z, al = Math.hypot(ax,az) || 1, kb = g.kind === 'guard' ? 5 : 3.5; P.pos.x += ax/al*kb; P.pos.z += az/al*kb; P.vy = 5; P.ground = false; collide(P.pos, .45);
+      const what = g.kind === 'dog' ? 'Wraf! Een hond bijt in je enkel' : g.kind === 'guard' ? 'Bonk! De knokploeg prikt je met een hooivork' : 'Au! Een gans pikt je in je billen';
+      toast(fine > 0 ? `${what}. Je verliest ${eur(fine)}` : `${what}!`, '#ff9a1a'); updateHUD(); hurt(F.bite);
+      if(carrying === r){ carrying = null; toast(`Je laat het ${PRIZE_N[r.prize]} vallen! Het ligt weer op zijn plek.`, '#b8322a', true); }
     }
   }
+}
+function raidWin(r){
+  r.raid = 0; (S.raidAt = S.raidAt || {})[r.id] = Date.now();
+  const cash = Math.round(lootBase(r)); addMoney(cash, false);
+  const np = 1 + Math.floor(r.loot/2.5); for(let i=0;i<np;i++) givePart(rollPart(), P.pos.x, P.pos.z, true);
+  S.stats['raid_' + r.id] = (S.stats['raid_' + r.id]||0) + 1; S.stats.raids = (S.stats.raids||0) + 1;
+  SFX.coin(); popMoney(); puff(P.pos.x, 1.5, P.pos.z, 0xffd700, 30);
+  toast(`Buit van ${r.name}: ${eur(cash)} en ${np} onderdel${np>1?'en':''}!${r.kind === 'chest' ? ' Nu wegwezen!' : ''}`, '#ffd700', true);
+  save(); updateHUD();
 }
 function raidTick(r, dt){        // E ingedrukt bij de kist
   if(raidLeft(r) > 0) return;
   r.raid += dt;
   if(Math.random() < dt*4) honk();
-  if(r.raid >= RAID_TIME){
-    r.raid = 0; (S.raidAt = S.raidAt || {})[r.id] = Date.now();
-    const cash = Math.round(lootBase(r)); addMoney(cash, false);
-    const np = 1 + Math.floor(r.loot/2); for(let i=0;i<np;i++) givePart(rollPart(), r.cx, r.cz, true);
-    S.stats['raid_' + r.id] = (S.stats['raid_' + r.id]||0) + 1; S.stats.raids = (S.stats.raids||0) + 1;
-    SFX.coin(); popMoney(); puff(r.cx, 1, r.cz, 0xffd700, 30);
-    toast(`Buit van ${r.name}: ${eur(cash)} en ${np} onderdel${np>1?'en':''}! Nu wegwezen!`, '#ffd700', true);
-    save(); updateHUD();
-  }
+  if(r.raid >= RAID_TIME) raidWin(r);
+}
+function grabPrize(r){
+  if(raidLeft(r) > 0 || carrying) return;
+  carrying = r; SFX.whoosh(); toast(`Je hebt het ${PRIZE_N[r.prize]}! Ren nu het erf af voordat ze je pakken!`, '#ffd700', true);
 }
 
 // ---- Bomen en gras van de paden af ----------------------------------------
@@ -2677,9 +3001,12 @@ for(let i = trees.length-1; i >= 0; i--){ const t = trees[i];
 // ---- Soepeler: alles wat stil staat samenvoegen tot een paar grote vormen --
 // (minder 'draw calls' = veel hogere framerate)
 function bakeStatic(){
-  const dyn = new Set([player, TR.g, camera, MILL.hub, ...stacks.map(s => s.g), ...workers.map(w => w.g), ...NPCS.map(n => n.g), ...cows.map(c => c.g),
+  const dyn = new Set([player, ...VEH.map(v => v.g), camera, MILL.hub, ...stacks.map(s => s.g), ...workers.map(w => w.g), ...NPCS.map(n => n.g), ...cows.map(c => c.g),
     ...clouds, ...spinners, ...STATIONS.map(s => s.ring), ...fieldObjs.flatMap(o => [o.gate, o.sign && o.sign.g]), facSign && facSign.g,
-    ...Object.values(grid).map(e => e.g), ...geese.map(g => g.g), ...RIVALS.flatMap(r => [r.npc, r.chest]), facPad, ...swans.map(s => s.g), STARS, SKY.sky, SKY.disc, facGrid]);
+    ...Object.values(grid).map(e => e.g), ...geese.map(g => g.g), ...RIVALS.flatMap(r => [r.npc, r.chest]), facPad, ...swans.map(s => s.g), STARS, SKY.sky, SKY.disc, facGrid, ...plots.map(p => p.marker)]);
+  mergeTree(scene, dyn);
+}
+function mergeTree(root, dyn, into){
   scene.updateMatrixWorld(true);
   const buckets = new Map();
   (function walk(o){
@@ -2691,7 +3018,7 @@ function bakeStatic(){
       buckets.get(key).list.push(o);
     }
     o.children.slice().forEach(walk);
-  })(scene);
+  })(root);
   let before = 0, after = 0;
   buckets.forEach(b => {
     before += b.list.length; if(b.list.length < 3){ after += b.list.length; return; }
@@ -2703,7 +3030,7 @@ function bakeStatic(){
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos,3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor,3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv,2));
     geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geo, b.m); mesh.castShadow = b.cs; mesh.receiveShadow = b.rs; mesh.matrixAutoUpdate = false; scene.add(mesh);
+    const mesh = new THREE.Mesh(geo, b.m); mesh.castShadow = b.cs; mesh.receiveShadow = b.rs; mesh.matrixAutoUpdate = false; (into || scene).add(mesh);
     b.list.forEach(m => m.parent.remove(m));
   });
   console.log(`samengevoegd: ${before} vormen -> ${after}`);
@@ -2762,7 +3089,7 @@ function frame(){
       if(keys.KeyA){ mx += fz; mz -= fx; }
       if(keys.KeyD){ mx -= fz; mz += fx; }
       const ml = Math.hypot(mx,mz), moving = ml > 0;
-      const speed = 6 * (1 + .12*S.upg.boots) * (keys.ShiftLeft || keys.ShiftRight ? 1.6 : 1);
+      const speed = 6 * (1 + .12*S.upg.boots) * (keys.ShiftLeft || keys.ShiftRight ? 1.6 : 1) * (carrying ? .8 : 1);
       if(moving){ P.pos.x += mx/ml*speed*dt; P.pos.z += mz/ml*speed*dt; walkPhase += dt*speed*1.6;
         if(P.ground && Math.floor(walkPhase/Math.PI) !== lastStep){ lastStep = Math.floor(walkPhase/Math.PI); SFX.step(); } }
       if(keys.Space && P.ground){ P.vy = 7; P.ground = false; }
@@ -2789,10 +3116,15 @@ function frame(){
         else if(target.type === 'station') msg = `E: ${target.st.label}` + (target.st.can ? ' (je kunt iets kopen!)' : '');
         else if(target.type === 'market') msg = S.bag.length ? `E: alles verkopen voor ${eur(bagValue())}` : 'Markt: hier verkoop je je vondsten';
         else if(target.type === 'field') msg = `E: ${FIELDS[target.i].n} kopen voor ${eur(FIELDS[target.i].cost)}`;
-        else if(target.type === 'tractor') msg = 'F: instappen in je trekker';
+        else if(target.type === 'tractor') msg = `F: instappen in je ${target.v.def.n.toLowerCase()}`;
         else if(target.type === 'npc') msg = target.n.zzz && target.n.zzz.visible ? `${target.n.name} slaapt... (E: toch wakker maken)` : `E: ${target.n.role === 'food' ? 'eten kopen bij' : 'praten met'} ${target.n.name}`;
         else if(target.type === 'bed') msg = isNight() ? 'E: slapen tot de ochtend (je leven wordt weer vol)' : `E: middagdutje van 2 uur (leven weer vol) · het is nu ${clockTxt()}`;
+        else if(target.type === 'plot'){ const p = target.p, c = plotCost(p);
+          msg = p.kind === 'v' ? `E: dorpshuis bouwen voor ${eur(c)} · er komt een dorpeling wonen die ${eur(c/RENT*60)} huur per minuut betaalt`
+            : `E: knechtenhuis bouwen voor ${eur(c)} · 4 knechten slapen hier en werken dan 25% sneller`; }
         else if(target.type === 'facbuy') msg = `E: fabrieksterrein kopen voor ${eur(FAC.cost)}`;
+        else if(target.type === 'chest' && target.r.kind === 'grab'){ const r = target.r, left = raidLeft(r);
+          msg = carrying === r ? 'Ren het erf af met de buit!' : left > 0 ? `Het ${PRIZE_N[r.prize]} is weg. Kom over ${Math.ceil(left/60)} min terug` : `E: het ${PRIZE_N[r.prize]} pakken (buit ${eur(lootBase(r))}) en dan het erf af rennen!`; }
         else if(target.type === 'chest'){ const r = target.r, left = raidLeft(r);
           if(left > 0) msg = `De kist van ${r.name} is leeg. Kom over ${Math.ceil(left/60)} min terug`;
           else if(keys.KeyE){ raidTick(r, dt); prog = r.raid / RAID_TIME; msg = 'Kist openbreken... pas op voor de ganzen!'; }
@@ -2801,6 +3133,7 @@ function frame(){
           msg = h.stuck > 2 ? `Stortbak ${n}/40 zit vast: leg een lopende band die VAN de stortbak af loopt (bij de gele pijl)`
             : S.bag.length ? `E: je rugzak in de stortbak gooien (${S.bag.length} schatten) · stortbak ${n}/40` : `Stortbak ${n}/40: hier brengen knechten en machines hun hooibalen`; }
       } else if(!build && S.fac.own && nearFactory(2)) msg = 'B: bouwen in je fabriek';
+      if(!msg && carrying) msg = `Je draagt het ${PRIZE_N[carrying.prize]}! Ren het hek uit!`;
       $('ptxt').textContent = msg;
       $('bar').style.display = prog >= 0 ? 'block' : 'none';
       if(prog >= 0) $('barfill').style.width = Math.min(100, prog*100) + '%';
@@ -2828,7 +3161,7 @@ function frame(){
     updateWorkers(dt, now);
     updateGold(dt);
     updateFactory(dt, now);
-    updateRaids(dt, now); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateCompass(); updateWorld(dt, now);
+    updateRaids(dt, now); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateVillage(dt); updateCompass(); updateWorld(dt, now);
     rateTimer += dt; if(rateTimer > .5){ drawClock(); drawVitals(); drawWeap(); updateRate(); checkGoal(); updateStations(); rateTimer = 0; $('money').textContent = eur(S.money); if(menuOpen) $('mmoney').textContent = eur(S.money) + (S.stars ? `  ★${S.stars}` : ''); }
     saveTimer += dt; if(saveTimer > 5){ save(); saveTimer = 0; }
   } else {
