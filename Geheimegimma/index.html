@@ -269,7 +269,7 @@ body.building #toasts{bottom:180px}
       <kbd>M</kbd><span>muziek aan of uit</span>
     </div>
     <button id="playBtn">Spelen</button>
-    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.2</p>
+    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.2.1</p>
   </div>
 </div>
 
@@ -2687,8 +2687,8 @@ function spawnCrows(){
   if(n){ SFX.caw(.05); toast(n > 1 ? `${n} kraaien strijken neer op je hooi!` : 'Een kraai strijkt neer op je hooi!', '#1e1e24'); }
 }
 function scareCrow(c, shot){
-  if(c.state === 'out') return;
-  c.state = shot ? 'dead' : 'out'; c.t = 0; c.shot = shot; c.vy = 2; if(c.s.crow === c) c.s.crow = null;
+  if(!c || !c.g || c.state === 'out' || c.state === 'dead') return;
+  c.state = shot ? 'dead' : 'out'; c.t = 0; c.shot = shot; c.vy = 2; if(c.s && c.s.crow === c) c.s.crow = null;
   c.from = c.g.position.clone(); const a = rnd(0,7); c.to = new THREE.Vector3(c.from.x + Math.cos(a)*50, 35, c.from.z + Math.sin(a)*50);
   S.stats.crows++; SFX.caw(.06); puff(c.from.x, c.from.y, c.from.z, 0x1e1e24, shot ? 10 : 4);
   if(shot && Math.random() < .6) givePart(rollPart(), c.from.x, c.from.z);
@@ -2818,7 +2818,7 @@ function impact(c){
     return; }
   if(!c.hit) return;
   if(swans.includes(c.hit)) killSwan(c.hit); else if(geese.includes(c.hit)) hitGoose(c.hit, dmg); else if(cows.includes(c.hit)) killCow(c.hit);
-  else if(thieves.includes(c.hit)) hitThief(c.hit, dmg); else if(c.hit === BOSS.cur) hitBoss(c.hit, dmg); else if(c.hit.disc) hitTarget(c.hit); else scareCrow(c.hit, true);
+  else if(thieves.includes(c.hit)) hitThief(c.hit, dmg); else if(c.hit === BOSS.cur) hitBoss(c.hit, dmg); else if(c.hit.disc) hitTarget(c.hit); else if(crows.includes(c.hit)) scareCrow(c.hit, true);
 }
 function updateCorks(dt){
   gunCool -= dt; recoil = Math.max(0, recoil - dt*6);
