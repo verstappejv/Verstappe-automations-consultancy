@@ -110,6 +110,7 @@ h2{font:26px/1.1 'Lilita One',sans-serif;margin:16px 0 8px}
 .card.can .buy{background:#7ccf43;animation:glow 1.4s ease-in-out infinite}
 .card.can .ic{animation:bob 1.6s ease-in-out infinite}
 .card.max{background:#f6efdd}.card.max .buy{background:#ffd76a}
+.buy.locked{background:#c9c2b4!important;animation:none!important;color:#4a3b2a}.card.lockd{opacity:.8}.card.lockd .ic{filter:grayscale(.7);animation:none}
 @keyframes glow{50%{box-shadow:0 3px 0 var(--ink),0 0 0 5px rgba(124,207,67,.35)}}
 @keyframes bob{50%{transform:translateY(-3px) rotate(-3deg)}}
 .card.pop{animation:pop .35s}
@@ -194,6 +195,15 @@ body.building #toasts{bottom:180px}
 .relbar{height:14px;border:2px solid var(--ink);border-radius:8px;background:linear-gradient(90deg,#d63b2f,#f2c14e 50%,#7ccf43);position:relative;margin:5px 0}
 .relbar i{position:absolute;top:-5px;width:7px;height:20px;margin-left:-3px;background:#2b1d0e;border-radius:3px}
 #pauseFx{position:fixed;inset:0;background:rgba(10,14,30,.55);display:grid;place-items:center;z-index:60}#pauseFx .panel{padding:20px 34px;text-align:center}#pauseFx h1{margin:0 0 6px;font:44px 'Lilita One',sans-serif}#pauseFx p{font-weight:700;margin:0 0 14px}
+#mission{padding:7px 12px;font-weight:800;font-size:13px;max-width:290px;display:flex;flex-direction:column;gap:2px}#mission .mh{display:flex;gap:8px;align-items:center}#mission .mh b{color:#b06a00;flex:1}
+#misArrow{display:inline-block;color:#e08a00;font-size:16px;transition:transform .15s}#misDist{color:#6b5a3a}
+#mapFx,#logFx{position:fixed;inset:0;background:rgba(10,14,30,.5);display:grid;place-items:center;z-index:45}
+.mapbox{padding:10px 14px;max-height:96vh;display:flex;flex-direction:column}.logbox{padding:12px 16px;width:min(720px,94vw);max-height:90vh;display:flex;flex-direction:column}
+.maph{display:flex;gap:10px;align-items:center;margin-bottom:8px}.maph h2{margin:0;flex:1;font:28px 'Lilita One',sans-serif}.maph button{min-height:36px;padding:4px 10px;font-size:14px}.maph button.on{background:#7ccf43}
+#mapCv{width:min(720px,80vh);height:min(720px,80vh);border:3px solid var(--ink);border-radius:12px}.maplg{margin:6px 0 0;font-weight:700;font-size:13px;text-align:center}
+#logBody{overflow:auto}.mlist{display:flex;flex-direction:column;gap:6px}.mrow{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;background:#fff;border:2px solid var(--ink);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px}
+.mrow b{font:20px 'Lilita One',sans-serif;text-align:center}.mrow em{font-style:normal;color:#6b5a3a;font-size:12px}.mrow.done{background:#eaf7dc}.mrow.now{background:#fff3b0;border-width:3px}.mrow.todo{opacity:.6}
+.scorebar{display:flex;gap:10px;margin-bottom:10px}.scorebar div{flex:1;background:#fff3b0;border:2px solid var(--ink);border-radius:10px;padding:6px;text-align:center;font-weight:800}.scorebar b{display:block;font:24px 'Lilita One',sans-serif}
 #sleepFx{position:fixed;inset:0;background:#05070f;pointer-events:none;opacity:0;transition:opacity 1.2s;display:grid;place-items:center;color:#fff;font:40px 'Lilita One',sans-serif;z-index:50}
 .vit{font-weight:900;margin:0 0 10px}
 </style>
@@ -201,6 +211,8 @@ body.building #toasts{bottom:180px}
 <body>
 <div id="game"></div>
 <div id="sleepFx"></div>
+<div id="mapFx" class="hidden"><div class="panel mapbox"><div class="maph"><h2>Kaart</h2><span id="mapTabs"><button data-mv="0">Hele wereld</button><button data-mv="1">Boerderij</button></span><button id="mapClose">Sluiten</button></div><canvas id="mapCv" width="720" height="720"></canvas><p class="maplg"><b style="color:#e02a1a">&#9650;</b> jij · <b style="color:#ffb000">&#9733;</b> missie · <b>K</b> koets · <b style="color:#2a5fa8">&#9632;</b> voertuig</p></div></div>
+<div id="logFx" class="hidden"><div class="panel logbox"><div class="maph"><h2>Logboek</h2><span id="logTabs"></span><button id="logClose">Sluiten</button></div><div id="logBody"></div></div></div>
 <div id="pauseFx" class="hidden"><div class="panel"><h1>Gepauzeerd</h1><p>Alles staat stil: je knechten, machines, de klok en de dieven.</p><button id="resumeBtn">Verder spelen</button></div></div>
 <div id="nitro" class="panel hidden"><b>NITRO</b><span><i id="nitroFill"></i></span></div>
 <div id="pimp" class="panel hidden" role="dialog" aria-label="Pimp je rit"><div class="phead"><h2>Pimp je rit!</h2><b id="pmoney"></b><button id="pclose">Klaar</button></div><div id="ptabs"></div><div id="pbody"></div></div>
@@ -211,11 +223,14 @@ body.building #toasts{bottom:180px}
     <div id="money" class="panel">€ 0</div>
     <div id="rate" class="panel"><div>Binnenhaal <span class="big" id="rateTxt">€ 0 /s</span></div><div class="meter"><i id="rateBar"></i></div><small id="rateSub">automatisch € 0 /s</small></div>
     <div id="goal" class="panel"><b id="goalHead">Doel</b><span id="goalTxt"></span><small id="goalRew"></small></div>
+    <div id="mission" class="panel hidden"><div class="mh"><b id="misHead">Missie</b><span id="misArrow">&#9650;</span><small id="misDist"></small></div><span id="misTxt"></span></div>
     <div id="bagbox" class="panel" title="Open je rugzak (I)">Rugzak <span id="bagtxt">0 / 6</span><div id="bagdots"></div></div>
     <div id="vitals" class="panel"><div class="vrow"><b>Leven</b><span class="vbar hp"><i id="hpBar"></i></span></div><div class="vrow"><b>Eten</b><span class="vbar food"><i id="foodBar"></i></span></div></div>
   </div>
   <div id="tools">
     <div id="clock" class="panel">Dag 1 · 08:00</div>
+    <button id="mapBtn" title="Kaart (L)">Kaart</button>
+    <button id="logBtn" title="Logboek: missies en prestaties (J)">Logboek</button>
     <button id="pauseBtn" title="Pauze (P)">Pauze</button>
     <button id="camBtn" title="Wissel camera (V)">Camera: ik</button>
     <button id="invBtn" title="Rugzak (I)">Rugzak</button>
@@ -254,7 +269,7 @@ body.building #toasts{bottom:180px}
       <kbd>M</kbd><span>muziek aan of uit</span>
     </div>
     <button id="playBtn">Spelen</button>
-    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12</p>
+    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.2</p>
   </div>
 </div>
 
@@ -981,7 +996,7 @@ const keys = {};
 let started = false, menuOpen = false, invOpen = false, thirdPerson = false, locked = false, dragging = false;
 const canvas = renderer.domElement;
 let pimpOpen = false, gamePaused = false;
-const paused = () => menuOpen || invOpen || talkOpen || pimpOpen || gamePaused;
+const paused = () => menuOpen || invOpen || talkOpen || pimpOpen || gamePaused || mapOpen || logOpen;
 function setPause(on){ gamePaused = on; $('pauseFx').classList.toggle('hidden', !on); $('pauseBtn').textContent = on ? 'Verder' : 'Pauze'; if(on){ unlock(); save(); } }
 function lock(){ try{ const r = canvas.requestPointerLock(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
 function unlock(){ if(document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); for(const k in keys) keys[k] = false; }
@@ -1013,10 +1028,13 @@ addEventListener('keydown', e => {
   if(!started) return;
   if(e.code === 'Tab') e.preventDefault();
   if(e.code === 'KeyI' || e.code === 'Tab'){ if(talkOpen) closeTalk(); invOpen ? closeInv() : openInv(); return; }
-  if(e.code === 'Escape'){ if(menuOpen) closeMenu(); if(invOpen) closeInv(); if(talkOpen) closeTalk(); if(pimpOpen) closePimp(); if(build) setBuild(false); return; }
+  if(e.code === 'Escape'){ if(menuOpen) closeMenu(); if(invOpen) closeInv(); if(talkOpen) closeTalk(); if(pimpOpen) closePimp(); if(mapOpen) closeMap(); if(logOpen) closeLog(); if(build) setBuild(false); return; }
   if(e.code === 'KeyM'){ toggleMusic(); return; }
   if(e.code === 'KeyP' && !e.repeat){ setPause(!gamePaused); return; }
   if(gamePaused){ if(e.code === 'Escape') setPause(false); return; }
+  if(e.code === 'KeyL' && !e.repeat){ if(logOpen) closeLog(); mapOpen ? closeMap() : openMap(); return; }
+  if(e.code === 'KeyJ' && !e.repeat){ if(mapOpen) closeMap(); logOpen ? closeLog() : openLog(); return; }
+  if(e.code === 'Escape' && (mapOpen || logOpen)){ closeMap(); closeLog(); return; }
   if(e.code === 'KeyK' && !paused()){ openMenu(STATIONS.find(st => st.crew)); return; }
   if(paused()) return;
   keys[e.code] = true;
@@ -1631,7 +1649,7 @@ function renderMenu(){
       <p>Deze ronde verdiend: <b>${eur(S.run)}</b>. ${gain ? `Je krijgt <b>${gain} ster${gain>1?'ren':''}</b>.` : `Je hebt minstens ${eur(PRESTIGE_MIN)} nodig voor je eerste ster.`}</p>
       <button id="prestBtn" ${gain ? '' : 'disabled'}>${prestArm ? 'Zeker weten? Klik nog een keer' : 'Verhuizen voor ' + gain + ' ★'}</button></div></div>
       <h2>Opnieuw beginnen</h2><p class="intro">Alles wissen, ook je sterren.</p><button id="resetBtn" class="red">${resetArm ? 'Echt alles wissen? Klik nog een keer' : 'Alles wissen'}</button>`; }
-  $('bbody').innerHTML = h;
+  $('bbody').innerHTML = h; applyLocks($('bbody'));
 }
 const shirtCss = i => '#' + shirts[i % shirts.length].toString(16).padStart(6,'0');
 const GUN_IC = '<svg class="gunic" viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="3" width="20" height="4" rx="1" fill="#9aa3ad" stroke="#2b1d0e" stroke-width="1.4"/><path d="M8 7h6l-2 6H6z" fill="#8b5a2b" stroke="#2b1d0e" stroke-width="1.4"/><circle cx="23" cy="5" r="2" fill="#e8c9a0" stroke="#2b1d0e" stroke-width="1.2"/></svg>';
@@ -1676,7 +1694,7 @@ $('bbody').onclick = e => {
 };
 function openMenu(st){ if(invOpen) closeInv(); curSt = st; menuOpen = true; resetArm = prestArm = false; unlock(); renderMenu(); updateRate(); $('menu').classList.remove('hidden'); }
 function becomeGod(){
-  const keep = {music:S.music, pow:S.pow, world:(S.world||0) + 1, newWorld:true};   // alleen je superkrachten gaan mee
+  const keep = {music:S.music, pow:S.pow, world:(S.world||0) + 1, newWorld:true, ach:S.ach, best:S.best, mis:S.mis};   // alleen je superkrachten gaan mee
   S = Object.assign(fresh(), keep); save(); location.reload();
 }
 function closeMenu(){ menuOpen = false; $('menu').classList.add('hidden'); }
@@ -2334,7 +2352,7 @@ function renderTalk(){
       + `<div class="req"><div>Je dorp heeft nu <b>${S.vh.length}</b> van ${VPLOTS.length} dorpelingen. Samen betalen ze <b>${eur(rentPerMin())}</b> per minuut.<br>Zoek de gele bouwgrond rond het dorp om meer huizen te bouwen.</div></div>`; }
   if(n.role === 'mayor' || n.role === 'vil') h = renderVillageTalk(n);
   if(n.role === 'coach') h = renderCoachTalk(n);
-  $('tbody').innerHTML = h;
+  $('tbody').innerHTML = h; applyLocks($('tbody'));
 }
 function reward(q){ addMoney(q.rew, false); Object.entries(q.parts).forEach(([i,c]) => { S.parts[i] = (S.parts[i]||0) + c; }); SFX.coin(); popMoney(); toast(`Beloning: ${eur(q.rew)}${rewParts(q.parts)}`, '#7ccf43', true); }
 $('tbody').onclick = e => {
@@ -2492,7 +2510,9 @@ const VMODEL = {
     const V = {g, wheels:wh, body:gr, driver:seatDriver(g,2.7,-.8), reel}; mergeLocal(g, keepSet(V)); return V; },
   monster: () => { const g = new THREE.Group(), wh = [], c = tmat(0x7b4fa0,'metal',1,1).clone();
     box(1.4,.3,3.4,DARK,0,1.35,0,g); [-.8,.8].forEach(x => { box(.18,1.1,.18,CHROME,x,1.55,-1.2,g); box(.18,1.1,.18,CHROME,x,1.55,1.2,g); });   // vering
-    rbox(2.3,.9,3.7,.25,c,0,2.3,0,g); rbox(2,.95,1.7,.3,c,0,3.2,.35,g);                           // carrosserie en cabine
+    rbox(2.3,.9,3.7,.25,c,0,2.3,0,g); rbox(2,.14,1.7,.06,c,0,3.62,.35,g);                       // dak (cabine is open, zodat je in first person naar buiten kijkt)
+    [[-.94,-.48],[.94,-.48],[-.94,1.18],[.94,1.18]].forEach(([x,z]) => box(.12,.7,.12,c,x,3.25,z,g));   // stijlen
+    [-1,1].forEach(sd => box(.08,.25,1.7,c,sd*.96,2.86,.35,g)); box(2,.25,.08,c,0,2.86,1.18,g); box(2,.2,.08,c,0,2.84,-.48,g);                           // carrosserie en cabine
     box(1.8,.62,.06,GLASS,0,3.25,-.52,g); [-1,1].forEach(sd => box(.06,.55,1.1,GLASS,sd*1.0,3.25,.35,g)); box(1.7,.5,.06,GLASS,0,3.25,1.22,g);
     box(2.0,.12,1.2,DARK,0,2.8,1.4,g);                                                           // laadbak
     rbox(2.4,.35,.3,.1,CHROME,0,1.95,-1.95,g); [-.7,0,.7].forEach(x => box(.1,.6,.1,CHROME,x,2.2,-1.98,g));   // bullbar
@@ -3819,61 +3839,107 @@ function updatePets(dt, now){
 // =====================================================================
 //  BAASGEVECHTEN: sla op de gong bij een boerderij
 // =====================================================================
-FOE.brutus = {hy:1.6, r:2.2}; FOE.gans = {hy:2.6, r:2.8};
+FOE.brutus = {hy:1.6, r:2.2}; FOE.gans = {hy:2.6, r:2.8}; FOE.modder = {hy:3.4, r:2.4}; FOE.kraak = {hy:3.8, r:2.6}; FOE.brok = {hy:4.6, r:3.2};
+// elke baas heeft een eigen trucje: chg = aanstormen, thr = gooien, wave = schokgolf, mins = hulpjes oproepen
 const BOSSES = [
-  {k:'brutus', n:'Reuzenhond Brutus',  rid:'bram',  hp:90,  sp:8.5, bite:20, sc:2.6, reach:3,   prize:25000,  mult:250,  bg:'#3a2a1a'},
-  {k:'gans',   n:'Gouden Reuzengans',  rid:'graaf', hp:260, sp:7,   bite:30, sc:3.6, reach:3.6, prize:200000, mult:700, bg:'#ffd700'},
+  {k:'brutus', n:'Reuzenhond Brutus',   rid:'bram',  model:'dog',   hp:350,  sp:9,   bite:22, sc:2.6, reach:3,   prize:40000,   mult:350,  bg:'#3a2a1a', chg:5},
+  {k:'gans',   n:'Gouden Reuzengans',   rid:'graaf', model:'goose', hp:900,  sp:7.5, bite:30, sc:3.6, reach:3.6, prize:300000,  mult:900,  bg:'#ffd700', chg:7, wave:{t:6, r:11, dmg:14}},
+  {k:'modder', n:'Moerasreus Modder',   vid:'veen',  model:'giant', col:0x4a5a2a, hp:1500, sp:6.5, bite:32, sc:2.4, reach:3.4, prize:500000,  mult:1300, bg:'#6b7a3a', chg:6, thr:{t:3.2, dmg:16, c:0x5a4a2a, r:.6}},
+  {k:'kraak', n:'Kapitein Kraak',       vid:'zee',   model:'giant', col:0x2a3a6a, hp:2400, sp:7.5, bite:38, sc:2.6, reach:3.6, prize:1200000, mult:2200, bg:'#2a5fa8', chg:5, thr:{t:2.4, dmg:20, c:0x9aa3ad, r:.35, fast:1}, mins:{t:16, n:3, kind:'dog'}},
+  {k:'brok',   n:'Bergtrol Brok',       vid:'berg',  model:'giant', col:0x6a6a72, hp:4000, sp:6,   bite:50, sc:3.2, reach:4.2, prize:3000000, mult:3800, bg:'#8a8a92', chg:7, thr:{t:3, dmg:26, c:0x8a8a8a, r:1}, wave:{t:8, r:14, dmg:22}, mins:{t:20, n:2, kind:'guard'}},
 ];
-const BOSS = {cur:null};
+const BOSS = {cur:null, rocks:[], mins:[]};
 const bossLeft = b => Math.max(0, 600 - (Date.now() - ((S.bossAt||{})[b.k] || 0))/1000);
 const bossPrize = b => Math.round(Math.max(b.prize, rates().all * b.mult));
-BOSSES.forEach(b => { const r = RIVALS.find(r => r.id === b.rid); b.r = r;
-  const a = Math.atan2(-r.z, -r.x), px = -Math.sin(a), pz = Math.cos(a); b.gx = r.x + Math.cos(a)*(RAID_R + 5) + px*6; b.gz = r.z + Math.sin(a)*(RAID_R + 5) + pz*6;
+function bossGong(b, a){
+  const px = -Math.sin(a), pz = Math.cos(a), R = b.R; b.gx = b.cx + Math.cos(a)*(R + 5) + px*6; b.gz = b.cz + Math.sin(a)*(R + 5) + pz*6;
   const wood = tmat(0x5a3a2a,'plankV',1,1); [-1.3,1.3].forEach(o => box(.25,3.2,.25,wood,b.gx + px*o,1.6,b.gz + pz*o)); const bar = box(2.9,.25,.25,wood,b.gx,3.15,b.gz); bar.rotation.y = Math.atan2(pz, px) * -1;
   const gong = new THREE.Mesh(new THREE.CylinderGeometry(1,1,.12,24), tmat(0xc8a040,'metal',1,1,{metalness:.7, roughness:.3})); gong.rotation.x = Math.PI/2; gong.rotation.z = Math.atan2(pz, px); gong.position.set(b.gx,1.9,b.gz); scene.add(gong);
-  colliders.push({c:[b.gx, b.gz, .8]});
+  colliders.push({c:[b.gx, b.gz, .8]}); clearTrees(b.gx, b.gz, 4);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.3), plateMat([b.n.split(' ')[0].toUpperCase(), b.n.split(' ').slice(1).join(' ')], '#2b1d0e', '#ffcc33'));
-  m.position.set(b.gx, 4.1, b.gz); m.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)) ; scene.add(m); m.lookAt(0, 4.1, 0); });
+  m.position.set(b.gx, 4.1, b.gz); scene.add(m); m.lookAt(b.gx - Math.cos(a)*10, 4.1, b.gz - Math.sin(a)*10); m.rotateY(Math.PI);
+}
+BOSSES.filter(b => b.rid).forEach(b => { const r = RIVALS.find(r => r.id === b.rid); b.r = r; b.cx = r.x; b.cz = r.z; b.R = RAID_R; bossGong(b, Math.atan2(-r.z, -r.x)); });
+function makeGiant(b){
+  const g = new THREE.Group(), limbs = farmer(b.col, g), dk = tmat(0x2b1d0e);
+  if(b.k === 'modder'){ const mos = tmat(0x3a6a2a,'leaf',1,1); box(.8,.2,.5,mos,0,1.85,0,g); box(.3,.5,.3,mos,-.3,2.55,.05,g); box(.3,.35,.3,mos,.25,2.5,-.05,g); }
+  if(b.k === 'kraak'){ cyl(.62,.62,.1,dk,0,2.36,0,14,g); cyl(.34,.38,.35,dk,0,2.55,0,12,g); box(.22,.14,.02,0xf4f4ee,0,2.6,-.38,g);
+    box(.24,.3,.02,0x111111,.1,2.12,-.24,g); box(.5,.18,.1,0x5a3a1a,0,1.95,-.22,g); }
+  if(b.k === 'brok'){ const st = tmat(0x6a6a72,'soil',1,1); box(.5,.12,.5,st,0,2.36,0,g); [-.2,.2].forEach(x => { const h = new THREE.Mesh(new THREE.ConeGeometry(.08,.35,6), tmat(0xf4f0e0)); h.position.set(x,2.5,-.1); g.add(h); });
+    const club = box(.22,1.8,.22,0x6b4a2b,.6,1.3,-.4,g); club.rotation.x = -.4; box(.45,.6,.45,0x5a3a1a,.6,2.1,-.75,g); }
+  else { const fk = box(.08,1.8,.08,0x6b4a2b,.55,1.3,-.35,g); fk.rotation.x = -.3; }
+  const stars = starRing(g, 2.9); scene.add(g); return {g, limbs, legs:[], stars};
+}
 function startBoss(b){
   if(BOSS.cur || bossLeft(b) > 0) return;
-  const o = b.k === 'brutus' ? makeDog() : makeGoose(); o.g.scale.setScalar(b.sc);
+  const o = b.model === 'dog' ? makeDog() : b.model === 'goose' ? makeGoose() : makeGiant(b); o.g.scale.setScalar(b.sc);
   if(b.k === 'gans'){ const gold = tmat(0xffd700,'metal',1,1,{metalness:.6, roughness:.35}); o.g.traverse(m => { if(m.isMesh && m.material === tmat(0xf4f4ee)) m.material = gold; }); }
-  else { const dk = tmat(0x2b1d14,'leaf',1,1); o.g.traverse(m => { if(m.isMesh && m.material === tmat(0x8a5a2a,'leaf',1,1)) m.material = dk; }); }
-  o.g.position.set(b.r.x, 0, b.r.z); o.stars.visible = false;
-  BOSS.cur = Object.assign(o, {def:b, kind:b.k, hp:b.hp, rest:2, walk:0, wave:6});
+  else if(b.k === 'brutus'){ const dk = tmat(0x2b1d14,'leaf',1,1); o.g.traverse(m => { if(m.isMesh && m.material === tmat(0x8a5a2a,'leaf',1,1)) m.material = dk; }); }
+  o.g.position.set(b.cx, 0, b.cz); o.stars.visible = false;
+  BOSS.cur = Object.assign(o, {def:b, kind:b.k, hp:b.hp, rest:2, walk:0, wave:b.wave ? b.wave.t : 99, thr:b.thr ? b.thr.t : 99, chg:b.chg || 99, dash:0, warn:0, mins:b.mins ? b.mins.t*.6 : 99});
   for(let i=0;i<5;i++) beep(150 + i*20, .5, 'sawtooth', .06, i*.25);
-  toast(`BONG! ${b.n} komt eraan! Versla hem voor ${eur(bossPrize(b))}!`, '#b8322a', true);
+  toast(`BONG! ${b.n} komt eraan!`, '#b8322a', true);
 }
+function bossClear(){ BOSS.rocks.forEach(r => scene.remove(r.m)); BOSS.rocks = [];
+  BOSS.mins.forEach(g => { scene.remove(g.g); const i = geese.indexOf(g); if(i >= 0) geese.splice(i, 1); }); BOSS.mins = []; }
 function hitBoss(o, dmg){
   if(o.hp <= 0) return; o.hp -= dmg; puff(o.g.position.x, FOE[o.kind].hy, o.g.position.z, 0xffffff, 4);
   if(o.hp > 0) return;
-  const b = o.def, p = o.g.position, cash = bossPrize(b); o.g.rotation.z = Math.PI/2; o.dead = 0;
-  addMoney(cash, false); popMoney(); floater('+' + eur(cash), p.x, 5, p.z, '#ffd700'); for(let i=0;i<3;i++) givePart(rollPart(), p.x + rnd(-2,2), p.z + rnd(-2,2), i > 0);
+  const b = o.def, p = o.g.position, cash = bossPrize(b); o.g.rotation.z = Math.PI/2; o.dead = 0; bossClear();
+  addMoney(cash, false); popMoney(); floater('+' + eur(cash), p.x, 5, p.z, '#ffd700'); for(let i=0;i<3 + (b.vid ? 2 : 0);i++) givePart(rollPart(), p.x + rnd(-2,2), p.z + rnd(-2,2), i > 0);
   (S.boss = S.boss || {})[b.k] = ((S.boss[b.k]) || 0) + 1; (S.bossAt = S.bossAt || {})[b.k] = Date.now();
   puff(p.x, 2, p.z, b.k === 'gans' ? 0xffd700 : 0x8a5a2a, 50); [0,.15,.3,.45].forEach((t,k) => beep([523,659,784,1047][k], .3, 'triangle', .07, t));
-  toast(`Gewonnen! Je hebt ${b.n} verslagen en krijgt ${eur(cash)} en 3 onderdelen!`, '#ffd700', true); save();
+  let extra = ''; if(b.vid){ const V = VILLAGES.find(V => V.id === b.vid); setRel(V, relOf(V) + 25); extra = ` ${V.n} is je dankbaar (relatie +25).`; }
+  toast(`Gewonnen! ${b.n} is verslagen: ${eur(cash)} en onderdelen!${extra}`, '#ffd700', true); save();
+}
+function bossThrow(o, b, p){
+  const T = b.thr, m = new THREE.Mesh(new THREE.SphereGeometry(T.r, 8, 6), tmat(T.c)); m.castShadow = true;
+  const from = new THREE.Vector3(p.x, FOE[o.kind].hy * 1.1, p.z), lead = T.fast ? .3 : .7, me = TR.on ? TR.g.position : P.pos, tgt = new THREE.Vector3(me.x + rnd(-1,1)*lead*2, 0, me.z + rnd(-1,1)*lead*2);
+  const tt = T.fast ? .7 : 1.1, v = new THREE.Vector3((tgt.x - from.x)/tt, (0 - from.y + 9.8*tt*tt/2)/tt, (tgt.z - from.z)/tt);
+  m.position.copy(from); scene.add(m); BOSS.rocks.push({m, v, dmg:T.dmg, r:T.r}); sweep(500, 200, .3, 'triangle', .05);
+}
+function bossMinions(o, b, p){
+  for(let i=0;i<b.mins.n;i++){ const k = b.mins.kind, f = k === 'dog' ? makeDog() : makeGuard(), a = Math.random()*7;
+    f.g.position.set(p.x + Math.cos(a)*4, 0, p.z + Math.sin(a)*4);
+    const g = Object.assign(f, {kind:k, stun:0, rest:1, walk:0, tx:p.x, tz:p.z, r:{x:b.cx, z:b.cz, lvl:4, loot:0}, bossMin:true}); g.hp = foeMax(g);
+    geese.push(g); BOSS.mins.push(g); puff(g.g.position.x, 1, g.g.position.z, 0xffffff, 10); }
+  toast(`${b.n} roept hulp!`, '#b8322a');
 }
 function updateBoss(dt, now){
   const o = BOSS.cur, bar = $('bossbar');
+  for(let i=BOSS.rocks.length-1;i>=0;i--){ const r = BOSS.rocks[i]; r.v.y -= 9.8*dt; r.m.position.addScaledVector(r.v, dt); r.m.rotation.x += dt*5;
+    const hp = TR.on ? TR.g.position : P.pos, dd = Math.hypot(r.m.position.x - hp.x, r.m.position.z - hp.z);
+    if(r.m.position.y < 2.2 && dd < 1.2 + r.r && r.m.position.y > -.5){ hurt(r.dmg); puff(r.m.position.x, 1, r.m.position.z, r.m.material.color.getHex(), 14); scene.remove(r.m); BOSS.rocks.splice(i,1); continue; }
+    if(r.m.position.y < 0){ puff(r.m.position.x, .3, r.m.position.z, r.m.material.color.getHex(), 10); noise(.15, 'lowpass', 500, 1, .25); scene.remove(r.m); BOSS.rocks.splice(i,1); } }
   if(!o){ bar.classList.add('hidden'); return; }
   const b = o.def, p = o.g.position;
   if(o.hp <= 0){ o.dead += dt; bar.classList.add('hidden'); if(o.dead > 3){ p.y -= dt*1.5; } if(o.dead > 5){ scene.remove(o.g); BOSS.cur = null; } return; }
-  bar.classList.remove('hidden'); $('bossname').textContent = `${b.n} · ${Math.ceil(o.hp)} / ${b.hp}`; $('bossfill').style.width = (o.hp / b.hp * 100) + '%';
-  const dFarm = Math.hypot(P.pos.x - b.r.x, P.pos.z - b.r.z);
-  if(dFarm > 75 || S.hp <= 0){ scene.remove(o.g); BOSS.cur = null; toast(`${b.n} gaat terug naar zijn hok.`, '#fff'); return; }
-  o.rest -= dt; const dx = P.pos.x - p.x, dz = P.pos.z - p.z, d = Math.hypot(dx,dz);
-  if(o.rest <= 0 && d > b.reach*.8){ const sp = b.sp * (o.hp < b.hp/3 ? 1.25 : 1); p.x += dx/d*sp*dt; p.z += dz/d*sp*dt; o.walk += dt*sp*1.2; o.legs.forEach((l,i) => l.rotation.x = Math.sin(o.walk + i*Math.PI)*.6); }
-  o.g.rotation.y = Math.atan2(dx,dz) + Math.PI; if(o.tail) o.tail.rotation.y = Math.sin(now*10)*.6;
-  if(b.k === 'gans'){ o.wave -= dt; if(o.wave <= 0){ o.wave = 6; puff(p.x, .5, p.z, 0xffd700, 30); sweep(300, 120, .6, 'sawtooth', .08);
-      if(d < 10){ hurt(12); const kl = d || 1; P.pos.x += dx/kl*7; P.pos.z += dz/kl*7; P.vy = 6; P.ground = false; collide(P.pos, .45); toast('TOETER! De schokgolf blaast je weg!', '#ffd700'); } } }
-  if(o.rest <= 0 && d < b.reach && !TR.on){ o.rest = 1.6; hurt(b.bite); if(b.k === 'brutus') woof(); else honk();
-    const kl = d || 1; P.pos.x += dx/kl*5; P.pos.z += dz/kl*5; P.vy = 5; P.ground = false; collide(P.pos, .45); }
+  const rage = o.hp < b.hp/3, cd = rage ? .6 : 1;
+  bar.classList.remove('hidden'); $('bossname').textContent = `${b.n}${rage ? ' · WOEDEND' : ''} · ${Math.ceil(o.hp)} / ${b.hp}`; $('bossfill').style.width = (o.hp / b.hp * 100) + '%';
+  const me = TR.on ? TR.g.position : P.pos, dFarm = Math.hypot(me.x - b.cx, me.z - b.cz);
+  if(dFarm > 75 || S.hp <= 0){ scene.remove(o.g); BOSS.cur = null; bossClear(); toast(`${b.n} gaat terug naar zijn hok.`, '#fff'); return; }
+  o.rest -= dt; const dx = me.x - p.x, dz = me.z - p.z, d = Math.hypot(dx,dz) || .01;
+  // aanstormen: eerst even stilstaan en brullen, dan in een rechte lijn op je af
+  o.chg -= dt*(1/cd); if(o.chg <= 0 && !o.warn && !o.dash && d > 6 && d < 30){ o.warn = .7; o.dir = [dx/d, dz/d]; sweep(90, 160, .6, 'sawtooth', .08); puff(p.x, .4, p.z, 0xc8b090, 12); }
+  if(o.warn){ o.warn -= dt; o.dir = [dx/d, dz/d]; if(o.warn <= 0){ o.warn = 0; o.dash = .9; o.hitD = false; } }
+  else if(o.dash){ o.dash = Math.max(0, o.dash - dt); const sp = b.sp * 3.2; p.x += o.dir[0]*sp*dt; p.z += o.dir[1]*sp*dt; o.walk += dt*sp; if(Math.random() < .5) puff(p.x, .3, p.z, 0xc8b090, 2);
+    if(!o.hitD && d < b.reach + 1){ o.hitD = true; hurt(b.bite * 1.3); if(!TR.on){ P.pos.x += o.dir[0]*8; P.pos.z += o.dir[1]*8; P.vy = 7; P.ground = false; collide(P.pos, .45); } else TR.speed *= -.3; }
+    if(!o.dash) o.chg = b.chg; }
+  else if(o.rest <= 0 && d > b.reach*.8){ const sp = b.sp * (rage ? 1.35 : 1); p.x += dx/d*sp*dt; p.z += dz/d*sp*dt; o.walk += dt*sp*1.2; }
+  if(o.legs) o.legs.forEach((l,i) => l.rotation.x = Math.sin(o.walk + i*Math.PI)*.6); if(o.limbs) animLimbs(o.limbs, Math.sin(o.walk*.8)*.7);
+  if(!o.dash) o.g.rotation.y = Math.atan2(dx,dz) + Math.PI; else o.g.rotation.y = Math.atan2(o.dir[0], o.dir[1]) + Math.PI; if(o.tail) o.tail.rotation.y = Math.sin(now*10)*.6;
+  if(b.thr && !o.dash && !o.warn){ o.thr -= dt/cd; if(o.thr <= 0 && d > 5 && d < 45){ o.thr = b.thr.t; bossThrow(o, b, p); } }
+  if(b.mins){ o.mins -= dt; if(o.mins <= 0){ o.mins = b.mins.t; if(BOSS.mins.filter(g => g.stun <= 0).length < 4) bossMinions(o, b, p); } }
+  if(b.wave){ o.wave -= dt/cd; if(o.wave <= 0){ o.wave = b.wave.t; puff(p.x, .5, p.z, b.k === 'gans' ? 0xffd700 : 0x8a8a8a, 30); sweep(300, 120, .6, 'sawtooth', .08);
+      if(d < b.wave.r){ hurt(b.wave.dmg); if(!TR.on){ P.pos.x += dx/d*7; P.pos.z += dz/d*7; P.vy = 6; P.ground = false; collide(P.pos, .45); } toast(b.k === 'gans' ? 'TOETER! De schokgolf blaast je weg!' : 'BOEM! De grond trilt!', '#ffd700'); } } }
+  if(o.rest <= 0 && !o.dash && d < b.reach){ o.rest = 1.3 * cd; hurt(b.bite); if(b.k === 'brutus') woof(); else if(b.k === 'gans') honk(); else beep(110, .25, 'sawtooth', .08);
+    if(!TR.on){ P.pos.x += dx/d*5; P.pos.z += dz/d*5; P.vy = 5; P.ground = false; collide(P.pos, .45); } }
 }
 
 // =====================================================================
 //  RACES tegen de dorpelingen
 // =====================================================================
-const TRACK = [[118,-14],[152,-8],[186,-18],[198,-55],[186,-100],[150,-116],[118,-100],[128,-68],[114,-40]];
+const TRACK = [[118,-14],[152,-8],[186,-18],[198,-55],[186,-100],[150,-116],[118,-100],[128,-68],[114,-40]].map(q => [q[0]+42, q[1]]);
 // de baan is een vloeiende kromme door de poorten
 const TP = new THREE.CatmullRomCurve3(TRACK.map(q => new THREE.Vector3(q[0], 0, q[1])), true, 'centripetal').getSpacedPoints(420).slice(0, 420).map(v => [v.x, v.z]);
 const TRK = (() => { let L = 0; const cum = [0]; for(let i=0;i<TP.length;i++){ const a = TP[i], b = TP[(i+1)%TP.length]; L += Math.hypot(b[0]-a[0], b[1]-a[1]); cum.push(L); }
@@ -4201,7 +4267,7 @@ let vTrib = 0, warArm = null;
 function updateVillages(dt, now){
   const cp = camera.position;
   VILLAGES.forEach(V => {
-    const near = Math.hypot(cp.x - V.x, cp.z - V.z) < 380;
+    const near = Math.hypot(cp.x - V.x, cp.z - V.z) < 380; if(Math.hypot(P.pos.x - V.x, P.pos.z - V.z) < 45) (S.visited = S.visited || {})[V.id] = true;
     if(near !== V.near){ V.near = near; V.npcs.forEach(n => n.g.visible = near); V.guardsL.forEach(g => g.g.visible = near); }
     const open = relOf(V) <= -40 && vLeft(V) <= 0; V.lid.rotation.x = open ? 0 : -1.2; V.gold.visible = open;
   });
@@ -4362,7 +4428,7 @@ function renderPimp(){
     + (el < 5 ? `<button class="buy" data-ceng="1" ${S.money >= ENGC[el] ? '' : 'disabled'}>Niveau ${el+1} voor ${eur(ENGC[el])}</button>` : '<p class="pinfo"><b>Maximaal opgevoerd!</b></p>');
   h += `<h3>Nitro</h3><p class="pinfo">Houd <kbd>Shift</kbd> ingedrukt tijdens het rijden: 3 seconden lang een enorme boost met blauwe vlammen. Laadt vanzelf weer op.</p>`
     + (C.nitro ? '<p class="pinfo"><b>Ingebouwd!</b></p>' : `<button class="buy" data-cnitro="1" ${S.money >= NITROC ? '' : 'disabled'}>Inbouwen voor ${eur(NITROC)}</button>`);
-  $('pbody').innerHTML = h;
+  $('pbody').innerHTML = h; applyLocks($('pbody'));
 }
 $('pimp').onclick = e => {
   const b = e.target.closest('button'); if(!b || b.disabled) return;
@@ -4379,6 +4445,175 @@ $('pimp').onclick = e => {
 window.CUSTREADY = true; VEH.forEach(v => applyCust(v));
 setTimeout(() => { if(!S.talked.v11b){ S.talked.v11b = true; if(started) toast('Nieuw: de wereld is veel groter! Er zijn 3 nieuwe dorpen. Volg de wegwijzers, of neem de koets naast het Graanveld.', '#ffcc33', true); } }, 9000);
 
+
+// =====================================================================
+//  KAART (L), MISSIES EN PRESTATIES (J)
+// =====================================================================
+const npcPos = id => { const n = NPCS.find(n => n.id === id); return n ? {x:n.g.position.x, z:n.g.position.z} : null; };
+const vil = id => VILLAGES.find(V => V.id === id);
+const MISSIONS = [
+  {t:'Praat met Monteur Sjaak bij de garage', at:() => npcPos('sjaak'), ok:() => !!S.talked.sjaak},
+  {t:'Neem de koets naar Veendorp. De koets staat naast het Graanveld.', at:() => STOPS.home, ok:() => !!(S.visited||{}).veen},
+  {t:'Help Burgemeester Toos: doe een opdracht voor Veendorp', at:() => npcPos('mayor_veen'), ok:() => ((S.vqDone||{}).veen||0) >= 1},
+  {t:'Koop een hengel bij Visboer Floris en vang 5 vissen', at:() => npcPos('floris') || {x:-81.5, z:-97.2}, ok:() => (S.stats.fish||0) >= 5},
+  {t:'Reis naar Zeedorp aan de zee', at:() => vil('zee'), ok:() => !!(S.visited||{}).zee},
+  {t:'Word vrienden met Zeedorp (relatie 40 of meer)', at:() => npcPos('mayor_zee'), ok:() => relOf(vil('zee')) >= 40},
+  {t:'Pimp een voertuig in de showroom van Sjaak', at:() => PIMP, ok:() => Object.keys(S.cOwn||{}).length > 0},
+  {t:'Rij een race bij Wedstrijdleider Wim', at:() => npcPos('wim'), ok:() => Object.keys(S.race||{}).length > 0},
+  {t:'Reis naar Bergdorp, hoog in de bergen', at:() => vil('berg'), ok:() => !!(S.visited||{}).berg},
+  {t:'Doe een opdracht voor Burgemeester Gijs in Bergdorp', at:() => npcPos('mayor_berg'), ok:() => ((S.vqDone||{}).berg||0) >= 1},
+  {t:'Plunder de kist van een rivaliserende boer', at:() => RIVALS[0], ok:() => (S.stats.raids||0) >= 1},
+  {t:'Schiet 3 dieven neer bij een overval op de bank', at:() => BANK, ok:() => (S.stats.thieves||0) >= 3},
+  {t:'Sla op een gong en versla een baas', at:() => BOSSES[0] && {x:BOSSES[0].gx, z:BOSSES[0].gz}, ok:() => Object.keys(S.boss||{}).length > 0},
+  {t:'Word bondgenoot van een dorp (relatie 80)', at:null, ok:() => VILLAGES.some(V => relOf(V) >= 80)},
+  {t:'Koop het Maanveld', at:() => FIELDS[4], ok:() => !!S.fields[4]},
+  {t:'Word Godskind bij Pastoor Paulus in de kerk', at:() => npcPos('paulus') || {x:-33, z:-146}, ok:() => (S.world||0) >= 1},
+];
+
+// ---- Upgrades die je pas na een missie kunt kopen ---------------------------
+const LOCKS = {
+  'veh:tub':2, 'veh:combine':4, 'veh:monster':7, 'ac:1':8,
+  'u:machines':3, 'u:turbo':5, 'u:gold':6, 'f:3':6, 'f:4':10,
+  'weap:shotgun':3, 'weap:tomato':5, 'weap:cucumber':6, 'weap:mest':10,
+  'armor:mail':10, 'armor:ridder':12, 'armor:goud':14,
+  'pow:*':13, 'god:1':15, 'cnitro:1':7, 'race:kamp':8,
+};
+const lockNeed = (a, v) => LOCKS[a + ':' + v] || LOCKS[a + ':*'] || 0;
+const isLocked = (a, v) => (S.mis || 0) < lockNeed(a, v);
+function applyLocks(root){
+  root.querySelectorAll('button.buy').forEach(b => { for(const a of ['veh','ac','u','f','weap','armor','pow','god','cnitro','race']){ const v = b.dataset[a]; if(v === undefined) continue;
+    const card = b.closest('.card'); if(card && card.classList.contains('max')) return;
+    if(!isLocked(a, v)) return; const n = lockNeed(a, v);
+    b.disabled = true; b.classList.add('locked'); b.textContent = '🔒 Eerst missie ' + n; b.title = MISSIONS[n-1] ? 'Missie ' + n + ': ' + MISSIONS[n-1].t : '';
+    if(card){ card.classList.remove('can'); card.classList.add('lockd'); } return; } });
+}
+const misReward = i => Math.round(Math.max(2000, rates().all*60) * (1 + i*.4));
+const ACH = [
+  ['schat', 'Eerste schat', 'Vind je eerste schat in het hooi', () => Object.keys(S.found||{}).length > 0, 10],
+  ['alles', 'Verzamelaar', 'Vind elke soort schat minstens een keer', () => ITEMS.every((it,i) => (S.found||{})[i]), 60],
+  ['rijk', 'Spaarvarken', 'Verdien in totaal € 10.000', () => S.earned >= 1e4, 10],
+  ['mil', 'Miljonair', 'Verdien in totaal € 1 miljoen', () => S.earned >= 1e6, 30],
+  ['mld', 'Miljardair', 'Verdien in totaal € 1 miljard', () => S.earned >= 1e9, 80],
+  ['velden', 'Grootgrondbezitter', 'Koop alle velden', () => S.fields.every(Boolean), 50],
+  ['ploeg', 'Grote ploeg', 'Huur 10 knechten', () => S.upg.helpers >= 10, 30],
+  ['kraai', 'Vogelverschrikker', 'Verjaag 25 kraaien', () => (S.stats.crows||0) >= 25, 20],
+  ['gans', 'Ganzenbaas', 'Schiet 50 bewakers knock-out', () => (S.stats.geese||0) >= 50, 30],
+  ['dief', 'Dievenvanger', 'Schiet 20 dieven neer', () => (S.stats.thieves||0) >= 20, 40],
+  ['vis', 'Visser', 'Vang 25 vissen', () => (S.stats.fish||0) >= 25, 20],
+  ['vis2', 'Meestervisser', 'Vang 100 vissen', () => (S.stats.fish||0) >= 100, 50],
+  ['race', 'Coureur', 'Win een race', () => Object.values(S.race||{}).includes(1), 40],
+  ['schut', 'Scherpschutter', 'Haal goud op de schietbaan', () => ((S.chal||{}).goud||0) >= CHAL[2].need, 60],
+  ['baas', 'Reuzendoder', 'Versla twee verschillende bazen', () => Object.keys(S.boss||{}).length >= 2, 60],
+  ['reis', 'Wereldreiziger', 'Bezoek alle drie de dorpen', () => VILLAGES.every(V => (S.visited||{})[V.id]), 30],
+  ['vrede', 'Diplomaat', 'Word vrienden met alle drie de dorpen', () => VILLAGES.every(V => relOf(V) >= 40), 70],
+  ['oorlog', 'Krijgsheer', 'Plunder 3 keer een dorpsschatkist', () => (S.stats.vraids||0) >= 3, 50],
+  ['pimp', 'Pimpkoning', 'Koop 10 pimp-onderdelen', () => Object.keys(S.cOwn||{}).length >= 10, 40],
+  ['nitro', 'Nitro!', 'Bouw nitro in een voertuig', () => Object.values(S.cust||{}).some(c => c.nitro), 30],
+  ['wagens', 'Wagenpark', 'Koop alle voertuigen', () => VKEYS.every(k => (S.veh||{})[k]), 50],
+  ['fabriek', 'Fabrikant', 'Pak 100 pakketten in je fabriek', () => (S.stats.packed||0) >= 100, 40],
+  ['rijden', 'Kilometervreter', 'Rij 10 kilometer', () => (S.stats.drive||0) >= 10000, 30],
+  ['dagen', 'Doorzetter', 'Haal dag 10', () => (S.day||1) >= 10, 20],
+  ['ster', 'Verhuizer', 'Verdien je eerste gouden ster', () => (S.stars||0) >= 1, 60],
+  ['bazen', 'Bazenbeuker', 'Versla alle vijf de eindbazen', () => BOSSES.every(b => (S.boss||{})[b.k]), 150],
+  ['brok', 'Trollenjager', 'Versla Bergtrol Brok, de sterkste eindbaas', () => !!(S.boss||{}).brok, 80],
+  ['god', 'Godskind', 'Word Godskind en ga naar een nieuwe wereld', () => (S.world||0) >= 1, 100],
+];
+const score = () => ACH.reduce((a, A) => a + ((S.ach||{})[A[0]] ? A[4] : 0), 0) + Math.floor(Math.log10(Math.max(1, S.earned)))*10 + (S.world||0)*200;
+function checkAch(){
+  S.ach = S.ach || {};
+  ACH.forEach(A => { if(!S.ach[A[0]] && A[3]()){ S.ach[A[0]] = S.day || 1; toast(`Prestatie behaald: ${A[1]}! (+${A[4]} punten)`, '#b06aff', true); [0,.12,.24].forEach((t,k) => beep([660,990,1320][k], .14, 'triangle', .06, t)); } });
+  const sc = score(); if(sc > (S.best||0)) S.best = sc;
+  S.mis = S.mis || 0; const M = MISSIONS[S.mis];
+  if(M && M.ok()){ const rw = misReward(S.mis); addMoney(rw, false); popMoney(); toast(`Missie ${S.mis + 1} klaar: ${M.t}! (+${eur(rw)})`, '#ffcc33', true); beep(523,.12,'triangle',.07); beep(784,.2,'triangle',.07,.12); S.mis++; }
+  renderMission();
+}
+function renderMission(){
+  const M = MISSIONS[S.mis||0], el = $('mission');
+  if(!M){ el.classList.add('hidden'); return; } el.classList.remove('hidden');
+  $('misHead').textContent = `Missie ${(S.mis||0) + 1} van ${MISSIONS.length}`; $('misTxt').textContent = M.t;
+}
+function updateMissionArrow(){
+  const M = MISSIONS[S.mis||0], a = M && M.at && M.at(); if(!a){ $('misArrow').style.display = 'none'; $('misDist').textContent = ''; return; }
+  const dx = a.x - P.pos.x, dz = a.z - P.pos.z, d = Math.hypot(dx, dz), cy = TR.on ? P.yaw : P.yaw;
+  const lx = dx*Math.cos(cy) - dz*Math.sin(cy), lf = -dx*Math.sin(cy) - dz*Math.cos(cy);
+  $('misArrow').style.display = d < 6 ? 'none' : ''; $('misArrow').style.transform = `rotate(${Math.atan2(lx, lf)*180/Math.PI}deg)`;
+  $('misDist').textContent = d < 6 ? 'hier!' : Math.round(d) + ' m';
+}
+// ---- de kaart ----
+let mapOpen = false, logOpen = false, mapView = 0, logTab = 0;
+const MAPV = [{n:'Hele wereld', cx:0, cz:-40, span:620}, {n:'Boerderij', cx:0, cz:-50, span:190}];
+const mapCache = [];
+function mapXY(V, x, z){ const W = 720, s = W/(2*V.span); return [(x - V.cx)*s + W/2, (z - V.cz)*s + W/2]; }
+function drawMapStatic(vi){
+  const V = MAPV[vi], c = document.createElement('canvas'); c.width = c.height = 720; const g = c.getContext('2d'), s = 720/(2*V.span), xy = (x, z) => mapXY(V, x, z);
+  g.fillStyle = '#86c45a'; g.fillRect(0,0,720,720);
+  const rect = (x0, z0, x1, z1, col, line) => { const [a,b] = xy(x0, z0), [c2,d] = xy(x1, z1); g.fillStyle = col; g.fillRect(a, b, c2-a, d-b); if(line){ g.strokeStyle = line; g.lineWidth = 2; g.strokeRect(a, b, c2-a, d-b); } };
+  const circ = (x, z, r, col, line) => { const [a,b] = xy(x, z); g.beginPath(); g.arc(a, b, Math.max(2, r*s), 0, Math.PI*2); g.fillStyle = col; g.fill(); if(line){ g.strokeStyle = line; g.lineWidth = 2; g.stroke(); } };
+  rect(SEA.x - 22, -900, SEA.x, 900, '#f3dfa2'); rect(SEA.x, -900, 900, 900, '#3f86c8');
+  WX.mtn.forEach(([x,z,r]) => { circ(x, z, r, '#9a948a'); circ(x, z, r*.38, '#f4f7fb'); });
+  circ(LAKE.x, LAKE.z, 20, '#3f86c8'); WX.ponds.forEach(([x,z,r]) => circ(x, z, r, '#3f86c8'));
+  g.strokeStyle = '#d8b878'; g.lineCap = 'round'; g.lineWidth = Math.max(2, 3.2*s); PATHS.forEach(([x1,z1,x2,z2]) => { const [a,b] = xy(x1,z1), [c2,d] = xy(x2,z2); g.beginPath(); g.moveTo(a,b); g.lineTo(c2,d); g.stroke(); });
+  g.strokeStyle = '#4a4a50'; g.lineWidth = Math.max(3, 22*s); g.beginPath(); TP.forEach(([x,z],i) => { const [a,b] = xy(x,z); i ? g.lineTo(a,b) : g.moveTo(a,b); }); g.closePath(); g.stroke();
+  rect(VW.x0, VW.z0, VW.x1, VW.z1, '#c8c0a8', '#6a6258');
+  FIELDS.forEach(f => rect(f.x - f.w/2, f.z - f.d/2, f.x + f.w/2, f.z + f.d/2, '#' + new THREE.Color(f.g).getHexString(), '#6b4a2b'));
+  TRFS.forEach(F => rect(F.x - F.w/2, F.z - F.d/2, F.x + F.w/2, F.z + F.d/2, '#c8b070', '#6b4a2b'));
+  rect(MAF.x - MAF.w/2, MAF.z - MAF.d/2, MAF.x + MAF.w/2, MAF.z + MAF.d/2, '#e8c85a', '#6b4a2b');
+  rect(BARN.x - 10, BARN.z - 7, BARN.x + 10, BARN.z + 7, '#d23a2c', '#2b1d0e');
+  RIVALS.forEach(r => circ(r.x, r.z, 20, '#c89a6a', '#7a2a2a'));
+  VILLAGES.forEach(Vl => circ(Vl.x, Vl.z, 30, '#d8c8a8', '#6a6258'));
+  BOSSES.filter(b => b.vid).forEach(b => circ(b.cx, b.cz, b.R, '#b8a080', '#5a2a2a'));
+  return c;
+}
+function drawMap(){
+  const vi = mapView, V = MAPV[vi], c = $('mapCv'), g = c.getContext('2d'), s = 720/(2*V.span), xy = (x, z) => mapXY(V, x, z);
+  if(!mapCache[vi]) mapCache[vi] = drawMapStatic(vi); g.drawImage(mapCache[vi], 0, 0);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const label = (t, x, z, col='#2b1d0e', fs=16, dy=0) => { const [a,b] = xy(x, z); g.font = `bold ${fs}px Nunito, sans-serif`; g.lineWidth = 4; g.strokeStyle = 'rgba(255,248,231,.9)'; g.strokeText(t, a, b + dy); g.fillStyle = col; g.fillText(t, a, b + dy); };
+  label('Dorp', 0, -122, '#2b1d0e', 18); label('Schuur', BARN.x, BARN.z, '#fff', vi ? 14 : 11);
+  if(vi) FIELDS.forEach((f,i) => label(f.n + (S.fields[i] ? '' : ' (te koop)'), f.x, f.z, '#2b1d0e', 13));
+  RIVALS.forEach(r => label(r.name, r.x, r.z, '#7a2a2a', vi ? 14 : 11));
+  BOSSES.filter(b => b.vid).forEach(b => { label('Baas: ' + b.n.split(' ').pop(), b.cx, b.cz, '#5a2a2a', vi ? 13 : 10); });
+  VILLAGES.forEach(Vl => { const st = relState(relOf(Vl)); label(Vl.n, Vl.x, Vl.z, '#2b1d0e', 18, -8); label(st.n, Vl.x, Vl.z, st.c, 13, 10); });
+  label('Zee', 620, 200, '#fff', 20); label('Meer', LAKE.x, LAKE.z, '#fff', vi ? 14 : 11); label('Circuit', 200, -60, '#fff', vi ? 14 : 11);
+  Object.values(STOPS).forEach(T => { const [a,b] = xy(T.x, T.z); g.fillStyle = '#ffe7a0'; g.strokeStyle = '#2b1d0e'; g.lineWidth = 2; g.beginPath(); g.arc(a, b, 7, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2b1d0e'; g.font = 'bold 10px Nunito'; g.fillText('K', a, b + 1); });
+  VEH.forEach(v => { const [a,b] = xy(v.g.position.x, v.g.position.z); g.fillStyle = '#2a5fa8'; g.fillRect(a - 4, b - 4, 8, 8); });
+  const M = MISSIONS[S.mis||0], ta = M && M.at && M.at();
+  if(ta){ const [a,b] = xy(ta.x, ta.z), t = performance.now()/300; g.fillStyle = '#ffcc33'; g.strokeStyle = '#2b1d0e'; g.lineWidth = 2; g.beginPath();
+    for(let k=0;k<10;k++){ const r = k % 2 ? 6 : 13 + Math.sin(t)*2, an = k/10*Math.PI*2 - Math.PI/2; g.lineTo(a + Math.cos(an)*r, b + Math.sin(an)*r); } g.closePath(); g.fill(); g.stroke(); }
+  const [px, pz] = xy(P.pos.x, P.pos.z), yaw = P.yaw; g.save(); g.translate(px, pz); g.rotate(-yaw); g.fillStyle = '#e02a1a'; g.strokeStyle = '#fff'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(0, -14); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
+  $('mapTabs').querySelectorAll('button').forEach((b,i) => b.classList.toggle('on', i === mapView));
+}
+function openMap(){ mapOpen = true; unlock(); $('mapFx').classList.remove('hidden'); drawMap(); }
+function closeMap(){ mapOpen = false; $('mapFx').classList.add('hidden'); }
+$('mapFx').onclick = e => { const b = e.target.closest('button'); if(!b) return; if(b.dataset.mv){ mapView = +b.dataset.mv; drawMap(); } if(b.id === 'mapClose') closeMap(); };
+// ---- logboek ----
+function openLog(){ logOpen = true; unlock(); renderLog(); $('logFx').classList.remove('hidden'); }
+function closeLog(){ logOpen = false; $('logFx').classList.add('hidden'); }
+function renderLog(){
+  const tabs = ['Missies', 'Prestaties']; $('logTabs').innerHTML = tabs.map((t,i) => `<button data-lt="${i}" class="${i === logTab ? 'on' : ''}">${t}</button>`).join('');
+  let h = '';
+  if(logTab === 0) h = '<div class="mlist">' + MISSIONS.map((M,i) => { const st = i < (S.mis||0) ? 'done' : i === (S.mis||0) ? 'now' : 'todo';
+    return `<div class="mrow ${st}"><b>${i + 1}</b><span>${st === 'todo' ? '???' : M.t}</span><em>${st === 'done' ? 'klaar' : st === 'now' ? eur(misReward(i)) : ''}</em></div>`; }).join('') + '</div>';
+  else { const got = ACH.filter(A => (S.ach||{})[A[0]]).length;
+    h = `<div class="scorebar"><div>Score <b>${score()}</b></div><div>Topscore <b>${S.best||0}</b></div><div>Prestaties <b>${got} / ${ACH.length}</b></div></div><div class="mlist">`
+      + ACH.map(A => { const ok = (S.ach||{})[A[0]]; return `<div class="mrow ${ok ? 'done' : 'todo'}"><b>${ok ? '★' : '☆'}</b><span><strong>${A[1]}</strong> · ${A[2]}</span><em>${ok ? `dag ${ok}` : A[4] + ' p'}</em></div>`; }).join('') + '</div>'; }
+  $('logBody').innerHTML = h;
+}
+$('logFx').onclick = e => { const b = e.target.closest('button'); if(!b) return; if(b.dataset.lt){ logTab = +b.dataset.lt; renderLog(); } if(b.id === 'logClose') closeLog(); };
+$('mapBtn').onclick = () => mapOpen ? closeMap() : openMap(); $('logBtn').onclick = () => logOpen ? closeLog() : openLog();
+renderMission();
+
+// ---- Eindbazen bij de dorpen: een arena buiten de muur ----------------------
+BOSSES.filter(b => b.vid).forEach(b => { const V = VILLAGES.find(V => V.id === b.vid), px = -V.dz, pz = V.dx, al = b.k === 'modder' ? 92 : 62, rx = V.x + V.dx*al, rz = V.z + V.dz*al;
+  b.V = V; b.R = 20; b.cx = rx + px*36; b.cz = rz + pz*36; clearTrees(b.cx, b.cz, b.R + 8);
+  const pad = new THREE.Mesh(new THREE.CircleGeometry(b.R + 1, 40), tmat(0xffffff,'dirt',8,8)); pad.rotation.x = -Math.PI/2; pad.position.set(b.cx,.025,b.cz); pad.receiveShadow = true; scene.add(pad);
+  const st = tmat(0x8a8a92,'soil',1,1), gap = Math.atan2(rz - b.cz, rx - b.cx);
+  for(let k=0;k<16;k++){ const a = k/16*Math.PI*2; if(Math.abs(angDiff(a, gap)) < .3) continue; const x = b.cx + Math.cos(a)*(b.R+1), z = b.cz + Math.sin(a)*(b.R+1);
+    box(1.1, 2.6 + (k%3)*.6, 1.1, st, x, 1.3 + (k%3)*.3, z); colliders.push({c:[x, z, .8]});
+    if(k%4 === 0){ cyl(.08,.08,.9,0x6b4a2b,x,3.4 + (k%3)*.6,z,6); const fl = new THREE.Mesh(new THREE.ConeGeometry(.2,.5,6), tmat(0xff8a1a,null,1,1,{emissive:0xff6a00})); fl.position.set(x, 4.1 + (k%3)*.6, z); scene.add(fl); } }
+  path(rx, rz, b.cx + Math.cos(gap)*(b.R - 2), b.cz + Math.sin(gap)*(b.R - 2));
+  bossGong(b, gap + .35); });
 // ---- Bomen en gras van de paden af ----------------------------------------
 for(let i = trees.length-1; i >= 0; i--){ const t = trees[i];
   if(nearPath(t.x, t.z, 3.4)){ t.m.forEach(m => scene.remove(m)); colliders.splice(colliders.indexOf(t.col), 1); trees.splice(i,1); } }
@@ -4560,8 +4795,8 @@ function frame(){
     updateWorkers(dt, now);
     updateGold(dt);
     updateFactory(dt, now);
-    updateRaids(dt, now); updateDefense(dt, now); updateChal(dt, now); updatePets(dt, now); updateBoss(dt, now); updateRace(dt, now); updateFans(now); updateSeason(dt); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateVillage(dt); updateMaaiveld(dt); updateFishing(dt, now); updateAutoCombine(dt, now); updateVillages(dt, now); updateCompass(); updateWorld(dt, now);
-    rateTimer += dt; if(rateTimer > .5){ drawClock(); drawVitals(); drawWeap(); updateRate(); checkGoal(); updateStations(); rateTimer = 0; $('money').textContent = eur(S.money); if(menuOpen) $('mmoney').textContent = eur(S.money) + (S.stars ? `  ★${S.stars}` : ''); }
+    updateRaids(dt, now); updateDefense(dt, now); updateChal(dt, now); updatePets(dt, now); updateBoss(dt, now); updateRace(dt, now); updateFans(now); updateSeason(dt); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateVillage(dt); updateMaaiveld(dt); updateFishing(dt, now); updateAutoCombine(dt, now); updateVillages(dt, now); updateCompass(); updateMissionArrow(); if(mapOpen) drawMap(); updateWorld(dt, now);
+    rateTimer += dt; if(rateTimer > .5){ drawClock(); drawVitals(); drawWeap(); updateRate(); checkGoal(); checkAch(); updateStations(); rateTimer = 0; $('money').textContent = eur(S.money); if(menuOpen) $('mmoney').textContent = eur(S.money) + (S.stars ? `  ★${S.stars}` : ''); }
     saveTimer += dt; if(saveTimer > 5){ save(); saveTimer = 0; }
   } else {
     updateDay(0); updateSwans(dt, now);
