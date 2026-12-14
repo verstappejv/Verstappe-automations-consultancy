@@ -979,7 +979,7 @@ addEventListener('keydown', e => {
   else if(S.crafted.gun && /^Digit[1-9]$/.test(e.code)) selectWeapon(+e.code.slice(5) - 1);
   else if(S.crafted.gun && e.code === 'KeyQ'){ const own = WEAPONS.filter(w => hasW(w.k)); selectWeapon(WEAPONS.indexOf(own[(own.indexOf(curW()) + 1) % own.length])); }
   if(e.code === 'KeyE' && !e.repeat && !TR.on) interact();
-  if(e.code === 'KeyV') toggleCam();
+  if(e.code === 'KeyV'){ if(TR.on){ driveFP = !driveFP; if(driveFP) P.pitch = -.08; toast(driveFP ? 'Camera: vanuit de bestuurdersstoel' : 'Camera: achter je voertuig', '#fff'); } else toggleCam(); }
   if(e.code === 'Space') e.preventDefault();
 });
 addEventListener('keyup', e => keys[e.code] = false);
@@ -2398,7 +2398,7 @@ const VMODEL = {
     [[-1.3,-.6,.95,.6],[1.3,-.6,.95,.6],[-1.2,1.7,.6,.45],[1.2,1.7,.6,.45]].forEach(([x,z,r,w]) => wheel(g, wh, x, r, z, r, w, 0xf2c14e));
     return {g, wheels:wh, body:gr, driver:seatDriver(g,2.7,-.8), reel}; },
   monster: () => { const g = new THREE.Group(), wh = [], c = tmat(0x7b4fa0,'metal',1,1).clone();
-    box(2.2,1,3.6,c,0,2.3,0,g); box(2,.9,1.6,c,0,3.2,.3,g); box(1.8,.6,.1,tmat(0xbfe6ff,null,1,1,{metalness:.3,roughness:.3}),0,3.2,-.52,g);
+    box(2.2,1,3.6,c,0,2.3,0,g); box(2,.9,1.6,c,0,3.2,.3,g); box(1.8,.6,.1,tmat(0xbfe6ff,null,1,1,{metalness:.3,roughness:.3,transparent:true,opacity:.3}),0,3.2,-.52,g);
     box(2.3,.3,.2,0xc0c7cf,0,1.9,-1.9,g); [-.6,.6].forEach(x => box(.35,.2,.05,0xfff6c8,x,2.5,-1.85,g));
     box(.2,1.3,.2,0x444444,-.8,1.4,0,g); box(.2,1.3,.2,0x444444,.8,1.4,0,g);
     [[-1.35,-1.2],[1.35,-1.2],[-1.35,1.2],[1.35,1.2]].forEach(([x,z]) => wheel(g, wh, x, 1.05, z, 1.05, .9, 0xd63b2f));
@@ -2466,11 +2466,15 @@ function driveUpdate(dt, now){
     const ex = mine ? .55 : 0, ez = mine ? -1.4 : 2, ey = mine ? 3.6 : 1.4 + TR.jy;
     const col = mine && tuneOn('rainbow') ? new THREE.Color().setHSL((now*.6) % 1, .9, .6).getHex() : 0x777777;
     puff(p.x + Math.cos(TR.yaw)*ex + Math.sin(TR.yaw)*ez, ey, p.z - Math.sin(TR.yaw)*ex + Math.cos(TR.yaw)*ez, col, mine && tuneOn('rainbow') ? 3 : 1); }
-  $('ptxt').textContent = TR.k === 'combine' && (S.grain > 0 || now - (TR.enterT || 0) < 3.5) ? `Graantank ${S.grain||0}/${GRAIN_CAP}` + ((S.grain||0) >= GRAIN_CAP ? ' VOL: rij naar de molen' : '') : now - (TR.enterT || 0) < 3.5 ? 'F: uitstappen' + (TR.k === 'monster' ? ' · Spatie = springen' : '') + (mine && tuneOn('horn') ? ' · H = toeteren' : '') : '';
+  $('ptxt').textContent = TR.k === 'combine' && (S.grain > 0 || now - (TR.enterT || 0) < 3.5) ? `Graantank ${S.grain||0}/${GRAIN_CAP}` + ((S.grain||0) >= GRAIN_CAP ? ' VOL: rij naar de molen' : '') : now - (TR.enterT || 0) < 3.5 ? 'F: uitstappen · V: camera' + (TR.k === 'monster' ? ' · Spatie = springen' : '') + (mine && tuneOn('horn') ? ' · H = toeteren' : '') : '';
   $('bar').style.display = 'none';
   target = null;
 }
+let driveFP = false;
 function driveCamera(){
+  TR.driver.visible = !driveFP;
+  if(driveFP){ const d = TR.driver, sc = d.scale.x, v = new THREE.Vector3(d.position.x, ({monster:3.35, combine:3.65})[TR.k] || d.position.y + 1.55*sc, d.position.z - .15); TR.g.localToWorld(v);
+    camera.position.copy(v); camera.rotation.set(P.pitch, P.yaw, 0); return; }
   const p = TR.g.position, head = new THREE.Vector3(p.x, TR.def.eye + TR.jy, p.z);
   const back = new THREE.Vector3(Math.sin(P.yaw)*Math.cos(P.pitch), -Math.sin(P.pitch), Math.cos(P.yaw)*Math.cos(P.pitch));
   camera.position.copy(head).addScaledVector(back, TR.def.cam); camera.position.y = Math.max(1, camera.position.y + 1.2);
