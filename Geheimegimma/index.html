@@ -281,7 +281,7 @@ body.building #toasts{bottom:180px}
       <kbd>M</kbd><span>muziek aan of uit</span>
       <kbd>Kippen</kbd><span>koop ze bij Boer Gerrit. Doe 's nachts het kippenhok dicht tegen de vossen!</span>
     </div>
-    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.5</p>
+    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.5.1</p>
   </div>
 </div>
 
@@ -1415,8 +1415,75 @@ function facWay(p, x, z){
   let k = bs + 1; if(Math.hypot(p.x - W[k].x, p.z - W[k].z) < 1.2) k++;
   return k < W.length ? W[k] : null;
 }
+// ---- Padvinden voor knechten: een raster over de boerderij, A* om alles heen ----
+const NAV = {x0:-140, z0:-135, nx:280, nz:250, cs:1, grid:null, t:-99, stamp:0};
+const navIn = (x, z) => x > NAV.x0 + 1 && x < NAV.x0 + NAV.nx*NAV.cs - 1 && z > NAV.z0 + 1 && z < NAV.z0 + NAV.nz*NAV.cs - 1;
+function navBuild(){
+  const {x0, z0, nx, nz, cs} = NAV, g = NAV.grid || (NAV.grid = new Uint8Array(nx*nz)), R = .5; g.fill(0);
+  const X1 = x0 + nx*cs, Z1 = z0 + nz*cs;
+  const ii = v => Math.ceil((v - x0)/cs - .5), jj = v => Math.ceil((v - z0)/cs - .5), iF = v => Math.floor((v - x0)/cs - .5), jF = v => Math.floor((v - z0)/cs - .5);
+  for(const c of colliders){ if(c.pier) continue;
+    let a, b, z1, z2;
+    if(c.c){ a = c.c[0] - c.c[2] - R; b = c.c[0] + c.c[2] + R; z1 = c.c[1] - c.c[2] - R; z2 = c.c[1] + c.c[2] + R; }
+    else { [a, b, z1, z2] = c.b; a -= R; b += R; z1 -= R; z2 += R; }
+    if(b < x0 || a > X1 || z2 < z0 || z1 > Z1) continue;
+    const i0 = Math.max(0, ii(a)), i1 = Math.min(nx - 1, iF(b)), j0 = Math.max(0, jj(z1)), j1 = Math.min(nz - 1, jF(z2));
+    for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){
+      if(c.c){ const dx = x0 + (i + .5)*cs - c.c[0], dz = z0 + (j + .5)*cs - c.c[1]; if(dx*dx + dz*dz > (c.c[2] + R)*(c.c[2] + R)) continue; }
+      g[j*nx + i] = 1; } }
+  NAV.t = performance.now()/1000;
+}
+function navPath(sx, sz, tx, tz){
+  const {x0, z0, nx, nz, cs} = NAV, g = NAV.grid, N = nx*nz;
+  if(!NAV.cost){ NAV.cost = new Float32Array(N); NAV.from = new Int32Array(N); NAV.seen = new Uint32Array(N); NAV.done = new Uint32Array(N); }
+  const st = ++NAV.stamp, cost = NAV.cost, from = NAV.from, seen = NAV.seen, done = NAV.done;
+  const ci = (x, z) => Math.max(0, Math.min(nz-1, Math.floor((z - z0)/cs)))*nx + Math.max(0, Math.min(nx-1, Math.floor((x - x0)/cs)));
+  const cx = k => x0 + (k % nx + .5)*cs, cz = k => z0 + (Math.floor(k/nx) + .5)*cs;
+  const s = ci(sx, sz), sB = g[s], tB = g[ci(tx, tz)], free = k => !g[k] || (sB && Math.hypot(cx(k) - sx, cz(k) - sz) < .9) || (tB && Math.hypot(cx(k) - tx, cz(k) - tz) < 1.6);
+  const H = k => { const dx = Math.abs(cx(k) - tx), dz = Math.abs(cz(k) - tz); return Math.max(dx, dz) + .414*Math.min(dx, dz); };
+  const hk = [], hf = [];
+  const push = (k, f) => { let i = hk.length; hk.push(k); hf.push(f); while(i > 0){ const q = (i - 1) >> 1; if(hf[q] <= f) break; hk[i] = hk[q]; hf[i] = hf[q]; i = q; } hk[i] = k; hf[i] = f; };
+  const pop = () => { const k = hk[0], lk = hk.pop(), lf = hf.pop(); if(hk.length){ let i = 0; const n = hk.length;
+    while(true){ let c = 2*i + 1; if(c >= n) break; if(c + 1 < n && hf[c + 1] < hf[c]) c++; if(hf[c] >= lf) break; hk[i] = hk[c]; hf[i] = hf[c]; i = c; } hk[i] = lk; hf[i] = lf; } return k; };
+  seen[s] = st; cost[s] = 0; from[s] = -1; push(s, H(s));
+  let end = -1, n = 0;
+  while(hk.length && n++ < 60000){
+    const k = pop(); if(done[k] === st) continue; done[k] = st;
+    if(Math.hypot(cx(k) - tx, cz(k) - tz) < 1.3){ end = k; break; }
+    const i = k % nx, j = (k - i)/nx;
+    for(let dj=-1;dj<=1;dj++) for(let di=-1;di<=1;di++){ if(!di && !dj) continue;
+      const a = i + di, b = j + dj; if(a < 0 || b < 0 || a >= nx || b >= nz) continue;
+      const q = b*nx + a; if(!free(q) || done[q] === st) continue;
+      if(di && dj && (!free(j*nx + a) || !free(b*nx + i))) continue;
+      const c = cost[k] + (di && dj ? 1.414 : 1)*cs;
+      if(seen[q] !== st || c < cost[q]){ seen[q] = st; cost[q] = c; from[q] = k; push(q, c + H(q)); } } }
+  if(end < 0) return null;
+  const cells = []; for(let k = end; k >= 0; k = from[k]) cells.push(k); cells.reverse();
+  // rechte stukken overslaan zolang er niets in de weg staat
+  const clear = (ax, az, bx, bz) => { const d = Math.hypot(bx - ax, bz - az), m = Math.ceil(d/.4);
+    for(let t=1;t<m;t++){ const x = ax + (bx - ax)*t/m, z = az + (bz - az)*t/m, k = ci(x, z); if(!free(k)) return false; } return true; };
+  const pts = []; let ax = sx, az = sz, idx = 0;
+  while(idx < cells.length - 1){ let best = idx + 1;
+    for(let q = cells.length - 1; q > idx + 1; q--) if(clear(ax, az, cx(cells[q]), cz(cells[q]))){ best = q; break; }
+    ax = cx(cells[best]); az = cz(cells[best]); pts.push({x:ax, z:az}); idx = best; }
+  return pts;
+}
+function navWay(w, x, z){
+  const p = w.g.position, now = performance.now()/1000;
+  if(!navIn(p.x, p.z) || !navIn(x, z)) return undefined;
+  if(!NAV.grid || now - NAV.t > 3) navBuild();
+  let P = w.nav;
+  const off = P && P.pts && P.i < P.pts.length && Math.hypot(P.pts[P.i].x - p.x, P.pts[P.i].z - p.z) > (P.seg || 0) + 3;
+  if(!P || Math.hypot(P.tx - x, P.tz - z) > 1 || now - P.t > (P.pts ? 8 : 2) || off){
+    const pts = navPath(p.x, p.z, x, z); P = w.nav = {tx:x, tz:z, t:now, pts, i:0};
+    if(pts && pts.length) P.seg = Math.hypot(pts[0].x - p.x, pts[0].z - p.z); }
+  if(!P.pts) return undefined;
+  while(P.i < P.pts.length && Math.hypot(P.pts[P.i].x - p.x, P.pts[P.i].z - p.z) < .6){ const a = P.pts[P.i]; P.i++; if(P.i < P.pts.length) P.seg = Math.hypot(P.pts[P.i].x - a.x, P.pts[P.i].z - a.z); }
+  return P.i < P.pts.length ? P.pts[P.i] : null;
+}
 function route(w, x, z){
   { const vw = vilWay(w.g.position, x, z); if(vw) return vw; }
+  { const nw = navWay(w, x, z); if(nw !== undefined) return nw; }
   const p = w.g.position, a = fieldAt(p.x,p.z), b = fieldAt(x,z);
   if(a >= 0 && a !== b){ const o = fieldObjs[a], span = Math.hypot(o.gateIn.x-o.gatePos.x, o.gateIn.z-o.gatePos.z) + .3;
     return Math.hypot(p.x-o.gatePos.x, p.z-o.gatePos.z) < span ? o.gatePos : o.gateIn; }              // naar buiten via de poort
