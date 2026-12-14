@@ -206,6 +206,14 @@ body.building #toasts{bottom:180px}
 .scorebar{display:flex;gap:10px;margin-bottom:10px}.scorebar div{flex:1;background:#fff3b0;border:2px solid var(--ink);border-radius:10px;padding:6px;text-align:center;font-weight:800}.scorebar b{display:block;font:24px 'Lilita One',sans-serif}
 #sleepFx{position:fixed;inset:0;background:#05070f;pointer-events:none;opacity:0;transition:opacity 1.2s;display:grid;place-items:center;color:#fff;font:40px 'Lilita One',sans-serif;z-index:50}
 .vit{font-weight:900;margin:0 0 10px}
+#setFx{position:fixed;inset:0;background:rgba(10,14,30,.5);display:grid;place-items:center;z-index:70}.setbox{padding:12px 18px;width:min(520px,94vw)}
+.setrow{display:grid;grid-template-columns:150px 1fr 52px;gap:10px;align-items:center;font-weight:800;margin:10px 0}.setrow input{width:100%;accent-color:#d63b2f}.setrow b{text-align:right}
+.gfx{display:flex;gap:6px;grid-column:2 / span 2}.gfx button{flex:1;min-height:34px;padding:4px;font-size:14px}.gfx button.on{background:#7ccf43}.setnote{font-size:12px;font-weight:700;opacity:.7;margin:4px 0 0}
+#start .panel{max-height:96vh;overflow:auto}#slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.slot3{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;font-weight:800;font-size:13px}
+.slot3 b{font:18px 'Lilita One',sans-serif}.slot3 small{font-size:11px;opacity:.7}.slot3.on{background:#fff3b0}.slot3 em{font-style:normal;color:#3a8f5c;font-size:12px}.slot3 button{min-height:28px;padding:2px 6px;font-size:12px;margin-top:3px}.slot3 button.del{background:#f0d0c8}
+.startbtns{display:flex;gap:10px;justify-content:center}.startbtns .alt{background:#e8dcc0}
+.hlv{display:inline-block;position:relative;font:800 11px Nunito,sans-serif;background:#e8f4d8;border:2px solid var(--ink);border-radius:8px;padding:0 6px;margin-left:4px;overflow:hidden;vertical-align:middle}.hlv i{position:absolute;left:0;bottom:0;height:3px;background:#7ccf43}
+.sum .unk{opacity:.5}
 </style>
 </head>
 <body>
@@ -213,6 +221,7 @@ body.building #toasts{bottom:180px}
 <div id="sleepFx"></div>
 <div id="mapFx" class="hidden"><div class="panel mapbox"><div class="maph"><h2>Kaart</h2><span id="mapTabs"><button data-mv="0">Hele wereld</button><button data-mv="1">Boerderij</button></span><button id="mapClose">Sluiten</button></div><canvas id="mapCv" width="720" height="720"></canvas><p class="maplg"><b style="color:#e02a1a">&#9650;</b> jij · <b style="color:#ffb000">&#9733;</b> missie · <b>K</b> koets · <b style="color:#2a5fa8">&#9632;</b> voertuig</p></div></div>
 <div id="logFx" class="hidden"><div class="panel logbox"><div class="maph"><h2>Logboek</h2><span id="logTabs"></span><button id="logClose">Sluiten</button></div><div id="logBody"></div></div></div>
+<div id="setFx" class="hidden"><div class="panel setbox"><div class="maph"><h2>Instellingen</h2><button id="setClose">Klaar</button></div><div id="setBody"></div></div></div>
 <div id="pauseFx" class="hidden"><div class="panel"><h1>Gepauzeerd</h1><p>Alles staat stil: je knechten, machines, de klok en de dieven.</p><button id="resumeBtn">Verder spelen</button></div></div>
 <div id="nitro" class="panel hidden"><b>NITRO</b><span><i id="nitroFill"></i></span></div>
 <div id="pimp" class="panel hidden" role="dialog" aria-label="Pimp je rit"><div class="phead"><h2>Pimp je rit!</h2><b id="pmoney"></b><button id="pclose">Klaar</button></div><div id="ptabs"></div><div id="pbody"></div></div>
@@ -235,6 +244,7 @@ body.building #toasts{bottom:180px}
     <button id="camBtn" title="Wissel camera (V)">Camera: ik</button>
     <button id="invBtn" title="Rugzak (I)">Rugzak</button>
     <button id="musBtn" title="Muziek aan/uit (M)">Muziek: aan</button>
+    <button id="setBtn" title="Instellingen">Instellingen</button>
   </div>
   <div id="cross"></div><div id="scope" class="hidden"><i></i></div><div id="chal" class="hidden"></div><div id="raidhud" class="hidden"></div><canvas id="rmap" class="hidden" width="340" height="340"></canvas><div id="bossbar" class="hidden"><span id="bossname"></span><div class="bb"><i id="bossfill"></i></div></div>
   <div id="compass" class="panel hidden"><div id="compArrow">&#9650;</div><span id="compTxt"></span></div>
@@ -252,6 +262,8 @@ body.building #toasts{bottom:180px}
     <h1>Hooiberg Hoeve</h1>
     <p class="lead">Ergens in het hooi liggen schatten verstopt. Graaf ze op, verkoop ze op de markt en bouw je boerderij uit tot een echt hooi-imperium.</p>
     <div id="welcome" class="hidden"></div>
+    <div id="slots"></div>
+    <div class="startbtns"><button id="playBtn">Spelen</button><button id="setBtn2" class="alt">Instellingen</button></div>
     <div class="ctrl">
       <kbd>WASD</kbd><span>lopen, <kbd>Shift</kbd> om te rennen, <kbd>Spatie</kbd> springen</span>
       <kbd>Muis</kbd><span>rondkijken</span>
@@ -267,9 +279,9 @@ body.building #toasts{bottom:180px}
       <kbd>Eten</kbd><span>let op je eetbalk! Eten koop je bij Snackbar Kees in het dorp</span>
       <kbd>Slapen</kbd><span>'s nachts in je bed in je eigen huis (links achter de schuur)</span>
       <kbd>M</kbd><span>muziek aan of uit</span>
+      <kbd>Kippen</kbd><span>koop ze bij Boer Gerrit. Doe 's nachts het kippenhok dicht tegen de vossen!</span>
     </div>
-    <button id="playBtn">Spelen</button>
-    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.2.1</p>
+    <p style="margin:8px 0 0;font-size:12px;opacity:.6">versie 12.3</p>
   </div>
 </div>
 
@@ -291,6 +303,8 @@ body.building #toasts{bottom:180px}
     <div class="mhead"><h1>Rugzak</h1><button id="invClose">Sluiten</button></div>
     <div id="invSlots" class="slots"></div>
     <div id="invSum" class="sum"></div>
+    <h2 class="invh" id="invPriceH">Marktprijzen vandaag</h2>
+    <div id="invPrice" class="sum"></div>
     <h2 class="invh">Onderdelen en bouwsels</h2>
     <div id="invParts" class="sum"></div>
     <div class="sackfoot" id="invFoot"></div>
@@ -417,11 +431,17 @@ const starsFor = run => Math.floor(Math.sqrt(run / PRESTIGE_MIN));
 const starMult = () => 1 + .25*S.stars;
 
 // ---- Opslaan & laden (localStorage) -----------------------------------
-const SAVE_KEY = 'hooibergHoeve.v1';
+const SLOT = Math.min(3, Math.max(1, +(localStorage.getItem('hooibergHoeve.slot') || 1) || 1));
+const slotKey = n => n === 1 ? 'hooibergHoeve.v1' : 'hooibergHoeve.v1.s' + n;
+const SAVE_KEY = slotKey(SLOT);
+let noSave = false;
+const SET = (() => { let d = {}; try{ d = JSON.parse(localStorage.getItem('hooibergHoeve.set')) || {}; }catch(e){} return Object.assign({vol:.8, mus:.6, sens:1, gfx:'mid'}, d); })();
+const prCap = () => SET.gfx === 'low' ? .75 : SET.gfx === 'high' ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio, 1.5);
+const musLvl = () => .18 * SET.mus;
 const fresh = () => ({money:0, bag:[], upg:Object.fromEntries(UPG.map(u => [u.k,0])), fields:FIELDS.map((f,i) => i===0),
   found:{}, earned:0, run:0, stars:0, autoRate:0, last:0, goal:0,
   parts:{}, crafted:{}, stats:{crows:0, plough:0, drive:0, facSold:0, packed:0}, q:{fenna:0, truus:0}, talked:{}, music:true, fac:{own:false, cells:[], v:2}, gun:{}, raidAt:{}, crew:[],
-  hp:100, food:100, time:8, day:1, pow:{}, armor:{}, world:0, bank:0, rod:0, fishBag:[], trf:0, autoComb:false, weap:{}, wsel:'cork', veh:{}, tune:{}, tuneOff:{}, paint:'red', armed:{}, vh:[], kh:[]});
+  hp:100, food:100, time:8, day:1, hens:0, eggs:0, coopShut:false, pow:{}, armor:{}, world:0, bank:0, rod:0, fishBag:[], trf:0, autoComb:false, weap:{}, wsel:'cork', veh:{}, tune:{}, tuneOff:{}, paint:'red', armed:{}, vh:[], kh:[]});
 function load(){
   try{
     const d = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -431,7 +451,7 @@ function load(){
   }catch(e){}
   return fresh();
 }
-function save(){ S.last = Date.now(); try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function save(){ if(noSave) return; S.last = Date.now(); try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 let S = load();
 function eur(n, dec){
   if(n >= 1e9) return '€ ' + (n/1e9).toLocaleString('nl-NL',{maximumFractionDigits:2}) + ' mld';
@@ -461,14 +481,14 @@ function beep(freq, dur=.12, type='square', vol=.06, delay=0){
   const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
-  o.connect(g).connect(AC.destination); o.start(t); o.stop(t+dur);
+  o.connect(g).connect(SFXG || AC.destination); o.start(t); o.stop(t+dur);
 }
 
 // =====================================================================
 //  3D-WERELD
 // =====================================================================
 const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(prCap());
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
@@ -996,7 +1016,7 @@ const keys = {};
 let started = false, menuOpen = false, invOpen = false, thirdPerson = false, locked = false, dragging = false;
 const canvas = renderer.domElement;
 let pimpOpen = false, gamePaused = false;
-const paused = () => menuOpen || invOpen || talkOpen || pimpOpen || gamePaused || mapOpen || logOpen;
+const paused = () => menuOpen || invOpen || talkOpen || pimpOpen || gamePaused || mapOpen || logOpen || setOpen;
 function setPause(on){ gamePaused = on; $('pauseFx').classList.toggle('hidden', !on); $('pauseBtn').textContent = on ? 'Verder' : 'Pauze'; if(on){ unlock(); save(); } }
 function lock(){ try{ const r = canvas.requestPointerLock(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }
 function unlock(){ if(document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); for(const k in keys) keys[k] = false; }
@@ -1004,7 +1024,7 @@ document.addEventListener('pointerlockchange', () => { locked = document.pointer
 document.addEventListener('mousemove', e => {
   if(!started || paused()) return;
   if(downAt && !locked) downAt.m += Math.abs(e.movementX) + Math.abs(e.movementY);
-  const sens = .0024 * camera.fov / 70;
+  const sens = .0024 * camera.fov / 70 * SET.sens;
   if(locked || dragging){ P.yaw -= e.movementX*sens; P.pitch = Math.max(-1.4, Math.min(1.3, P.pitch - e.movementY*sens)); }
 });
 let downAt = null;
@@ -1028,7 +1048,7 @@ addEventListener('keydown', e => {
   if(!started) return;
   if(e.code === 'Tab') e.preventDefault();
   if(e.code === 'KeyI' || e.code === 'Tab'){ if(talkOpen) closeTalk(); invOpen ? closeInv() : openInv(); return; }
-  if(e.code === 'Escape'){ if(menuOpen) closeMenu(); if(invOpen) closeInv(); if(talkOpen) closeTalk(); if(pimpOpen) closePimp(); if(mapOpen) closeMap(); if(logOpen) closeLog(); if(build) setBuild(false); return; }
+  if(e.code === 'Escape'){ if(setOpen) closeSet(); if(menuOpen) closeMenu(); if(invOpen) closeInv(); if(talkOpen) closeTalk(); if(pimpOpen) closePimp(); if(mapOpen) closeMap(); if(logOpen) closeLog(); if(build) setBuild(false); return; }
   if(e.code === 'KeyM'){ toggleMusic(); return; }
   if(e.code === 'KeyP' && !e.repeat){ setPause(!gamePaused); return; }
   if(gamePaused){ if(e.code === 'Escape') setPause(false); return; }
@@ -1097,10 +1117,11 @@ function rollItem(f){
   return 0;
 }
 // een vondst = [voorwerp, veld, goud-vermenigvuldiger]
-const value = it => ITEMS[it[0]].v * FIELDS[it[1]].mult * (it[2]||1) * starMult() * SEAS().val * worldMult() * ((S.pow||{}).touch ? 2 : 1);
+const value = it => ITEMS[it[0]].v * priceMult(it[0]) * FIELDS[it[1]].mult * (it[2]||1) * starMult() * SEAS().val * worldMult() * ((S.pow||{}).touch ? 2 : 1);
 const bagValue = () => S.bag.reduce((a,it) => a + value(it), 0);
 
 function finishStack(s, who, w){
+  if(who === 'helper') hXP(w, 1);
   if(who !== 'machine') maybePart(s, who);
   const g = s.gold > 0 ? 5 + S.upg.gold : 1;
   s.p = 0; s.grow = 0; s.busy = null; s.gold = 0;
@@ -1166,6 +1187,7 @@ function findTarget(){
   hoppers.forEach(h => consider({type:'hopper', h}, h.g.position.x, h.g.position.z, 2.8));
   RIVALS.forEach(r => consider({type:'chest', r}, r.cx, r.cz, 2.8));
   consider({type:'bed'}, HOMES.me.bedSide.x, HOMES.me.bedSide.z, 2.4);
+  consider({type:'coop'}, COOP.x + 2.7, COOP.z, 2.4); if((S.eggs||0) >= 1) consider({type:'coop', egg:true}, COOP.x, COOP.z - 3.7, 2.2);
   plots.forEach(p => { if(p.marker) consider({type:'plot', p}, p.x, p.z, 5.2); });
   BOSSES.forEach(b => consider({type:'gong', b}, b.gx, b.gz, 2.6));
   fieldObjs.forEach((o,i) => { if(!S.fields[i] && o.sign) consider({type:'field', i}, o.sign.pos.x, o.sign.pos.z, 3.8); });
@@ -1190,6 +1212,7 @@ function interact(){
   else if(target.type === 'facbuy'){ if(!buyFactory()) toast(`Je hebt ${eur(FAC.cost)} nodig`, '#fff'); }
   else if(target.type === 'hopper') dumpBag(target.h);
   else if(target.type === 'bed') sleep();
+  else if(target.type === 'coop') coopAct();
   else if(target.type === 'plot') buildPlot(target.p);
   else if(target.type === 'gong') startBoss(target.b);
   else if(target.type === 'chest' && target.r.kind === 'grab') grabPrize(target.r);
@@ -1442,7 +1465,7 @@ function updateWorkers(dt, now){
         w.mode = 'sell'; if(w.t && w.t.busy === w) w.t.busy = null; w.t = null;
       }
       if(w.mode === 'sell'){
-        const speed = 4.6 * (1 + .08*S.upg.train);
+        const speed = 4.6 * (1 + .08*S.upg.train) * hMul(w);
         const hopper = balesOn && (w.hop && hoppers.includes(w.hop) && w.hop.inq.length < 40 ? w.hop : (w.hop = nearHopper(w.g.position.x, w.g.position.z)));
         if(balesOn && hopper){                       // hooibalen naar de stortbak in de fabriek
           if(walkTo(w, hopper.g.position.x, hopper.g.position.z + 1.6, .35, speed, dt, now)){
@@ -1454,7 +1477,7 @@ function updateWorkers(dt, now){
         if(walkTo(w, MARKET_SPOT.x + (w.g.id%3-1)*.8, MARKET_SPOT.z, .3, speed, dt, now)){
           const total = w.load.reduce((a,it) => a + (it.bale ? it.bale.reduce((b,x) => b + value(x), 0) : value(it)), 0);
           if(total > 0){ addMoney(total, true); floater('+' + eur(total), MARKET.x, 3.2, MARKET.z, '#f2c14e', true); popMoney(); beep(1319,.08,'square',.025); }
-          w.load = []; w.mode = 'work'; updateHUD();
+          if(w.load.length) hXP(w, 1); w.load = []; w.mode = 'work'; updateHUD();
         }
         continue;
       }
@@ -1465,10 +1488,10 @@ function updateWorkers(dt, now){
       w.t = pickStack(w); if(w.t) w.t.busy = w;
     }
     if(!w.t){ if(w.limbs) animLimbs(w.limbs, 0); continue; }
-    const speed = w.kind === 'machine' ? 6.5 : 4.6 * (1 + .08*S.upg.train);
+    const speed = w.kind === 'machine' ? 6.5 : 4.6 * (1 + .08*S.upg.train) * hMul(w);
     const reach = w.t.r + (w.kind === 'machine' ? 1.6 : .9);
     if(walkTo(w, w.t.x, w.t.z, reach, speed, dt, now)){
-      w.t.p += (w.kind === 'machine' ? machineSpeed(w.t) : helperSpeed(w.t) * (housedIn(w) ? 1.25 : 1)) * dt;
+      w.t.p += (w.kind === 'machine' ? machineSpeed(w.t) : helperSpeed(w.t) * (housedIn(w) ? 1.25 : 1) * hMul(w)) * dt;
       if(w.limbs) animLimbs(w.limbs, 0, Math.sin(now*14)*.9); else w.drum.rotation.x += dt*20;
       w.t.g.rotation.z = Math.sin(now*30)*.03;
       if(Math.random() < dt*(w.kind === 'machine' ? 20 : 8)) puff(w.t.x, 1.5, w.t.z, FIELDS[w.t.f].hay, 1);
@@ -1599,7 +1622,7 @@ function renderInv(){
   let html = '';
   for(let k=0;k<c;k++){ const it = S.bag[k];
     html += it ? `<div class="slot has${it[2]>1?' g':''}" title="${ITEMS[it[0]].n}">${svg(ITEM_ICON[it[0]],40)}<span>${eur(value(it))}</span></div>` : '<div class="slot"></div>'; }
-  $('invSlots').innerHTML = html;
+  $('invSlots').innerHTML = html; $('invPriceH').textContent = `Marktprijzen vandaag (dag ${S.day || 1})`; $('invPrice').innerHTML = priceHTML();
   const groups = {};
   S.bag.forEach(it => { const g = groups[it[0]] || (groups[it[0]] = {n:0, v:0}); g.n++; g.v += value(it); });
   $('invSum').innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([i,g]) => `<div>${svg(ITEM_ICON[i],24)}${ITEMS[i].n} x${g.n}<span>${eur(g.v)}</span></div>`).join('')
@@ -1660,7 +1683,7 @@ function crewHtml(){
   return '<h2>Knechten indelen</h2><p class="intro">Klik op een knop om te wisselen. Naar de fabriek brengen ze <b>hooibalen</b> naar je stortbak, die gaan dan de lopende band op. Geef een knecht een <b>geweer</b>, dan kan hij je <b>volgen</b> en meevechten bij een overval.' + (hoppers.length ? '' : ' <b>Je hebt nog geen stortbak in je fabriek</b>, dus ze gaan nu nog naar de markt.') + '</p>' + all + '<div class="crew">' + hs.map(w => {
     const c = crewOf(w), carrying = w.load.reduce((a,x) => a + (x.bale ? 1 : 1), 0);
     const doing = c.to === 'follow' && isArmed(w) ? 'loopt met jou mee' : w.sl === 'zz' ? 'slaapt' : w.sl ? 'loopt naar bed' : w.mode === 'sell' ? (w.load[0] && w.load[0].bale && hoppers.length ? 'loopt naar de fabriek' : 'loopt naar de markt') : w.t ? `zoekt in de ${FIELDS[w.t.f].n}` : 'wacht op hooi';
-    return `<div class="crewrow"><i style="background:${shirtCss(w.idx)}"></i><b>Knecht ${w.idx+1}</b><small>${doing}${carrying ? ` · draagt ${carrying}` : ''}</small>
+    return `<div class="crewrow"><i style="background:${shirtCss(w.idx)}"></i><b>${hName(w)} <span class="hlv">niv. ${hLvl(w)}<i style="width:${hXPpct(w)}%"></i></span></b><small>${doing}${carrying ? ` · draagt ${carrying}` : ''}</small>
       <button data-crew="${w.idx}" data-k="f">Veld: ${c.f >= 0 && S.fields[c.f] ? FIELDS[c.f].n : 'beste veld'}</button>
       <button data-crew="${w.idx}" data-k="to">${c.to === 'follow' && isArmed(w) ? 'Volgt jou (raid)' : 'Brengt naar: ' + (c.to === 'factory' ? 'fabriek' : 'markt')}</button>
       ${isArmed(w) ? `<span class="armed">${GUN_IC} Gewapend</span>` : `<button class="arm" data-arm="${w.idx}" ${S.money >= ARM_COST ? '' : 'disabled'}>${GUN_IC} Geweer ${eur(ARM_COST)}</button>`}</div>`; }).join('') + '</div>';
@@ -1673,7 +1696,7 @@ $('bbody').onclick = e => {
   const b = e.target.closest('button'); if(!b) return;
   if(b.dataset.arm !== undefined){ const w = workers.find(w => w.kind === 'helper' && w.idx === +b.dataset.arm); if(!w || S.money < ARM_COST) return;
     S.money -= ARM_COST; (S.armed = S.armed || {})[w.idx] = true; crewOf(w).to = 'follow'; coins(b); SFX.clang();
-    toast(`Knecht ${w.idx+1} heeft een kurkgeweer en volgt jou nu. Neem hem mee op overval!`, '#ffcc33', true); save(); renderMenu(); updateHUD(); return; }
+    toast(`${hName(w)} heeft een kurkgeweer en volgt jou nu. Neem hem mee op overval!`, '#ffcc33', true); save(); renderMenu(); updateHUD(); return; }
   if(b.dataset.crew !== undefined){ const w = workers.find(w => w.kind === 'helper' && w.idx === +b.dataset.crew); const c = crewOf(w); cycleCrew(c, b.dataset.k, isArmed(w));
     if(b.dataset.k === 'f' && w.t){ if(w.t.busy === w) w.t.busy = null; w.t = null; } save(); renderMenu(); SFX.pop(); return; }
   if(b.dataset.crewall){ const hs = workers.filter(w => w.kind === 'helper'); if(!hs.length) return; const c0 = Object.assign({}, crewOf(hs[0])); cycleCrew(c0, b.dataset.crewall, isArmed(hs[0]));
@@ -1764,8 +1787,8 @@ let SFXG = null, MUSG = null, NOISE = null, ENG = null;
 function initAudio(){
   if(AC) return;
   try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return; }
-  SFXG = AC.createGain(); SFXG.gain.value = 1; SFXG.connect(AC.destination);
-  MUSG = AC.createGain(); MUSG.gain.value = S.music === false ? 0 : .11; MUSG.connect(AC.destination);
+  SFXG = AC.createGain(); SFXG.gain.value = SET.vol; SFXG.connect(AC.destination);
+  MUSG = AC.createGain(); MUSG.gain.value = S.music === false ? 0 : musLvl(); MUSG.connect(AC.destination);
   const b = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = b.getChannelData(0);
   for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1; NOISE = b;
   // motor van de trekker
@@ -1826,7 +1849,7 @@ setInterval(() => {
     nextNote += e; mstep++;
   }
 }, 60);
-function toggleMusic(){ S.music = S.music === false; if(MUSG) MUSG.gain.value = S.music ? .11 : 0; $('musBtn').textContent = 'Muziek: ' + (S.music ? 'aan' : 'uit'); save(); }
+function toggleMusic(){ S.music = S.music === false; if(MUSG) MUSG.gain.value = S.music ? musLvl() : 0; $('musBtn').textContent = 'Muziek: ' + (S.music ? 'aan' : 'uit'); save(); }
 
 // ---- Onderdelen en bouwplannen ----------------------------------------
 const PARTS = [
@@ -2286,7 +2309,13 @@ function renderTalk(){
       <div class="ds">${p.d} Je hebt er <b>${S.parts[i]||0}</b>.</div><button class="buy" data-part="${i}" ${can?'':'disabled'}>${can ? 'Koop ' : 'Nog '}${eur(can ? p.p : p.p - S.money)}</button></div>`; }).join('') + '</div>'
     + '<h2>Huisdieren</h2><p class="intro">Huisdieren lopen achter je aan en helpen je.</p><div class="cards">' + PETS.map(pt => { const own = S.pets && S.pets[pt.k], can = !own && S.money >= pt.cost;
       return `<div class="card${can?' can':''}${own?' max':''}"><div class="ic" style="--bgc:${pt.bg}">${svg(pt.ic,42)}</div><div class="nm">${pt.n}</div><div class="ds">${pt.d}</div>
-        <button class="buy" data-pet="${pt.k}" ${can?'':'disabled'}>${own ? 'Loopt met je mee!' : (can ? 'Koop ' : 'Nodig: ') + eur(pt.cost)}</button></div>`; }).join('') + '</div>';
+        <button class="buy" data-pet="${pt.k}" ${can?'':'disabled'}>${own ? 'Loopt met je mee!' : (can ? 'Koop ' : 'Nodig: ') + eur(pt.cost)}</button></div>`; }).join('') + '</div>'
+    + '<h2>Kippen</h2><p class="intro">Kippen leggen eieren in het kippenhok naast het Maanveld. Maar pas op: \'s nachts komen er vossen! Doe het hok dicht en schiet ze weg.</p><div class="cards">'
+    + (() => { const hc = henCost(), full = (S.hens||0) >= HEN_MAX, can = !full && S.money >= hc, up = !!S.coopUp, cu = !up && S.money >= COOP_UP;
+      return `<div class="card${can?' can':''}${full?' max':''}"><div class="ic" style="--bgc:#fff4e0">${svg(HEN_IC,42)}</div><div class="nm">Kip</div><div class="ds">Legt eieren. Je hebt er <b>${S.hens||0}</b> van de ${HEN_MAX}. Een ei is nu ${eur(eggVal())} waard.</div>
+        <button class="buy" data-hen="1" ${can?'':'disabled'}>${full ? 'Hok zit vol!' : (can ? 'Koop ' : 'Nodig: ') + eur(hc)}</button></div>
+        <div class="card${cu?' can':''}${up?' max':''}"><div class="ic" style="--bgc:#e8dcc0">${svg(COOP_IC,42)}</div><div class="nm">Stenen vloer</div><div class="ds">Vossen moeten veel langer graven voor ze in je dichte hok komen.</div>
+        <button class="buy" data-coopup="1" ${cu?'':'disabled'}>${up ? 'Ligt erin!' : (cu ? 'Koop ' : 'Nodig: ') + eur(COOP_UP)}</button></div>`; })() + '</div>';
   if(n.role === 'garage') h = say(n, 'Hoi! Ik ben Sjaak. Hier koop je nieuwe voertuigen, en ik maak je trekker zo gek als je maar wilt.')
     + '<h2>Voertuigen</h2><div class="cards">' + VKEYS.map(k => { const D = VDEF[k], own = S.veh && S.veh[k], can = !own && S.money >= D.cost;
       return `<div class="card${can?' can':''}${own?' max':''}"><div class="ic" style="--bgc:${D.bg}">${svg(VEH_ICON[k],42)}</div><div class="nm">${D.n}</div><div class="ds">${D.d}<br>topsnelheid <b>${Math.round(D.maxV*3.6)} km/u</b></div>
@@ -2363,6 +2392,9 @@ $('tbody').onclick = e => {
   if(b.dataset.gun){ const u = GUNUP.find(u => u.k === b.dataset.gun), l = gunLv(u.k), need = u.need[l];
     if(S.money < u.cost[l]) return; S.money -= u.cost[l]; Object.entries(need).forEach(([i,c]) => { S.parts[i] -= c; });
     S.gun = S.gun || {}; S.gun[u.k] = l + 1; SFX.clang(); setTimeout(SFX.clang, 250); coins(b); toast(`${u.n} niveau ${l+1}!`, '#ffcc33', true); }
+  if(b.dataset.hen){ const hc = henCost(); if((S.hens||0) >= HEN_MAX || S.money < hc) return; S.money -= hc; S.hens = (S.hens||0) + 1; syncHens(); coins(b); SFX.coin(); honk();
+    toast(S.hens === 1 ? 'Je eerste kip loopt in het kippenhok naast het Maanveld!' : `Je hebt nu ${S.hens} kippen.`, '#7ccf43'); save(); renderTalk(); updateHUD(); return; }
+  if(b.dataset.coopup){ if(S.coopUp || S.money < COOP_UP) return; S.money -= COOP_UP; S.coopUp = true; coins(b); SFX.clang(); toast('Je kippenhok heeft nu een stenen vloer.', '#7ccf43'); save(); renderTalk(); updateHUD(); return; }
   if(b.dataset.pet){ const pt = PETS.find(x => x.k === b.dataset.pet); if(!pt || (S.pets && S.pets[pt.k]) || S.money < pt.cost) return;
     S.money -= pt.cost; (S.pets = S.pets || {})[pt.k] = true; coins(b); SFX.coin(); toast(`${pt.n} is van jou! Hij loopt nu achter je aan.`, '#7ccf43', true); save(); renderTalk(); updateHUD(); return; }
   if(b.dataset.pow){ const pw = POWERS.find(x => x.k === b.dataset.pow); if(!pw || (S.pow||{})[pw.k] || S.money < pw.cost) return;
@@ -2786,6 +2818,7 @@ function shoot(){
     swans.forEach(sw => { if(!(sw.dead > 0) && !(sw.gone > 0)) test(sw.g.position.clone().setY(.7), sw, 1.3); });
     cows.forEach(cw => { if(!cw.dead && !cw.gone) test(cw.g.position.clone().setY(1.2), cw, 1.3); });
     thieves.forEach(t => { if(t.state !== 'down') test(t.g.position.clone().setY(1.5), t, 1.2); });
+    FOX.list.forEach(f => { if(f.hp > 0) test(f.g.position.clone().setY(.6), f, 1); });
     if(BOSS.cur && BOSS.cur.hp > 0) test(BOSS.cur.g.position.clone().setY(FOE[BOSS.cur.kind].hy), BOSS.cur, FOE[BOSS.cur.kind].r);
     if(CH.on) CH.tg.forEach(t => { if(t.up > 0 && !t.hit) test(t.disc.getWorldPosition(new THREE.Vector3()), t, .8 * t.sz); });
     const m = new THREE.Mesh(projGeo[W.k], projMat[W.k]); m.quaternion.setFromUnitVectors(upY, dir);
@@ -2813,12 +2846,13 @@ function impact(c){
     swans.forEach(sw => { if(Math.hypot(sw.g.position.x - p.x, sw.g.position.z - p.z) < W.splash) killSwan(sw); });
     cows.forEach(cw => { if(Math.hypot(cw.g.position.x - p.x, cw.g.position.z - p.z) < W.splash) killCow(cw); });
     thieves.forEach(t => { if(Math.hypot(t.g.position.x - p.x, t.g.position.z - p.z) < W.splash) hitThief(t, dmg); });
+    FOX.list.forEach(f => { if(f.hp > 0 && Math.hypot(f.g.position.x - p.x, f.g.position.z - p.z) < W.splash) hitFox(f, dmg); });
     if(BOSS.cur && Math.hypot(BOSS.cur.g.position.x - p.x, BOSS.cur.g.position.z - p.z) < W.splash + FOE[BOSS.cur.kind].r) hitBoss(BOSS.cur, dmg);
     if(CH.on) CH.tg.forEach(t => { if(t.up > 0 && !t.hit && t.disc.getWorldPosition(new THREE.Vector3()).distanceTo(p) < W.splash) hitTarget(t); });
     return; }
   if(!c.hit) return;
   if(swans.includes(c.hit)) killSwan(c.hit); else if(geese.includes(c.hit)) hitGoose(c.hit, dmg); else if(cows.includes(c.hit)) killCow(c.hit);
-  else if(thieves.includes(c.hit)) hitThief(c.hit, dmg); else if(c.hit === BOSS.cur) hitBoss(c.hit, dmg); else if(c.hit.disc) hitTarget(c.hit); else if(crows.includes(c.hit)) scareCrow(c.hit, true);
+  else if(thieves.includes(c.hit)) hitThief(c.hit, dmg); else if(c.hit === BOSS.cur) hitBoss(c.hit, dmg); else if(c.hit.fox) hitFox(c.hit, dmg); else if(c.hit.disc) hitTarget(c.hit); else if(crows.includes(c.hit)) scareCrow(c.hit, true);
 }
 function updateCorks(dt){
   gunCool -= dt; recoil = Math.max(0, recoil - dt*6);
@@ -3741,7 +3775,7 @@ const CHAL = [
 ];
 const chalPrize = c => Math.round(Math.max(c.prize, rates().all * c.mult));
 const CH = {on:null, tg:[]};
-clearTrees(RANGE.x - 30, RANGE.z, 40);
+clearTrees(RANGE.x - 30, RANGE.z, 40); clearTrees(-61, -23, 14);   // plek voor het kippenhok
 { const lane = new THREE.Mesh(new THREE.PlaneGeometry(70, 30), tmat(0xffffff,'dirt',10,4)); lane.rotation.x = -Math.PI/2; lane.position.set(RANGE.x - 33, .03, RANGE.z); lane.receiveShadow = true; scene.add(lane);
   const wood = tmat(0x8b5a2b,'plankH',2,1), post = tmat(0x6b4a2b,'plankV',1,1);
   box(1.2,1.1,10,wood,RANGE.x - .8,.55,RANGE.z); box(1.4,.12,10.2,tmat(0xf6eedc,'plankV',1,1),RANGE.x - .8,1.16,RANGE.z);
@@ -4516,11 +4550,14 @@ const ACH = [
   ['ster', 'Verhuizer', 'Verdien je eerste gouden ster', () => (S.stars||0) >= 1, 60],
   ['bazen', 'Bazenbeuker', 'Versla alle vijf de eindbazen', () => BOSSES.every(b => (S.boss||{})[b.k]), 150],
   ['brok', 'Trollenjager', 'Versla Bergtrol Brok, de sterkste eindbaas', () => !!(S.boss||{}).brok, 80],
+  ['vos', 'Vossenjager', 'Schiet 5 vossen die op je kippen afkomen', () => (S.stats.fox||0) >= 5, 30],
+  ['kip', 'Kippenboer', 'Heb 10 kippen', () => (S.hens||0) >= 10, 25],
+  ['knecht10', 'Meesterknecht', 'Een knecht haalt niveau 10', () => (S.crew||[]).some(c => c && (c.xp||0) >= 324), 40],
   ['god', 'Godskind', 'Word Godskind en ga naar een nieuwe wereld', () => (S.world||0) >= 1, 100],
 ];
 const score = () => ACH.reduce((a, A) => a + ((S.ach||{})[A[0]] ? A[4] : 0), 0) + Math.floor(Math.log10(Math.max(1, S.earned)))*10 + (S.world||0)*200;
 function checkAch(){
-  S.ach = S.ach || {};
+  S.ach = S.ach || {}; priceNews();
   ACH.forEach(A => { if(!S.ach[A[0]] && A[3]()){ S.ach[A[0]] = S.day || 1; toast(`Prestatie behaald: ${A[1]}! (+${A[4]} punten)`, '#b06aff', true); [0,.12,.24].forEach((t,k) => beep([660,990,1320][k], .14, 'triangle', .06, t)); } });
   const sc = score(); if(sc > (S.best||0)) S.best = sc;
   S.mis = S.mis || 0; const M = MISSIONS[S.mis];
@@ -4683,7 +4720,7 @@ let walkPhase = 0, saveTimer = 0, rateTimer = 0, lastStep = 0;
 syncWorkers();
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w,h); camera.aspect = w/h; camera.updateProjectionMatrix(); }
 // automatische beeldkwaliteit: is de framerate te laag, dan iets minder scherp tekenen
-let pr = Math.min(devicePixelRatio, 1.5), fpsT = 0, fpsN = 0, fpsLow = 0;
+let pr = prCap(), fpsT = 0, fpsN = 0, fpsLow = 0;
 function adaptQuality(dt){
   fpsT += dt; fpsN++;
   if(fpsT < 2) return;
@@ -4691,9 +4728,173 @@ function adaptQuality(dt){
   if(document.hidden || !started) return;
   if(fps < 45 && pr > .75){ pr = Math.max(.75, pr - .25); renderer.setPixelRatio(pr); resize(); }
   else if(fps < 30 && ++fpsLow >= 2 && sun.shadow.mapSize.x > 1024){ sun.shadow.mapSize.set(1024,1024); sun.shadow.map && sun.shadow.map.dispose(); sun.shadow.map = null; }
-  else if(fps > 58 && pr < Math.min(devicePixelRatio, 1.5)){ pr = Math.min(Math.min(devicePixelRatio, 1.5), pr + .25); renderer.setPixelRatio(pr); resize(); }
+  else if(fps > 58 && pr < prCap()){ pr = Math.min(prCap(), pr + .25); renderer.setPixelRatio(pr); resize(); }
 }
 addEventListener('resize', resize); resize();
+
+// =====================================================================
+//  RONDE 3: instellingen, opslagplekken, kippen en vossen
+// =====================================================================
+// ---- Instellingen ---------------------------------------------------------
+let setOpen = false;
+function saveSet(){ try{ localStorage.setItem('hooibergHoeve.set', JSON.stringify(SET)); }catch(e){} }
+function applySet(){
+  if(SFXG) SFXG.gain.value = SET.vol; if(MUSG) MUSG.gain.value = S.music === false ? 0 : musLvl();
+  pr = Math.min(pr, prCap()); renderer.setPixelRatio(Math.min(prCap(), Math.max(.75, pr))); resize();
+  sun.castShadow = SET.gfx !== 'low';
+}
+function renderSet(){
+  const sl = (k, lab, min, max, step, fmt) => `<label class="setrow"><span>${lab}</span><input type="range" data-set="${k}" min="${min}" max="${max}" step="${step}" value="${SET[k]}"><b>${fmt(SET[k])}</b></label>`;
+  $('setBody').innerHTML = sl('vol', 'Geluid', 0, 1, .05, v => Math.round(v*100) + '%') + sl('mus', 'Muziek', 0, 1, .05, v => Math.round(v*100) + '%')
+    + sl('sens', 'Muis-gevoeligheid', .3, 2.5, .05, v => Math.round(v*100) + '%')
+    + `<div class="setrow"><span>Graphics</span><span class="gfx">${[['low','Snel'],['mid','Normaal'],['high','Mooi']].map(([k,n]) => `<button data-gfx="${k}" class="${SET.gfx === k ? 'on' : ''}">${n}</button>`).join('')}</span></div>`
+    + `<p class="setnote">Snel: geen schaduwen, scherpte omlaag. Fijn op een langzame computer. Mooi: extra scherp.</p>`;
+}
+function openSet(){ setOpen = true; unlock(); renderSet(); $('setFx').classList.remove('hidden'); }
+function closeSet(){ setOpen = false; $('setFx').classList.add('hidden'); saveSet(); }
+$('setBody').addEventListener('input', e => { const k = e.target.dataset.set; if(!k) return; SET[k] = +e.target.value; e.target.nextElementSibling.textContent = Math.round(SET[k]*100) + '%'; applySet(); if(k === 'vol') beep(660, .08, 'square', .05); });
+$('setBody').addEventListener('click', e => { const b = e.target.closest('button[data-gfx]'); if(!b) return; SET.gfx = b.dataset.gfx; pr = prCap(); applySet(); renderSet(); saveSet(); });
+$('setClose').onclick = closeSet; $('setBtn').onclick = openSet; $('setBtn2').onclick = openSet;
+$('setFx').onclick = e => { if(e.target.id === 'setFx') closeSet(); };
+applySet();
+
+// ---- Opslagplekken (3 spellen) -------------------------------------------
+let slotArm = 0;
+function slotInfo(n){ try{ const d = JSON.parse(localStorage.getItem(slotKey(n))); if(!d) return null;
+  return {money:d.money||0, day:d.day||1, mis:d.mis||0, world:d.world||0, last:d.last||0}; }catch(e){ return null; } }
+function renderSlots(){
+  $('slots').innerHTML = [1,2,3].map(n => { const d = slotInfo(n), on = n === SLOT;
+    return `<div class="slot3${on ? ' on' : ''}"><b>Spel ${n}</b>${d ? `<span>${eur(d.money)} · dag ${d.day}</span><small>missie ${d.mis} van ${MISSIONS.length}${d.world ? ' · wereld ' + (d.world+1) : ''}</small>` : '<span>Leeg</span><small>nieuw spel</small>'}
+      ${on ? '<em>gekozen</em>' : `<button data-slot="${n}">Kies</button>`}${d ? `<button class="del" data-del="${n}">${slotArm === n ? 'Echt wissen?' : 'Wissen'}</button>` : ''}</div>`; }).join('');
+}
+$('slots').onclick = e => { const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.slot){ if(started) save(); localStorage.setItem('hooibergHoeve.slot', b.dataset.slot); location.reload(); return; }
+  if(b.dataset.del){ const n = +b.dataset.del; if(slotArm !== n){ slotArm = n; renderSlots(); return; }
+    localStorage.removeItem(slotKey(n)); slotArm = 0; if(n === SLOT){ noSave = true; location.reload(); return; } renderSlots(); } };
+renderSlots();
+
+// ---- Knechten met namen en niveaus ---------------------------------------
+const HNAMES = ['Piet','Klaas','Fien','Jan','Mien','Kees','Trijn','Henkie','Bep','Gerrit-Jan','Sjoukje','Bram','Lotte','Wout','Anne','Teun','Sanne','Daan','Ilse','Joost','Nel','Ruud','Femke','Harm'];
+const hName = w => { const c = crewOf(w); return c.n || (c.n = HNAMES[w.idx % HNAMES.length]); };
+const hLvlOf = xp => Math.min(10, 1 + Math.floor(Math.sqrt((xp||0)/4)));
+const hLvl = w => hLvlOf(crewOf(w).xp);
+const hMul = w => w && w.kind === 'helper' ? 1 + .06*(hLvl(w) - 1) : 1;
+function hXP(w, n){ if(!w || w.kind !== 'helper') return; const c = crewOf(w), l0 = hLvlOf(c.xp); c.xp = (c.xp||0) + n; const l1 = hLvlOf(c.xp);
+  if(l1 > l0){ floater(`${hName(w)} niveau ${l1}!`, w.g.position.x, 3.6, w.g.position.z, '#7ccf43', true); toast(`${hName(w)} is nu niveau ${l1}: ${Math.round((hMul(w)-1)*100)}% sneller!`, '#7ccf43'); } }
+const hXPpct = w => { const xp = crewOf(w).xp || 0, l = hLvl(w); if(l >= 10) return 100; const a = 4*(l-1)*(l-1), b = 4*l*l; return Math.round((xp - a)/(b - a)*100); };
+
+// ---- Marktprijzen die elke dag anders zijn -------------------------------
+function priceMult(i){ let h = ((S.day||1) * 374761393 + i * 668265263 + (S.world||0) * 1442695041) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; h = (h ^ (h >>> 16)) >>> 0;
+  return Math.round((.65 + (h % 1000)/1000 * .95) * 100) / 100; }
+function priceNews(){
+  if(S.pDay === S.day) return; const first = S.pDay === undefined; S.pDay = S.day; if(first || !started) return;
+  const known = ITEMS.map((it,i) => i).filter(i => S.found[i]); if(!known.length) return;
+  const hi = known.reduce((a,i) => priceMult(i) > priceMult(a) ? i : a, known[0]);
+  toast(`Nieuwe marktprijzen! ${ITEMS[hi].n} is vandaag ${priceMult(hi) >= 1 ? Math.round((priceMult(hi)-1)*100) + '% meer' : 'net iets minder'} waard. Kijk in je rugzak (I).`, '#f2c14e', true);
+}
+function priceHTML(){ return ITEMS.map((it,i) => { const m = priceMult(i), up = m >= 1.05, dn = m <= .95, f = S.found[i];
+  return `<div class="${f ? '' : 'unk'}">${svg(ITEM_ICON[i],24)}${f ? it.n : '???'}<span style="color:${up ? '#2f8a2f' : dn ? '#b8322a' : '#6b5a3a'}">${up ? '▲' : dn ? '▼' : '='} ${Math.round(m*100)}%</span></div>`; }).join(''); }
+
+// ---- Kippenhok en vossen --------------------------------------------------
+const COOP = {x:-67, z:-23, rx0:-65, rx1:-56, rz0:-29, rz1:-17};
+const HEN_MAX = 12, COOP_UP = 40000;
+const HEN_IC = `<ellipse cx="15" cy="19" rx="10" ry="8" fill="#f8f4ec" ${K}/><rect x="20" y="7" width="7" height="8" rx="2" fill="#f8f4ec" ${K}/><path d="M22 7L23 3L25 7" fill="#d63b2f" ${K}/><path d="M27 10L31 11L27 12Z" fill="#ffb020" ${K}/><path d="M13 27V30M18 27V30" stroke="#ffb020" stroke-width="2"/>`;
+const COOP_IC = `<rect x="5" y="13" width="22" height="15" fill="#d8b070" ${K}/><path d="M3 14L16 4L29 14Z" fill="#8a3a2a" ${K}/><rect x="13" y="19" width="6" height="9" fill="#2b1d0e"/>`;
+const henCost = () => Math.round(1000 * Math.pow(1.3, S.hens||0));
+const eggVal = () => Math.round(Math.max(15, rates().all * 2.5));
+const FOX = {list:[], night:false, queue:[], warned:false};
+const hens = [];
+{ clearTrees(COOP.x + 4, COOP.z, 13);
+  const wall = tmat(0xd8b070,'plankV',1,1), roof = tmat(0x8a3a2a,'roof',1,1), post = tmat(0x8b6a43,'plankV',.3,1), wire = new THREE.MeshStandardMaterial({color:0xc0c7cf, transparent:true, opacity:.45, side:THREE.DoubleSide});
+  box(4, 2.4, 5, wall, COOP.x, 1.2, COOP.z); const r1 = box(2.6, .15, 5.6, roof, COOP.x - 1.05, 2.75, COOP.z); r1.rotation.z = .5; const r2 = box(2.6, .15, 5.6, roof, COOP.x + 1.05, 2.75, COOP.z); r2.rotation.z = -.5;
+  box(.1, 1.3, 1.1, 0x2b1d0e, COOP.x + 2.02, .65, COOP.z);                                  // deuropening
+  COOP.door = box(.12, 1.3, 1.1, tmat(0x8a5a2a,'plankV',1,1), COOP.x + 2.1, .65, COOP.z + .55); COOP.door.geometry.translate(0, 0, -.55);
+  COOP.door.position.z = COOP.z + .55;
+  box(1.4, .8, 1, tmat(0xb08a5a,'plankH',1,1), COOP.x, .9, COOP.z - 3);                       // legkist achter het hok
+  COOP.nest = box(1.2, .12, .8, tmat(0xf0cf70,'hay',1,1), COOP.x, 1.32, COOP.z - 3);
+  COOP.eggs = new THREE.Group(); scene.add(COOP.eggs);
+  for(let i=0;i<8;i++){ const e = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), tmat(0xfff4e0)); e.scale.y = 1.3; e.position.set(COOP.x - .45 + (i%4)*.3, 1.46, COOP.z - 3.2 + Math.floor(i/4)*.35); e.visible = false; COOP.eggs.add(e); }
+  colliders.push({b:[COOP.x - 2.1, COOP.x + 2.1, COOP.z - 3.6, COOP.z + 2.6]});
+  // ren met gaas, ingang aan de kant van het erf
+  const segs = [[COOP.rx0, COOP.rz0, COOP.rx1, COOP.rz0], [COOP.rx0, COOP.rz1, COOP.rx1, COOP.rz1], [COOP.rx1, COOP.rz0, COOP.rx1, COOP.z - 1.6], [COOP.rx1, COOP.z + 1.6, COOP.rx1, COOP.rz1], [COOP.rx0, COOP.rz0, COOP.rx0, COOP.z - 3.6], [COOP.rx0, COOP.z + 2.6, COOP.rx0, COOP.rz1]];
+  segs.forEach(([x1,z1,x2,z2]) => { const len = Math.hypot(x2-x1, z2-z1), n = Math.max(1, Math.round(len/2.5)), hz = Math.abs(x2-x1) > .1;
+    for(let i=0;i<=n;i++) box(.14, 1.2, .14, post, x1 + (x2-x1)*i/n, .6, z1 + (z2-z1)*i/n);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 1), wire); m.position.set((x1+x2)/2, .55, (z1+z2)/2); if(!hz) m.rotation.y = Math.PI/2; scene.add(m);
+    box(hz ? len : .08, .08, hz ? .08 : len, post, (x1+x2)/2, 1.15, (z1+z2)/2);
+    colliders.push({b:[Math.min(x1,x2) - .12, Math.max(x1,x2) + .12, Math.min(z1,z2) - .12, Math.max(z1,z2) + .12]}); });
+  const pm = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .6), plateMat(['KIPPENHOK'], '#2b1d0e', '#ffe7a0')); pm.position.set(COOP.x + 2.13, 1.85, COOP.z); pm.rotation.y = Math.PI/2; scene.add(pm);
+}
+function makeHen(){
+  const g = new THREE.Group(), wh = tmat(0xf8f4ec), rd = tmat(0xd63b2f), ye = tmat(0xffb020);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.22, 8, 6), wh); body.scale.set(1, .9, 1.25); body.position.y = .3; g.add(body);
+  box(.14, .16, .14, wh, 0, .5, -.2, g); box(.04, .08, .1, rd, 0, .62, -.2, g); box(.06, .04, .08, ye, 0, .5, -.3, g); box(.12, .1, .06, wh, 0, .4, .25, g);
+  const legs = [-.07, .07].map(x => box(.03, .16, .03, ye, x, .08, 0, g)); scene.add(g);
+  return {g, legs, tx:0, tz:0, t:0, walk:0, peck:0};
+}
+function syncHens(){
+  while(hens.length < (S.hens||0)){ const h = makeHen(); h.g.position.set(rnd(COOP.rx0 + 1, COOP.rx1 - 1), 0, rnd(COOP.rz0 + 1, COOP.rz1 - 1)); h.tx = h.g.position.x; h.tz = h.g.position.z; hens.push(h); }
+  while(hens.length > (S.hens||0)){ const h = hens.pop(); scene.remove(h.g); }
+}
+syncHens();
+function makeFox(){
+  const o = makeDog(), or = tmat(0xd8661e,'leaf',1,1), wh = tmat(0xf8f4ec);
+  o.g.traverse(m => { if(m.isMesh && m.material === tmat(0x8a5a2a,'leaf',1,1)) m.material = or; });
+  o.tail.scale.set(1.6, 1.6, 1.3); box(.1, .1, .14, wh, 0, .7, .98, o.g).rotation.x = -.6;
+  const hen = new THREE.Group(); const hb = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), wh); hb.scale.set(1, .8, 1.2); hen.add(hb); box(.04, .07, .08, 0xd63b2f, 0, .14, -.12, hen); hen.position.set(0, .85, -1.05); hen.visible = false; o.g.add(hen);
+  o.g.scale.setScalar(.85); return Object.assign(o, {hen});
+}
+function spawnFox(){
+  const a = Math.random()*Math.PI*2, x = COOP.x + Math.cos(a)*75, z = COOP.z + Math.sin(a)*75, f = makeFox();
+  f.g.position.set(x, 0, z); Object.assign(f, {fox:true, hp:2, st:'come', home:{x, z}, walk:0, dig:0, dead:0}); FOX.list.push(f);
+}
+function hitFox(f, dmg){
+  if(f.hp <= 0) return; f.hp -= dmg; puff(f.g.position.x, .7, f.g.position.z, 0xffffff, 4); if(f.hp > 0){ f.st = 'flee'; return; }
+  f.g.rotation.z = Math.PI/2; f.dead = .01; S.stats.fox = (S.stats.fox||0) + 1; sweep(900, 400, .2, 'square', .05);
+  if(f.hen.visible){ f.hen.visible = false; S.hens = (S.hens||0) + 1; syncHens(); toast('Raak! De kip is gered en rent terug naar het hok.', '#7ccf43'); }
+  else toast('Raak! Die vos komt niet meer aan je kippen.', '#7ccf43');
+}
+function coopAct(){
+  if((S.eggs||0) > 0 && Math.hypot(P.pos.x - COOP.x, P.pos.z - (COOP.z - 3)) < 3){ const n = Math.floor(S.eggs), c = n * eggVal(); S.eggs -= n; addMoney(c, false); popMoney(); SFX.coin();
+    floater('+' + eur(c), COOP.x, 2.4, COOP.z - 3, '#f2c14e'); S.stats.eggs = (S.stats.eggs||0) + n; save(); return; }
+  S.coopShut = !S.coopShut; SFX.door && SFX.door(); toast(S.coopShut ? 'Het kippenhok is dicht. Vossen moeten nu eerst graven.' : 'Het kippenhok is open. De kippen kunnen naar buiten.', '#fff'); save();
+}
+function updateCoop(dt, now){
+  const night = isNight(), shut = !!S.coopShut;
+  COOP.door.rotation.y += ((shut ? 0 : -1.5) - COOP.door.rotation.y) * Math.min(1, dt*6);
+  const show = Math.min(8, Math.floor(S.eggs||0)); COOP.eggs.children.forEach((e,i) => e.visible = i < show);
+  const outside = !night && !shut;
+  // eieren leggen overdag, als de kippen buiten mogen
+  if(outside && (S.hens||0) > 0){ S.eggs = Math.min((S.hens||0) * 6, (S.eggs||0) + dt * (S.hens||0) / 25); }
+  hens.forEach((h,i) => { h.g.visible = outside; if(!outside){ h.g.position.set(COOP.x + 2.6, 0, COOP.z + (i%3 - 1)*.4); h.tx = h.g.position.x; h.tz = h.g.position.z; return; }
+    const p = h.g.position, dx = h.tx - p.x, dz = h.tz - p.z, d = Math.hypot(dx, dz);
+    if(d < .15){ h.t -= dt; h.peck += dt*10; h.g.children[1].rotation.x = Math.max(0, Math.sin(h.peck))*.6; if(h.t < 0){ h.tx = rnd(COOP.rx0 + .8, COOP.rx1 - .8); h.tz = rnd(COOP.rz0 + .8, COOP.rz1 - .8); h.t = rnd(1, 5); } }
+    else { const sp = 1.4; p.x += dx/d*sp*dt; p.z += dz/d*sp*dt; h.g.rotation.y = Math.atan2(dx, dz) + Math.PI; h.walk += dt*14; h.legs.forEach((l,k) => l.rotation.x = Math.sin(h.walk + k*Math.PI)*.6); } });
+  // vossen: elke nacht komen er een paar
+  if(night && !FOX.night){ FOX.night = true; FOX.queue = [];
+    if((S.hens||0) > 0){ const n = 1 + Math.floor((S.hens||0) / 4) + (Math.random() < .4 ? 1 : 0); for(let i=0;i<n;i++) FOX.queue.push(rnd(6, 140));
+      if(!shut) toast('Het wordt donker! Doe je kippenhok dicht (E bij de deur), er komen vossen!', '#ff9a1a', true); } }
+  if(!night && FOX.night){ FOX.night = false; FOX.queue = []; FOX.list.forEach(f => { if(f.hp > 0) f.st = 'flee'; });
+    if(shut && (S.hens||0) > 0) toast('Goedemorgen! Doe het kippenhok open (E), dan gaan je kippen eieren leggen.', '#fff'); }
+  for(let i=FOX.queue.length-1;i>=0;i--){ FOX.queue[i] -= dt; if(FOX.queue[i] <= 0){ FOX.queue.splice(i,1); spawnFox(); } }
+  const door = {x:COOP.x + 2.8, z:COOP.z}, gate = {x:COOP.rx1 + 1.5, z:COOP.z};
+  for(let i=FOX.list.length-1;i>=0;i--){ const f = FOX.list[i], p = f.g.position;
+    if(f.dead){ f.dead += dt; if(f.dead > 3) p.y -= dt; if(f.dead > 5){ scene.remove(f.g); FOX.list.splice(i,1); } continue; }
+    let tx, tz, sp = 7.5;
+    const pd = Math.hypot(P.pos.x - p.x, P.pos.z - p.z);
+    if(f.st === 'come'){ const inRun = p.x < COOP.rx1 && p.x > COOP.rx0 - 3; const t = inRun ? door : gate; tx = t.x; tz = t.z;
+      if(pd < 5 && !f.hen.visible){ f.st = 'flee'; }
+      if(Math.hypot(door.x - p.x, door.z - p.z) < .8){ f.st = shut ? 'dig' : 'grab'; } }
+    if(f.st === 'dig'){ tx = p.x; tz = p.z; f.dig += dt; if(Math.random() < dt*8) puff(p.x, .3, p.z, 0x8a6a4a, 2); f.g.rotation.y = -Math.PI/2 + Math.PI; f.legs.forEach((l,k) => l.rotation.x = Math.sin(now*20 + k)*.8);
+      if(!S.coopShut) f.st = 'grab'; else if(f.dig >= (S.coopUp ? 60 : 22)){ f.st = 'grab'; toast('Een vos heeft zich onder het kippenhok door gegraven!', '#ff9a1a'); } continue; }
+    if(f.st === 'grab'){ if((S.hens||0) > 0){ S.hens--; syncHens(); f.hen.visible = true; honk(); toast('Tok tok! Een vos heeft een kip gepakt! Schiet hem neer voor hij weg is!', '#b8322a', true); } f.st = 'flee'; }
+    if(f.st === 'flee'){ const ax = p.x - COOP.x, az = p.z - COOP.z, al = Math.hypot(ax, az) || 1; tx = p.x + ax/al*10; tz = p.z + az/al*10; sp = f.hen.visible ? 7 : 9;
+      if(al > 85){ if(f.hen.visible){ S.stats.henLost = (S.stats.henLost||0) + 1; toast('De vos is ontsnapt met je kip...', '#b8322a'); } scene.remove(f.g); FOX.list.splice(i,1); save(); continue; } }
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+    if(d > .2){ p.x += dx/d*sp*dt; p.z += dz/d*sp*dt; f.g.rotation.y = Math.atan2(dx, dz) + Math.PI; f.walk += dt*sp*2.2; f.legs.forEach((l,k) => l.rotation.x = Math.sin(f.walk + k*Math.PI)*.7); }
+    f.tail.rotation.y = Math.sin(now*12)*.4;
+  }
+}
+
 
 function frame(){
   requestAnimationFrame(frame);
@@ -4740,6 +4941,7 @@ function frame(){
         else if(target.type === 'field') msg = `E: ${FIELDS[target.i].n} kopen voor ${eur(FIELDS[target.i].cost)}`;
         else if(target.type === 'tractor') msg = `F: instappen in je ${target.v.def.n.toLowerCase()}`;
         else if(target.type === 'npc') msg = target.n.zzz && target.n.zzz.visible ? `${target.n.name} slaapt... (E: toch wakker maken)` : `E: ${target.n.role === 'food' ? 'eten kopen bij' : 'praten met'} ${target.n.name}`;
+        else if(target.type === 'coop') msg = target.egg ? `E: ${Math.floor(S.eggs)} eieren verkopen voor ${eur(Math.floor(S.eggs) * eggVal())}` : `E: kippenhok ${S.coopShut ? 'openen' : 'dichtdoen'} · ${S.hens || 0} kippen${S.hens ? '' : ' (koop ze bij Boer Gerrit)'}`;
         else if(target.type === 'bed') msg = isNight() ? 'E: slapen tot de ochtend (je leven wordt weer vol)' : `E: middagdutje van 2 uur (leven weer vol) · het is nu ${clockTxt()}`;
         else if(target.type === 'gong'){ const b = target.b, left = bossLeft(b);
           msg = BOSS.cur ? `${BOSS.cur.def.n} is al los!` : left > 0 ? `${b.n} slaapt. Kom over ${Math.ceil(left/60)} min terug` : `E: sla op de gong en roep ${b.n} (${b.hp} leven) · ${(S.boss||{})[b.k] ? `al ${(S.boss||{})[b.k]}x verslagen` : 'nog nooit verslagen'}`; }
@@ -4795,7 +4997,7 @@ function frame(){
     updateWorkers(dt, now);
     updateGold(dt);
     updateFactory(dt, now);
-    updateRaids(dt, now); updateDefense(dt, now); updateChal(dt, now); updatePets(dt, now); updateBoss(dt, now); updateRace(dt, now); updateFans(now); updateSeason(dt); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateVillage(dt); updateMaaiveld(dt); updateFishing(dt, now); updateAutoCombine(dt, now); updateVillages(dt, now); updateCompass(); updateMissionArrow(); if(mapOpen) drawMap(); updateWorld(dt, now);
+    updateRaids(dt, now); updateDefense(dt, now); updateChal(dt, now); updatePets(dt, now); updateBoss(dt, now); updateCoop(dt, now); updateRace(dt, now); updateFans(now); updateSeason(dt); updateCrows(dt, now); updateCorks(dt); updateNPCs(dt); updateVillage(dt); updateMaaiveld(dt); updateFishing(dt, now); updateAutoCombine(dt, now); updateVillages(dt, now); updateCompass(); updateMissionArrow(); if(mapOpen) drawMap(); updateWorld(dt, now);
     rateTimer += dt; if(rateTimer > .5){ drawClock(); drawVitals(); drawWeap(); updateRate(); checkGoal(); checkAch(); updateStations(); rateTimer = 0; $('money').textContent = eur(S.money); if(menuOpen) $('mmoney').textContent = eur(S.money) + (S.stars ? `  ★${S.stars}` : ''); }
     saveTimer += dt; if(saveTimer > 5){ save(); saveTimer = 0; }
   } else {
