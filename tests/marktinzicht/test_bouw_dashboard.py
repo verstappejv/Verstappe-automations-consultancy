@@ -144,3 +144,19 @@ def test_ai_nieuws_alleen_bij_verandering():
     assert b.ai_nieuws(gelijk, '2026-01-06') == []
     eerste = {**deel, 'historie': {VANDAAG: {'v1': []}}}
     assert 'eerste meting' in b.ai_nieuws(eerste, '2026-01-05')[0]
+
+
+def test_verwante_zoekopdracht_wordt_nooit_code():
+    data = b.nepdata(VANDAAG)
+    data['trends']['verwant']['proef populair']['stijgend'][0]['term'] = '<script>x</script>'
+    pagina = b.bouw_pagina(data, VANDAAG)
+    assert pagina.count('<script>') == 1
+    assert '&lt;script&gt;x' in pagina
+
+
+def test_overzicht_toont_alleen_meetbare_termen():
+    uit = b.bouw_trends(b.nepdata(VANDAAG)['trends'])
+    boven = uit.split('Wat zoeken mensen')[0]
+    assert 'proef populair' in boven
+    assert 'proef stil' not in boven
+    assert '3 van 3 zoektermen gemeten' in boven

@@ -2,7 +2,11 @@ name: Marktinzicht TPI (wekelijks)
 on:
   schedule:
     - cron: '30 5 * * 1'   # elke maandag 06:30 Nederlandse wintertijd (07:30 zomertijd)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      groepen:
+        description: 'Aantal Trends-vergelijkingen, hoogstens 45 (leeg = 20)'
+        default: ''
 permissions:
   contents: write
 concurrency:
@@ -27,6 +31,7 @@ jobs:
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           ZOEKTERMEN_JSON: ${{ secrets.ZOEKTERMEN_JSON }}
+          TRENDS_GROEPEN: ${{ inputs.groepen }}
         run: python _tools/marktinzicht/trends.py
       - name: AI-antwoorden van Google
         id: ai

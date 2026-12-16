@@ -5,6 +5,10 @@ daarom hetzelfde anker (score 1,0), zodat termen onderling te vergelijken zijn.
 Termen van vergelijkbare grootte gaan samen in één vergelijking: naast een heel populaire
 term zou een kleine term anders op nul worden afgerond.
 
+Er zijn meer termen dan er per week in het gratis tegoed passen. Daarom wisselen ze: nieuwe
+termen eerst, dan wat het langst wacht. Er gaat niets verloren, want elke meting bevat een heel jaar.
+Termen die bijna niemand zoekt, komen maar eens per 8 weken terug.
+
 Kostenbewaking: vooraf vragen we het resterende tegoed op (gratis). Bij een betaald
 abonnement, te weinig tegoed of de eigen maandgrens haalt het script niets op.
 
@@ -27,6 +31,11 @@ LIJST = Path(__file__).resolve().parent / 'zoektermen.json'
 MAANDGRENS = 200  # het gratis plan heeft er 250; de rest is reserve
 PER_VERGELIJKING = 4  # plus het anker; Google staat er hoogstens 5 toe
 MIN_DAGEN = 6
+STIL_DAGEN = 55  # termen zonder meetbare interesse
+GROEPEN_PER_RONDE = 20
+VERWANT_PER_RONDE = 4
+VERWANT_DAGEN = 27
+RESERVE = 12  # blijft over voor de AI-vragen (ai_antwoorden.py), die hetzelfde tegoed gebruiken
 GROF_ANKER = 10  # onder deze ankerwaarde weegt afronding zwaar mee
 VERSCHIL = 0.25  # pas vanaf 25% noemen we iets stijgend of dalend
 
@@ -86,6 +95,36 @@ class SerpApi:
             raise BronFout('onvolledige tijdreeks ontvangen')
         return datums, uit
 
+    def verwant(self, term, geo):
+        """Wat zoeken mensen nog meer? Geeft {'stijgend': [...], 'top': [...]} van de laatste 3 maanden."""
+        data = self._haal(
+            'search.json',
+            {
+                'engine': 'google_trends',
+                'data_type': 'RELATED_QUERIES',
+                'q': term,
+                'geo': geo,
+                'date': 'today 3-m',
+                'hl': 'nl',
+                'tz': '-60',
+            },
+        )
+        # "Geen resultaten" is een geldig antwoord: er wordt te weinig gezocht.
+        if data.get('error') and 'any results' not in data['error']:
+            raise BronFout('geen verwante zoekopdrachten ontvangen')
+        gevonden = data.get('related_queries') or {}
+        return {
+            naam: [
+                {'term': str(x.get('query', '')), 'waarde': str(x.get('value', ''))}
+                for x in (gevonden.get(sleutel) or [])[:10]
+            ]
+            for naam, sleutel in (('stijgend', 'rising'), ('top', 'top'))
+        }
+
+
+def bekende_grootte(t):
+    return oude_score(t.get('score_14dec', t.get('verwacht')))
+
 
 def oude_score(tekst):
     try:
@@ -94,14 +133,37 @@ def oude_score(tekst):
         return 0.0
 
 
-def maak_groepen(conf, vorige):
+def dagen_sinds(datum, vandaag):
+    return (dt.date.fromisoformat(vandaag) - dt.date.fromisoformat(datum)).days
+
+
+def aan_de_beurt(conf, vorige, vandaag):
+    """Nieuwe termen eerst (in de volgorde van de lijst), daarna wat naar verhouding het langst wacht."""
+    nieuw, wachtend = [], []
+    for thema in conf['themas']:
+        for t in thema['termen']:
+            m = vorige.get(t['term'])
+            if t['term'] == conf['anker']:
+                continue
+            if not m:
+                nieuw.append(t['term'])
+                continue
+            # Bij een grove meting kan een kleine term onterecht op nul staan: die komt snel terug.
+            wacht = MIN_DAGEN if m['verschil'] is not None or m['grof'] else STIL_DAGEN
+            verhouding = dagen_sinds(m['gemeten'], vandaag) / wacht
+            if verhouding >= 1:
+                wachtend.append((-verhouding, -m['score'], t['term']))
+    return nieuw + [w[-1] for w in sorted(wachtend)]
+
+
+def maak_groepen(conf, vorige, keuze=None):
     """Vergelijkbare groottes bij elkaar, op basis van de laatst bekende score."""
     termen = {}
     for thema in conf['themas']:
         for t in thema['termen']:
-            if t['term'] != conf['anker']:
+            if t['term'] != conf['anker'] and (keuze is None or t['term'] in keuze):
                 bekend = vorige.get(t['term'], {}).get('score')
-                termen[t['term']] = oude_score(t.get('score_14dec')) if bekend is None else bekend
+                termen[t['term']] = bekende_grootte(t) if bekend is None else bekend
     volgorde = sorted(termen, key=lambda t: (-termen[t], t))
     return [volgorde[i : i + PER_VERGELIJKING] for i in range(0, len(volgorde), PER_VERGELIJKING)]
 
@@ -143,18 +205,46 @@ def verwerk(datums, reeksen, anker, vandaag):
     return uit
 
 
-def ronde(conf, data, vandaag, bron):
+def meet_verwant(conf, deel, vandaag, bron, maand):
+    """Een paar hoofdtermen per ronde. Geeft (gelukt, mislukt)."""
+    bewaard = deel.setdefault('verwant', {})
+    beurt = kies_verwant(conf, deel, vandaag)
+    mislukt = 0
+    for term in beurt:
+        deel['teller'] = {maand: deel['teller'].get(maand, 0) + 1}
+        try:
+            bewaard[term] = {'gemeten': vandaag, **bron.verwant(term, conf['geo'])}
+        except BronFout:
+            mislukt += 1
+    deel['verwant'] = {t: bewaard[t] for t in conf.get('verwant', []) if t in bewaard}
+    return len(beurt) - mislukt, mislukt
+
+
+def kies_verwant(conf, deel, vandaag):
+    bewaard = deel.get('verwant', {})
+    beurt = [
+        t
+        for t in conf.get('verwant', [])
+        if t not in bewaard or dagen_sinds(bewaard[t]['gemeten'], vandaag) >= VERWANT_DAGEN
+    ]
+    return sorted(beurt, key=lambda t: bewaard.get(t, {}).get('gemeten', ''))[:VERWANT_PER_RONDE]
+
+
+def ronde(conf, data, vandaag, bron, max_groepen=GROEPEN_PER_RONDE):
     """Werkt data bij en geeft een statusregel zonder zoektermen (het logboek is openbaar)."""
     deel = data.setdefault('trends', {'termen': {}, 'historie': {}, 'teller': {}})
-    if deel.get('laatst') and (dt.date.fromisoformat(vandaag) - dt.date.fromisoformat(deel['laatst'])).days < MIN_DAGEN:
+    beurt = aan_de_beurt(conf, deel['termen'], vandaag)
+    if not beurt:
         return 'deze week al gemeten'
-    groepen = maak_groepen(conf, deel['termen'])
     maand = vandaag[:7]
     gebruikt = deel['teller'].get(maand, 0)
-    if gebruikt + len(groepen) > MAANDGRENS:
+    if gebruikt + RESERVE >= MAANDGRENS:
         raise BronFout(f'eigen maandgrens van {MAANDGRENS} opvragingen bereikt')
-    if bron.tegoed() < len(groepen):
+    ruimte = min(MAANDGRENS - gebruikt, bron.tegoed()) - RESERVE - len(kies_verwant(conf, deel, vandaag))
+    if ruimte < 1:
         raise BronFout('te weinig gratis tegoed')
+    keuze = set(beurt[: min(max_groepen, ruimte) * PER_VERGELIJKING])
+    groepen = maak_groepen(conf, deel['termen'], keuze)
     anker, gelukt, mislukt = conf['anker'], 0, 0
     for groep in groepen:
         deel['teller'] = {maand: deel['teller'].get(maand, 0) + 1}  # ook een mislukte poging telt, uit voorzorg
@@ -172,6 +262,9 @@ def ronde(conf, data, vandaag, bron):
     if not gelukt:
         raise BronFout('alle vergelijkingen mislukt')
     deel['laatst'], deel['anker'] = vandaag, anker
+    actueel = {t['term'] for g in conf['themas'] for t in g['termen']} | {anker}
+    deel['termen'] = {t: m for t, m in deel['termen'].items() if t in actueel}
+    goed, fout = meet_verwant(conf, deel, vandaag, bron, maand)
     # Thema en opmerking horen bij de pagina; zo heeft de paginabouwer de lijst zelf niet nodig.
     deel['themas'] = [
         {
@@ -180,7 +273,18 @@ def ronde(conf, data, vandaag, bron):
         }
         for g in conf['themas']
     ]
-    return f'{gelukt} vergelijkingen gelukt, {mislukt} mislukt'
+    wachtrij = len(aan_de_beurt(conf, deel['termen'], vandaag))
+    return (
+        f'{gelukt} vergelijkingen gelukt, {mislukt} mislukt'
+        + (f'; verwante zoekopdrachten: {goed} gelukt, {fout} mislukt' if goed or fout else '')
+        + (f'; {wachtrij} zoektermen volgen in een latere week' if wachtrij else '')
+    )
+
+
+def aantal_groepen():
+    """Bij een handmatige start mag het eenmalig meer zijn; SerpApi staat 50 per uur toe."""
+    ruw = os.environ.get('TRENDS_GROEPEN', '').strip()
+    return min(int(ruw), 45) if ruw.isdigit() and int(ruw) else GROEPEN_PER_RONDE
 
 
 def main():
@@ -198,7 +302,7 @@ def main():
         status = 'niet ingesteld'
     else:
         try:
-            status = ronde(json.loads(ruw), data, vandaag, SerpApi(sleutel))
+            status = ronde(json.loads(ruw), data, vandaag, SerpApi(sleutel), aantal_groepen())
         except BronFout as fout:
             status, goed = f'mislukt: {fout}', False
     data.setdefault('bronnen', {})['Google Trends'] = {'datum': vandaag, 'status': status}

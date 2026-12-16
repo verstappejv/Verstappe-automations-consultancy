@@ -74,6 +74,47 @@ def lijn(term, t):
     )
 
 
+def bouw_overzicht(termen, opmerking):
+    """De grootste termen en de sterkste stijgers over alle thema's heen."""
+    meetbaar = [(n, t) for n, t in termen.items() if n in opmerking and t['verschil'] is not None]
+
+    def rijen(lijst):
+        return [
+            [
+                E(n),
+                getal(t['score']),
+                trendtekst(t),
+                f'<span class="heel">{datum(t["gemeten"])}</span>',
+                E(opmerking[n]),
+            ]
+            for n, t in lijst
+        ]
+
+    kop = ['Zoekterm', f'Score {AFGELEID}', f'Trend {AFGELEID}', 'Gemeten', 'Let op']
+    grootste = sorted(meetbaar, key=lambda p: -p[1]['score'])[:15]
+    stijgers = sorted((p for p in meetbaar if p[1]['trend'] == 'stijgend'), key=lambda p: -p[1]['verschil'])[:15]
+    stijgend = tabel(kop, rijen(stijgers)) if stijgers else '<p>Geen stijgers gevonden.</p>'
+    return f'<h3>Meest gezocht</h3>{tabel(kop, rijen(grootste))}<h3>Sterkste stijgers</h3>{stijgend}'
+
+
+def bouw_verwant(deel):
+    if not deel:
+        return ''
+    uit = []
+    for term, v in deel.items():
+        blokken = ''
+        for kop, sleutel, kolom in (('Stijgt', 'stijgend', 'Stijging'), ('Vaakst gezocht', 'top', 'Score van 100')):
+            rijen = [[E(x['term']), E(x['waarde'])] for x in v[sleutel]]
+            blokken += f'<h4>{kop}</h4>{tabel(["Zoekopdracht", kolom], rijen)}'
+        uit.append(
+            f'<details><summary>{E(term)}</summary><p>Gemeten: {datum(v["gemeten"])} {GEZIEN}</p>{blokken}</details>'
+        )
+    return (
+        '<h3>Wat zoeken mensen nog meer?</h3><p>Zoekopdrachten die Google zelf aan deze termen koppelt, '
+        'over de laatste 3 maanden. Hier staan ook woorden die nog niet in de lijst zitten.</p>' + ''.join(uit)
+    )
+
+
 def bouw_trends(deel):
     uit = []
     for groep in deel.get('themas', []):
@@ -82,7 +123,7 @@ def bouw_trends(deel):
         for t, m in sorted(gevonden, key=lambda p: -(p[1] or {'score': -1})['score']):
             naam = E(t['term'])
             if not m:
-                rijen.append([naam, 'geen gegevens', 'geen gegevens', '', E(t['opmerking'])])
+                rijen.append([naam, 'nog niet gemeten', '', '', E(t['opmerking'])])
                 continue
             score = getal(m['score']) + (' (grof)' if m['grof'] else '')
             rijen.append([naam, score, trendtekst(m), datum(m['gemeten']), E(t['opmerking'])])
@@ -95,16 +136,31 @@ def bouw_trends(deel):
                 f'{lijn(t["term"], m)}<p class="uitlezing">{datum(m["weken"][0])} tot {datum(m["weken"][-1])}</p>'
                 f'{let_op}</div>'
             )
-        uit.append(f'<h3>{E(groep["thema"])}</h3>')
+        uit.append(
+            f'<details><summary>{E(groep["thema"])}: {len(kaarten)} van {len(gevonden)} termen meetbaar</summary>'
+        )
         uit.append(f'<div class="rooster">{"".join(kaarten)}</div>' if kaarten else '')
         if stil:
             uit.append(f'<p>Te weinig gezocht voor een trend: {", ".join(stil)}.</p>')
         kop = ['Zoekterm', f'Score {AFGELEID}', f'Trend {AFGELEID}', 'Gemeten', 'Let op']
-        uit.append(f'<details><summary>Alle cijfers in een tabel</summary>{tabel(kop, rijen)}</details>')
+        uit.append(f'<details><summary>Alle cijfers in een tabel</summary>{tabel(kop, rijen)}</details></details>')
     if not uit:
         return LEEG
     uitleg = '<p class="klein">"Grof" betekent: door afronding bij Google is deze score minder nauwkeurig.</p>'
-    return uitleg + ''.join(uit)
+    opmerking = {t['term']: t['opmerking'] for g in deel['themas'] for t in g['termen']}
+    gemeten = sum(n in deel['termen'] for n in opmerking)
+    stand = (
+        f'<p>{gemeten} van {len(opmerking)} zoektermen gemeten. De termen wisselen per week; '
+        'elke meting bevat een heel jaar.</p>'
+    )
+    return (
+        stand
+        + uitleg
+        + bouw_overzicht(deel['termen'], opmerking)
+        + bouw_verwant(deel.get('verwant', {}))
+        + "<h3>Alle thema's</h3>"
+        + ''.join(uit)
+    )
 
 
 # ---------- concurrenten ----------
@@ -314,6 +370,13 @@ def nepdata(vandaag):
                 'proef populair': term(2.4, 'stijgend', 42, [20 + i // 2 + (i % 5) * 3 for i in range(51)], True),
                 'proef dalend': term(0.8, 'dalend', -31, [70 - i + (i % 4) * 4 for i in range(51)]),
                 'proef stil': term(0.0, 'te weinig gegevens', None, [0] * 51),
+            },
+            'verwant': {
+                'proef populair': {
+                    'gemeten': vandaag,
+                    'stijgend': [{'term': 'proef verwant', 'waarde': '+250%'}],
+                    'top': [{'term': 'proef vaak', 'waarde': '100'}],
+                }
             },
             'themas': [{'thema': 'Proefthema', 'termen': [{'term': t, 'opmerking': o} for t, o in termen]}],
         },
