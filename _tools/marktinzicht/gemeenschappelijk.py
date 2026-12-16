@@ -25,7 +25,8 @@ from pathlib import Path
 from cryptography.exceptions import InvalidTag
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ai_zichtbaarheid import b64, ontsleutel, versleutel, versleutel_pagina  # noqa: E402, F401
+from ai_zichtbaarheid import CONF as AI_CONF  # noqa: E402, F401
+from ai_zichtbaarheid import b64, domein, herken, ontsleutel, versleutel, versleutel_pagina  # noqa: E402, F401
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / 'TPI' / 'marktinzicht' / 'dashboard' / 'data.enc'

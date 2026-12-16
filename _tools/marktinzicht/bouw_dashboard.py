@@ -9,7 +9,9 @@ import html
 import os
 import re
 import sys
+from collections import Counter
 from pathlib import Path
+from urllib.parse import urlencode
 
 from gemeenschappelijk import DATA, lees_data, versleutel_pagina
 
@@ -163,9 +165,64 @@ def bouw_prijzen(deel):
     return ''.join(uit) or LEEG
 
 
+# ---------- AI-antwoorden ----------
+def ai_stand(deel):
+    """Per meting (datum, in hoeveel open vragen TPI genoemd is, aantal open vragen), oudste eerst."""
+    eigen = set(deel.get('eigen', []))
+    return [
+        (d, sum(bool(eigen & set(namen)) for namen in vragen.values()), len(vragen))
+        for d, vragen in sorted(deel.get('historie', {}).items())
+    ]
+
+
+def opsomming(namen):
+    return ', '.join(E(n) for n in namen) or 'geen'
+
+
+def bouw_ai(deel):
+    vragen = list(deel.get('vragen', {}).values())
+    if not vragen:
+        return LEEG
+    open_vragen = [v for v in vragen if v['soort'] == 'open']
+    genoemd = Counter(n for v in open_vragen for n in v['genoemd'])
+    als_bron = Counter(n for v in open_vragen for n in v['alleen_bron'])
+    sites = Counter(d for v in open_vragen for d in v['bronnen'])
+    eigen = deel.get('eigen', [])
+    namen = eigen + sorted((set(genoemd) | set(als_bron)) - set(eigen), key=lambda n: (-genoemd[n], -als_bron[n], n))
+    blokken = []
+    for v in vragen:
+        zelf = 'https://www.google.com/search?' + urlencode({'udm': 50, 'hl': 'nl', 'gl': 'nl', 'q': v['vraag']})
+        blokken.append(
+            f'<details><summary>{E(v["vraag"])}</summary>'
+            f'<p><b>Genoemd:</b> {opsomming(v["genoemd"])}<br><b>Alleen als bron:</b> {opsomming(v["alleen_bron"])}<br>'
+            f'<b>Gebruikte sites:</b> {opsomming(v["bronnen"])}</p><p class="antwoord">{E(v["antwoord"])}</p>'
+            f'<p>Gemeten: {datum(v["gemeten"])}. {link(zelf, "Vraag zelf stellen")} {GEZIEN}</p></details>'
+        )
+    stand = [[datum(d), f'{x} van {n}'] for d, x, n in reversed(ai_stand(deel)[-12:])]
+    return (
+        f'<h3>TPI genoemd, per meting {AFGELEID}</h3>{tabel(["Datum", "Open vragen waarin TPI genoemd wordt"], stand)}'
+        f'<h3>Bureaus in de {len(open_vragen)} open vragen {AFGELEID}</h3>'
+        + tabel(['Bureau', 'Genoemd in de tekst', 'Alleen als bron'], [[E(n), genoemd[n], als_bron[n]] for n in namen])
+        + f'<h3>Sites waar de AI zich op baseert {AFGELEID}</h3>'
+        + tabel(['Site', 'Aantal vragen'], [[E(d), n] for d, n in sites.most_common(20)])
+        + '<h3>Alle vragen en antwoorden</h3>'
+        + ''.join(blokken)
+    )
+
+
+def ai_nieuws(deel, vers):
+    """Alleen nieuws bij de eerste meting of als TPI vaker of minder vaak genoemd wordt."""
+    stand = ai_stand(deel)
+    if not stand or stand[-1][0] <= vers or (len(stand) > 1 and stand[-1][1] == stand[-2][1]):
+        return []
+    eerder = f' (vorige meting: {stand[-2][1]} van {stand[-2][2]})' if len(stand) > 1 else ' (eerste meting)'
+    tekst = f'TPI genoemd in {stand[-1][1]} van {stand[-1][2]} antwoorden{eerder}'
+    return [f'<li><b>AI van Google</b>: {tekst} {AFGELEID}</li>']
+
+
 # ---------- samenvatting en geheel ----------
 def bouw_samenvatting(data, vandaag):
-    """Hoogstens 5 punten: eerst prijzen, dan de sterkste trends, dan ander aanbod."""
+    """Hoogstens 5 punten: eerst prijzen, dan AI, dan de sterkste trends, dan ander aanbod."""
     wijzigingen = recente_wijzigingen(data.get('concurrenten', {}), vandaag, 7)
     trends = data.get('trends', {})
     vers = (dt.date.fromisoformat(vandaag) - dt.timedelta(days=7)).isoformat()
@@ -190,7 +247,8 @@ def bouw_samenvatting(data, vandaag):
         for n, t in stijgers[:2]
     ]
     overig = [punt(w) for w in wijzigingen if w['soort'] != 'prijswijziging']
-    punten = (prijs + zoek + overig)[:5]
+    ai = ai_nieuws(data.get('ai_antwoorden', {}), vers)
+    punten = (prijs + ai + zoek + overig)[:5]
     if punten:
         return f'<ul>{"".join(punten)}</ul>'
     if not data.get('bronnen'):
@@ -208,6 +266,8 @@ def bouw_pagina(data, vandaag, proef=False):
         'anker': E(trends.get('anker', 'lean six sigma')),
         'trends_datum': datum(trends.get('laatst')),
         'trends': bouw_trends(trends),
+        'ai_datum': datum(data.get('ai_antwoorden', {}).get('laatst')),
+        'ai': bouw_ai(data.get('ai_antwoorden', {})),
         'concurrenten_datum': datum(max(gemeten, default=None)),
         'wijzigingen': bouw_wijzigingen(conc, vandaag),
         'prijzen': bouw_prijzen(conc),
@@ -239,6 +299,10 @@ def nepdata(vandaag):
         }
         return {**basis, 'context': f'{euro(centen)} excl. btw', **extra}
 
+    def ai_vraag(vraag, genoemd, alleen_bron):
+        basis = {'soort': 'open', 'vraag': vraag, 'gemeten': vandaag, 'genoemd': genoemd, 'alleen_bron': alleen_bron}
+        return {**basis, 'bronnen': ['bureau-verzonnen.example'], 'antwoord': 'Verzonnen antwoord.\nTweede regel.'}
+
     url = 'https://bureau-verzonnen.example/trainingen'
     basis = {'datum': vandaag, 'naam': 'Bureau Verzonnen', 'url': url, 'label': 'Gezien'}
     termen = [('proef populair', ''), ('proef dalend', 'Wordt ook door programmeurs gezocht.'), ('proef stil', '')]
@@ -268,7 +332,21 @@ def nepdata(vandaag):
                 {**basis, 'soort': 'nieuw op de pagina', 'product': 'Workshop Beta', 'nieuw': [179500]},
             ],
         },
+        'ai_antwoorden': {
+            'laatst': vandaag,
+            'eigen': ['TPI (Torpstra)'],
+            'historie': {
+                weken[-1]: {'v1': [], 'v2': []},
+                vandaag: {'v1': ['Bureau Verzonnen', 'TPI (Torpstra)'], 'v2': []},
+            },
+            'vragen': {
+                'v1': ai_vraag('Proefvraag één?', ['Bureau Verzonnen', 'TPI (Torpstra)'], []),
+                'v2': ai_vraag('Proefvraag twee?', [], ['Bureau Verzonnen']),
+                'm1': {**ai_vraag('Proefvraag over TPI?', ['TPI (Torpstra)'], []), 'soort': 'merk'},
+            },
+        },
         'bronnen': {
+            'AI-antwoorden van Google': {'datum': vandaag, 'status': '3 vragen beantwoord, 0 zonder antwoord'},
             'Google Trends': {'datum': vandaag, 'status': '1 vergelijkingen gelukt, 0 mislukt'},
             'Concurrenten': {'datum': vandaag, 'status': "1 pagina's gelezen, 1 mislukt"},
         },

@@ -56,6 +56,7 @@ def test_samenvatting_heeft_hoogstens_vijf_punten_en_alleen_deze_week():
 def test_oude_trend_is_geen_nieuws():
     data = b.nepdata(VANDAAG)
     data['concurrenten']['wijzigingen'] = []
+    del data['ai_antwoorden']
     for t in data['trends']['termen'].values():
         t['gemeten'] = '2025-12-01'
     assert 'Geen opvallende veranderingen' in b.bouw_samenvatting(data, VANDAAG)
@@ -84,7 +85,7 @@ def test_geen_grijze_tekst():
     assert '--t:#000' in sjabloon
 
 
-@pytest.mark.parametrize('script', ['bouw_dashboard', 'concurrenten', 'trends'])
+@pytest.mark.parametrize('script', ['ai_antwoorden', 'bouw_dashboard', 'concurrenten', 'trends'])
 def test_script_start_los_zoals_in_het_weekschema(script, tmp_path):
     """Zonder wachtwoord moet elk script netjes stoppen, niet struikelen over een import."""
     omgeving = {k: v for k, v in os.environ.items() if k not in ('TPI_PW', 'SERPAPI_KEY', 'PYTHONPATH')}
@@ -116,3 +117,30 @@ def test_pagina_is_versleuteld(monkeypatch, tmp_path, capsys):
     for geheim in ('Verzonnen', 'proef populair', 'proefwachtwoord', '1.095'):
         assert geheim not in pagina
         assert geheim not in capsys.readouterr().out
+
+
+def test_ai_tabblad_telt_alleen_open_vragen():
+    uit = b.bouw_ai(b.nepdata(VANDAAG)['ai_antwoorden'])
+    assert '<td>1 van 2</td>' in uit
+    assert '<td>0 van 2</td>' in uit
+    assert '<td>TPI (Torpstra)</td><td>1</td><td>0</td>' in uit
+    assert '<td>bureau-verzonnen.example</td><td>2</td>' in uit
+
+
+def test_ai_tekst_wordt_nooit_code():
+    data = b.nepdata(VANDAAG)
+    vraag = data['ai_antwoorden']['vragen']['v1']
+    vraag.update(antwoord='<img src=x onerror=alert(1)>', bronnen=['<b>x'], vraag='"><script>')
+    pagina = b.bouw_pagina(data, VANDAAG)
+    assert '<img src=x' not in pagina
+    assert pagina.count('<script>') == 1
+
+
+def test_ai_nieuws_alleen_bij_verandering():
+    deel = b.nepdata(VANDAAG)['ai_antwoorden']
+    assert '1 van 2 antwoorden (vorige meting: 0 van 2)' in b.ai_nieuws(deel, '2026-01-05')[0]
+    assert b.ai_nieuws(deel, VANDAAG) == []
+    gelijk = {**deel, 'historie': {d: {'v1': []} for d in ('2026-01-05', VANDAAG)}}
+    assert b.ai_nieuws(gelijk, '2026-01-06') == []
+    eerste = {**deel, 'historie': {VANDAAG: {'v1': []}}}
+    assert 'eerste meting' in b.ai_nieuws(eerste, '2026-01-05')[0]
