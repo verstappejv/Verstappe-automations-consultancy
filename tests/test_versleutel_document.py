@@ -29,3 +29,18 @@ def test_verkeerd_wachtwoord_schrijft_niets(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv('TPI_PW', 'zeker-niet-het-echte-wachtwoord')
     assert vd.main([str(bron), 'proef-test-map']) == 1
     assert not (vd.TPI / 'proef-test-map').exists()
+
+
+def test_eigen_wachtwoord_krijgt_eigen_naam_in_de_browser():
+    pagina = vd.versleutel_pagina('een-lang-eigen-wachtwoord', '<p>Verzonnen</p>', 'tpi-pw-proef')
+    assert '"tpi-pw-proef"' in pagina and '"tpi-pw"' not in pagina
+    assert vd.ontsleutel_pagina('een-lang-eigen-wachtwoord', pagina) == '<p>Verzonnen</p>'
+    # De gewone pagina's blijven de gedeelde naam gebruiken.
+    assert '"tpi-pw"' in vd.versleutel_pagina('proef-wachtwoord', '<p>Verzonnen</p>')
+
+
+def test_eigen_wachtwoord_moet_lang_genoeg_en_twee_keer_gelijk_zijn():
+    assert vd.vraag_eigen_wachtwoord(lambda _: 'kort') is None
+    antwoorden = iter(['een-lang-eigen-wachtwoord', 'iets-anders-getypt-hier'])
+    assert vd.vraag_eigen_wachtwoord(lambda _: next(antwoorden)) is None
+    assert vd.vraag_eigen_wachtwoord(lambda _: 'een-lang-eigen-wachtwoord') == 'een-lang-eigen-wachtwoord'
