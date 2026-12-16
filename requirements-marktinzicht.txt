@@ -1,0 +1,5 @@
+# Versleutelen van gegevens en pagina's; zelfde versie als de bestaande AI-test.
+cryptography==51.0.1
+# Alleen voor controle tijdens het bouwen: tests draaien en code nakijken.
+pytest==9.2.0
+ruff==0.17.7

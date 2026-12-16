@@ -1,0 +1,14 @@
+# Instellingen voor het marktinzichtsysteem. De oudere scripts in _tools/ blijven ongemoeid.
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+include = ["_tools/marktinzicht/**/*.py", "lokaal/**/*.py", "tests/marktinzicht/**/*.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S310", "S501"]
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.pytest.ini_options]
+testpaths = ["tests/marktinzicht"]

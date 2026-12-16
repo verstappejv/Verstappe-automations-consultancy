@@ -1,0 +1,2 @@
+# De controle vóór elke commit werkt alleen met Unix-regeleinden, ook op Windows.
+.githooks/* text eol=lf

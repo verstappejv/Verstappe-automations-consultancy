@@ -1,0 +1,118 @@
+"""Tests voor de beveiligde pagina. Alle namen en bedragen zijn verzonnen."""
+
+import os
+import re
+import subprocess
+import sys
+
+import bouw_dashboard as b
+import pytest
+from gemeenschappelijk import schrijf_data
+
+VANDAAG = '2026-01-12'
+URL = 'https://bureau-verzonnen.example/trainingen'
+
+
+def test_lege_gegevens_geven_geen_gegevens():
+    pagina = b.bouw_pagina({}, VANDAAG)
+    assert pagina.count('Geen gegevens') >= 5
+    assert '[[' not in pagina
+
+
+def test_proefpagina_toont_alle_onderdelen():
+    pagina = b.bouw_pagina(b.nepdata(VANDAAG), VANDAAG, proef=True)
+    assert 'alle gegevens zijn verzonnen' in pagina
+    assert '€ 995 → € 1.095' in pagina
+    assert '▲ Stijgend (+42%)' in pagina
+    assert 'Te weinig gezocht voor een trend: proef stil' in pagina
+    assert 'geen aantallen' in pagina
+    assert 'site weigert de robot' in pagina
+
+
+def test_tekst_van_andere_sites_wordt_nooit_code():
+    data = b.nepdata(VANDAAG)
+    kwaad = '<script>alert(1)</script>" onclick="x [[status]]'
+    bedrag = data['concurrenten']['paginas'][URL]['bedragen'][0]
+    bedrag.update(product=kwaad, context=kwaad, duur=kwaad)
+    data['concurrenten']['wijzigingen'][0].update(product=kwaad, naam=kwaad, url='javascript:alert(1)')
+    pagina = b.bouw_pagina(data, VANDAAG)
+    assert pagina.count('<script>') == 1
+    assert '" onclick="' not in pagina
+    assert 'javascript:' not in pagina
+    assert '&lt;script&gt;' in pagina
+    assert '[[status]]' in pagina
+
+
+def test_samenvatting_heeft_hoogstens_vijf_punten_en_alleen_deze_week():
+    data = b.nepdata(VANDAAG)
+    basis = data['concurrenten']['wijzigingen'][0]
+    data['concurrenten']['wijzigingen'] = [basis] * 9 + [{**basis, 'datum': '2025-12-01', 'naam': 'Oud Bureau'}]
+    data['concurrenten']['wijzigingen'] += [{**basis, 'soort': 'nieuw op de pagina'}] * 9
+    uit = b.bouw_samenvatting(data, VANDAAG)
+    assert uit.count('<li>') == 5
+    assert 'Oud Bureau' not in uit
+
+
+def test_oude_trend_is_geen_nieuws():
+    data = b.nepdata(VANDAAG)
+    data['concurrenten']['wijzigingen'] = []
+    for t in data['trends']['termen'].values():
+        t['gemeten'] = '2025-12-01'
+    assert 'Geen opvallende veranderingen' in b.bouw_samenvatting(data, VANDAAG)
+
+
+@pytest.mark.parametrize(('centen', 'tekst'), [(109500, '€ 1.095'), (4950, '€ 49,50'), (0, '€ 0')])
+def test_euro(centen, tekst):
+    assert b.euro(centen) == tekst
+
+
+def test_dubbele_prijs_staat_er_een_keer():
+    data = b.nepdata(VANDAAG)
+    bedragen = data['concurrenten']['paginas'][URL]['bedragen']
+    bedragen.append(dict(bedragen[0]))
+    assert '2 bedragen' in b.bouw_prijzen(data['concurrenten'])
+
+
+def test_geen_grijze_tekst():
+    sjabloon = b.SJABLOON.read_text(encoding='utf-8')
+    kleuren = re.findall(r'(?<![-\w])color:\s*#([0-9a-fA-F]{3,6})', sjabloon)
+    assert kleuren
+    for k in kleuren:
+        r, g, bl = (int(x, 16) for x in (k if len(k) == 3 else (k[:2], k[2:4], k[4:])))
+        assert k in ('000', 'fff') or max(r, g, bl) - min(r, g, bl) > 60, k
+    assert 'opacity' not in sjabloon
+    assert '--t:#000' in sjabloon
+
+
+@pytest.mark.parametrize('script', ['bouw_dashboard', 'concurrenten', 'trends'])
+def test_script_start_los_zoals_in_het_weekschema(script, tmp_path):
+    """Zonder wachtwoord moet elk script netjes stoppen, niet struikelen over een import."""
+    omgeving = {k: v for k, v in os.environ.items() if k not in ('TPI_PW', 'SERPAPI_KEY', 'PYTHONPATH')}
+    pad = b.SJABLOON.parent / f'{script}.py'
+    r = subprocess.run([sys.executable, pad], env=omgeving, cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert r.returncode == 1
+    assert 'Traceback' not in r.stderr
+    assert 'TPI_PW' in r.stdout
+
+
+def test_zonder_wachtwoord_wordt_niets_geschreven(monkeypatch, tmp_path):
+    monkeypatch.delenv('TPI_PW', raising=False)
+    monkeypatch.setattr(b, 'PAGINA', tmp_path / 'index.html')
+    monkeypatch.setattr(b.sys, 'argv', ['x'])
+    assert b.main() == 1
+    assert not (tmp_path / 'index.html').exists()
+
+
+def test_pagina_is_versleuteld(monkeypatch, tmp_path, capsys):
+    data = tmp_path / 'data.enc'
+    schrijf_data('proefwachtwoord', b.nepdata(VANDAAG), data)
+    monkeypatch.setenv('TPI_PW', 'proefwachtwoord')
+    monkeypatch.setattr(b, 'PAGINA', tmp_path / 'index.html')
+    echt = b.lees_data
+    monkeypatch.setattr(b, 'lees_data', lambda pw: echt(pw, data))
+    monkeypatch.setattr(b.sys, 'argv', ['x'])
+    assert b.main() == 0
+    pagina = (tmp_path / 'index.html').read_text(encoding='utf-8')
+    for geheim in ('Verzonnen', 'proef populair', 'proefwachtwoord', '1.095'):
+        assert geheim not in pagina
+        assert geheim not in capsys.readouterr().out

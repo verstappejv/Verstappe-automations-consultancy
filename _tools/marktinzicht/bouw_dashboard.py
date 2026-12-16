@@ -1,0 +1,295 @@
+"""Bouwt de beveiligde pagina TPI/marktinzicht/dashboard/index.html uit de versleutelde metingen.
+
+Proefpagina met nepgegevens, zonder wachtwoord:  bouw_dashboard.py --proef proef.html
+Teksten van andere websites gaan altijd door E(): zij mogen nooit als code op de pagina komen.
+"""
+
+import datetime as dt
+import html
+import os
+import re
+import sys
+from pathlib import Path
+
+from gemeenschappelijk import DATA, lees_data, versleutel_pagina
+
+PAGINA = DATA.parent / 'index.html'
+SJABLOON = Path(__file__).resolve().parent / 'dashboard_sjabloon.html'
+LEEG = '<p>Geen gegevens.</p>'
+GEZIEN, AFGELEID = '<span class="z g">Gezien</span>', '<span class="z a">Afgeleid</span>'
+
+
+def E(tekst):  # noqa: N802  zelfde naam als in de bestaande scripts
+    return html.escape(str(tekst), quote=True)
+
+
+def euro(centen):
+    heel, rest = divmod(centen, 100)
+    return f'€ {heel:,}'.replace(',', '.') + (f',{rest:02d}' if rest else '')
+
+
+def getal(x):
+    return f'{x:.2f}'.replace('.', ',')
+
+
+def datum(iso):
+    return '.'.join(reversed(iso.split('-'))).replace('.', '-') if iso else 'geen gegevens'
+
+
+def link(url, tekst='bron'):
+    if not url.startswith(('https://', 'http://')):
+        return E(tekst)
+    return f'<a href="{E(url)}" target="_blank" rel="noopener noreferrer">{E(tekst)}</a>'
+
+
+def tabel(koppen, rijen):
+    if not rijen:
+        return LEEG
+    kop = ''.join(f'<th scope="col">{k}</th>' for k in koppen)
+    lijf = ''.join('<tr>' + ''.join(f'<td>{c}</td>' for c in rij) + '</tr>' for rij in rijen)
+    return f'<div class="schuif" tabindex="0"><table><tr>{kop}</tr>{lijf}</table></div>'
+
+
+# ---------- zoektrends ----------
+def trendtekst(t):
+    if t['verschil'] is None:
+        return 'Te weinig gegevens voor een trend'
+    pijl = {'stijgend': '▲', 'dalend': '▼', 'stabiel': '▬'}[t['trend']]
+    return f'{pijl} {t["trend"].capitalize()} ({t["verschil"]:+d}%)'
+
+
+def lijn(term, t):
+    r = t['reeks']
+    if len(r) < 2 or not any(r):
+        return ''
+    # Vaste schaal van 0 tot 100, zodat een klein verschil niet groot lijkt.
+    punten = ' '.join(f'{"L" if i else "M"}{i / (len(r) - 1) * 100:.1f} {54 - x * 0.52:.1f}' for i, x in enumerate(r))
+    return (
+        f'<svg class="lijn" viewBox="0 0 100 56" preserveAspectRatio="none" role="img" tabindex="0" '
+        f'aria-label="Verloop van {E(term)} per week, van {r[0]} naar {r[-1]} op een schaal van 100" '
+        f'data-weken="{E(",".join(datum(w) for w in t["weken"]))}" data-waarden="{E(",".join(map(str, r)))}">'
+        f'<path d="{punten}"/><line y1="0" y2="56" visibility="hidden"/></svg>'
+    )
+
+
+def bouw_trends(deel):
+    uit = []
+    for groep in deel.get('themas', []):
+        kaarten, rijen, stil = [], [], []
+        gevonden = [(t, deel['termen'].get(t['term'])) for t in groep['termen']]
+        for t, m in sorted(gevonden, key=lambda p: -(p[1] or {'score': -1})['score']):
+            naam = E(t['term'])
+            if not m:
+                rijen.append([naam, 'geen gegevens', 'geen gegevens', '', E(t['opmerking'])])
+                continue
+            score = getal(m['score']) + (' (grof)' if m['grof'] else '')
+            rijen.append([naam, score, trendtekst(m), datum(m['gemeten']), E(t['opmerking'])])
+            if m['verschil'] is None:
+                stil.append(naam)
+                continue
+            let_op = f'<p class="klein"><b>Let op:</b> {E(t["opmerking"])}</p>' if t['opmerking'] else ''
+            kaarten.append(
+                f'<div class="term"><h4>{naam}</h4><p><b>{trendtekst(m)}</b></p><p class="klein">Score {score}</p>'
+                f'{lijn(t["term"], m)}<p class="uitlezing">{datum(m["weken"][0])} tot {datum(m["weken"][-1])}</p>'
+                f'{let_op}</div>'
+            )
+        uit.append(f'<h3>{E(groep["thema"])}</h3>')
+        uit.append(f'<div class="rooster">{"".join(kaarten)}</div>' if kaarten else '')
+        if stil:
+            uit.append(f'<p>Te weinig gezocht voor een trend: {", ".join(stil)}.</p>')
+        kop = ['Zoekterm', f'Score {AFGELEID}', f'Trend {AFGELEID}', 'Gemeten', 'Let op']
+        uit.append(f'<details><summary>Alle cijfers in een tabel</summary>{tabel(kop, rijen)}</details>')
+    if not uit:
+        return LEEG
+    uitleg = '<p class="klein">"Grof" betekent: door afronding bij Google is deze score minder nauwkeurig.</p>'
+    return uitleg + ''.join(uit)
+
+
+# ---------- concurrenten ----------
+def wijziging_tekst(w):
+    oud, nieuw = (', '.join(euro(c) for c in w.get(k, [])) for k in ('oud', 'nieuw'))
+    bedrag = (
+        f' ({oud or "geen"} → {nieuw or "geen"})' if oud and nieuw else f' ({oud or nieuw})' if oud or nieuw else ''
+    )
+    product = f': {w["product"]}' if w.get('product') else ''
+    return f'{w["soort"].capitalize()}{product}{bedrag}'
+
+
+def recente_wijzigingen(deel, vandaag, dagen):
+    grens = (dt.date.fromisoformat(vandaag) - dt.timedelta(days=dagen)).isoformat()
+    return sorted(
+        (w for w in deel.get('wijzigingen', []) if w['datum'] > grens), key=lambda w: w['datum'], reverse=True
+    )
+
+
+def bouw_wijzigingen(deel, vandaag):
+    if not deel.get('paginas'):
+        return LEEG
+    rijen = [
+        [datum(w['datum']), E(w['naam']), E(wijziging_tekst(w)), f'{link(w["url"])} {GEZIEN}']
+        for w in recente_wijzigingen(deel, vandaag, 56)
+    ]
+    return (
+        tabel(['Datum', 'Bureau', 'Wat is er veranderd', 'Bron'], rijen)
+        if rijen
+        else '<p>Geen wijzigingen gevonden.</p>'
+    )
+
+
+def bouw_prijzen(deel):
+    bureaus = {}
+    for url, p in deel.get('paginas', {}).items():
+        bureaus.setdefault(p['naam'], []).append((url, p))
+    uit = []
+    for naam in sorted(bureaus, key=str.lower):
+        rijen, gezien, problemen = [], set(), []
+        for url, p in bureaus[naam]:
+            if p['status'] != 'ok':
+                problemen.append(f'<li>{link(url, "pagina")}: {E(p["status"])}</li>')
+            for b in p.get('bedragen', []):
+                sleutel = (b['product'], b['centen'])
+                if b['soort'] != 'prijs' or sleutel in gezien:
+                    continue
+                gezien.add(sleutel)
+                prijs = ('vanaf ' if b['vanaf'] else '') + euro(b['centen'])
+                rijen.append(
+                    [f'<b>{prijs}</b>', E(b['product']), E(b['duur'] or 'niet gevonden'), E(b['btw'])]
+                    + [E(b['context']), f'{link(url)} {datum(p["gemeten"])} {GEZIEN}']
+                )
+        aantal = f'{len(rijen)} {"bedrag" if len(rijen) == 1 else "bedragen"}' if rijen else 'geen prijs gevonden'
+        fouten = f'<p><b>Niet gelukt bij de laatste poging:</b></p><ul>{"".join(problemen)}</ul>' if problemen else ''
+        kop = ['Prijs', 'Onderdeel', 'Duur', 'Btw', 'Tekst bij de bron', 'Bron']
+        uit.append(f'<details><summary>{E(naam)}: {aantal}</summary>{fouten}{tabel(kop, rijen)}</details>')
+    return ''.join(uit) or LEEG
+
+
+# ---------- samenvatting en geheel ----------
+def bouw_samenvatting(data, vandaag):
+    """Hoogstens 5 punten: eerst prijzen, dan de sterkste trends, dan ander aanbod."""
+    wijzigingen = recente_wijzigingen(data.get('concurrenten', {}), vandaag, 7)
+    trends = data.get('trends', {})
+    vers = (dt.date.fromisoformat(vandaag) - dt.timedelta(days=7)).isoformat()
+    opmerking = {t['term']: t['opmerking'] for g in trends.get('themas', []) for t in g['termen']}
+    stijgers = sorted(
+        (
+            (n, t)
+            for n, t in trends.get('termen', {}).items()
+            if t['trend'] in ('stijgend', 'dalend') and t['gemeten'] > vers
+        ),
+        key=lambda p: -abs(p[1]['verschil']),
+    )
+
+    def punt(w):
+        return f'<li><b>{E(w["naam"])}</b>: {E(wijziging_tekst(w))} {link(w["url"])} {GEZIEN}</li>'
+
+    prijs = [punt(w) for w in wijzigingen if w['soort'] == 'prijswijziging'][:3]
+    zoek = [
+        f'<li>Zoekterm <b>{E(n)}</b>: {trendtekst(t)} {AFGELEID}'
+        + (f'<br>Let op: {E(opmerking[n])}' if opmerking.get(n) else '')
+        + '</li>'
+        for n, t in stijgers[:2]
+    ]
+    overig = [punt(w) for w in wijzigingen if w['soort'] != 'prijswijziging']
+    punten = (prijs + zoek + overig)[:5]
+    if punten:
+        return f'<ul>{"".join(punten)}</ul>'
+    if not data.get('bronnen'):
+        return LEEG
+    return '<p>Geen opvallende veranderingen. Na de eerste meting valt er nog niets te vergelijken.</p>'
+
+
+def bouw_pagina(data, vandaag, proef=False):
+    trends, conc = data.get('trends', {}), data.get('concurrenten', {})
+    gemeten = [p['gemeten'] for p in conc.get('paginas', {}).values() if p.get('gemeten')]
+    waarden = {
+        'vandaag': datum(vandaag),
+        'proef': '<div class="let"><b>Proefpagina:</b> alle gegevens zijn verzonnen.</div>' if proef else '',
+        'samenvatting': bouw_samenvatting(data, vandaag),
+        'anker': E(trends.get('anker', 'lean six sigma')),
+        'trends_datum': datum(trends.get('laatst')),
+        'trends': bouw_trends(trends),
+        'concurrenten_datum': datum(max(gemeten, default=None)),
+        'wijzigingen': bouw_wijzigingen(conc, vandaag),
+        'prijzen': bouw_prijzen(conc),
+        'status': tabel(
+            ['Bron', 'Laatste poging', 'Uitkomst'],
+            [[E(n), datum(b['datum']), E(b['status'])] for n, b in sorted(data.get('bronnen', {}).items())],
+        ),
+    }
+    # In één keer invullen: een marker in tekst van een andere site wordt zo nooit vervangen.
+    return re.sub(r'\[\[(\w+)\]\]', lambda m: waarden[m[1]], SJABLOON.read_text(encoding='utf-8'))
+
+
+def nepdata(vandaag):
+    begin = dt.date.fromisoformat(vandaag) - dt.timedelta(days=52 * 7)
+    weken = [(begin + dt.timedelta(days=7 * i)).isoformat() for i in range(51)]
+
+    def term(score, trend, verschil, reeks, grof=False):
+        meting = {'gemeten': vandaag, 'score': score, 'grof': grof, 'trend': trend, 'verschil': verschil}
+        return {**meting, 'reeks': reeks, 'weken': weken}
+
+    def bedrag(product, centen, **extra):
+        basis = {
+            'product': product,
+            'centen': centen,
+            'vanaf': False,
+            'btw': 'excl.',
+            'duur': '1 dag',
+            'soort': 'prijs',
+        }
+        return {**basis, 'context': f'{euro(centen)} excl. btw', **extra}
+
+    url = 'https://bureau-verzonnen.example/trainingen'
+    basis = {'datum': vandaag, 'naam': 'Bureau Verzonnen', 'url': url, 'label': 'Gezien'}
+    termen = [('proef populair', ''), ('proef dalend', 'Wordt ook door programmeurs gezocht.'), ('proef stil', '')]
+    return {
+        'trends': {
+            'laatst': vandaag,
+            'anker': 'proefanker',
+            'termen': {
+                'proef populair': term(2.4, 'stijgend', 42, [20 + i // 2 + (i % 5) * 3 for i in range(51)], True),
+                'proef dalend': term(0.8, 'dalend', -31, [70 - i + (i % 4) * 4 for i in range(51)]),
+                'proef stil': term(0.0, 'te weinig gegevens', None, [0] * 51),
+            },
+            'themas': [{'thema': 'Proefthema', 'termen': [{'term': t, 'opmerking': o} for t, o in termen]}],
+        },
+        'concurrenten': {
+            'paginas': {
+                url: {
+                    'naam': 'Bureau Verzonnen',
+                    'status': 'ok',
+                    'gemeten': vandaag,
+                    'bedragen': [bedrag('Training Alfa', 109500), bedrag('Workshop Beta', 179500, vanaf=True, duur='')],
+                },
+                'https://dicht.example/': {'naam': 'Dicht Bureau', 'status': 'site weigert de robot (code 403)'},
+            },
+            'wijzigingen': [
+                {**basis, 'soort': 'prijswijziging', 'product': 'Training Alfa', 'oud': [99500], 'nieuw': [109500]},
+                {**basis, 'soort': 'nieuw op de pagina', 'product': 'Workshop Beta', 'nieuw': [179500]},
+            ],
+        },
+        'bronnen': {
+            'Google Trends': {'datum': vandaag, 'status': '1 vergelijkingen gelukt, 0 mislukt'},
+            'Concurrenten': {'datum': vandaag, 'status': "1 pagina's gelezen, 1 mislukt"},
+        },
+    }
+
+
+def main():
+    vandaag = dt.datetime.now(dt.UTC).date().isoformat()
+    if '--proef' in sys.argv:
+        Path(sys.argv[sys.argv.index('--proef') + 1]).write_text(bouw_pagina(nepdata(vandaag), vandaag, True), 'utf-8')
+        print('Proefpagina met nepgegevens gemaakt.')
+        return 0
+    wachtwoord = os.environ.get('TPI_PW', '')
+    if not wachtwoord:
+        print('TPI_PW is niet ingesteld; niets gedaan (nooit onversleuteld publiceren).')
+        return 1
+    PAGINA.parent.mkdir(parents=True, exist_ok=True)
+    PAGINA.write_text(versleutel_pagina(wachtwoord, bouw_pagina(lees_data(wachtwoord), vandaag)), encoding='utf-8')
+    print('Beveiligde pagina bijgewerkt.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

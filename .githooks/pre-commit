@@ -1,0 +1,9 @@
+#!/bin/sh
+# Draait vóór elke commit. Aanzetten (één keer per computer): git config core.hooksPath .githooks
+for kandidaat in .venv/Scripts/python.exe .venv/bin/python python3 python; do
+  if "$kandidaat" -c "" >/dev/null 2>&1; then
+    exec "$kandidaat" _tools/marktinzicht/controle_commit.py
+  fi
+done
+echo "Commit geweigerd: Python niet gevonden, dus de controle kon niet draaien." >&2
+exit 1

@@ -1,0 +1,24 @@
+# Klantgegevens en exports van TPI horen nooit in deze openbare opslagplaats.
+TPI-data/
+*.csv
+*.xls
+*.xlsx
+*.xlsm
+
+# Werklijsten met interne opmerkingen blijven lokaal (besluit Joep, 16-12-2026).
+# De robot krijgt ze via GitHub Secrets.
+_tools/marktinzicht/concurrenten.json
+_tools/marktinzicht/zoektermen.json
+_tools/marktinzicht/probleemthemas.json
+
+# Geheimen
+.env
+.env.*
+*service-account*.json
+*serviceaccount*.json
+
+# Lokaal gereedschap
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

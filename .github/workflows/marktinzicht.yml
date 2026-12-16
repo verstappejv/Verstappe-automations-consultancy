@@ -1,0 +1,53 @@
+name: Marktinzicht TPI (wekelijks)
+on:
+  schedule:
+    - cron: '30 5 * * 1'   # elke maandag 06:30 Nederlandse wintertijd (07:30 zomertijd)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: marktinzicht
+  cancel-in-progress: false
+jobs:
+  meten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TPI_PW: ${{ secrets.TPI_PW }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Benodigdheden
+        run: pip install cryptography==51.0.1
+      - name: Google Trends
+        id: trends
+        continue-on-error: true
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          ZOEKTERMEN_JSON: ${{ secrets.ZOEKTERMEN_JSON }}
+        run: python _tools/marktinzicht/trends.py
+      - name: Concurrenten
+        id: concurrenten
+        continue-on-error: true
+        env:
+          CONCURRENTEN_JSON: ${{ secrets.CONCURRENTEN_JSON }}
+        run: python _tools/marktinzicht/concurrenten.py
+      - name: Beveiligde pagina bouwen
+        run: python _tools/marktinzicht/bouw_dashboard.py
+      - name: Opslaan als er iets veranderd is
+        run: |
+          git add TPI/marktinzicht/dashboard/index.html TPI/marktinzicht/dashboard/data.enc
+          if ! git diff --cached --quiet; then
+            git config user.name "marktinzicht-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git commit -m "TPI marktinzicht: wekelijkse meting"
+            for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 10; done
+            exit 1
+          fi
+      - name: Geen groen vinkje als een bron mislukte
+        if: steps.trends.outcome == 'failure' || steps.concurrenten.outcome == 'failure'
+        run: |
+          echo "Een bron is mislukt. Zie 'Status bronnen' op de beveiligde pagina."
+          exit 1
