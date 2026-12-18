@@ -1,8 +1,8 @@
-[calm, professional voice] Herkent u dit? [short pause] De informatie bestaat wel, maar niemand weet waar. In een map, een handboek, een oude mail. Of in het hoofd van die ene collega die net op vakantie is.
+[businesslike, neutral tone, steady pace] Herkent u dit? [short pause] De informatie bestaat wel, maar niemand weet waar. In een map, een handboek, een oude mail. Of in het hoofd van die ene collega die net op vakantie is.
 
 [short pause] Een medewerker heeft een vraag en gaat zoeken. In de gedeelde schijf, op het intranet, in de mail. Dat kost tijd, en het antwoord is niet altijd het nieuwste.
 
-[long pause] [confident] Mijn oplossing: [short pause] een kennisassistent op uw eigen documenten. Eerst worden alle documenten opgeknipt in kleine stukken. Van elk stuk legt het systeem de betekenis vast in een zoekindex: een soort vingerafdruk van de inhoud.
+[long pause] [matter-of-fact] Mijn oplossing: [short pause] een kennisassistent op uw eigen documenten. Eerst worden alle documenten opgeknipt in kleine stukken. Van elk stuk legt het systeem de betekenis vast in een zoekindex: een soort vingerafdruk van de inhoud.
 
 [short pause] Stelt iemand een vraag, dan zoekt het systeem eerst de stukken die over die vraag gaan. Alleen die stukken krijgt het taalmodel te zien. Zo komt het antwoord uit uw eigen documenten, met de bron erbij.
 
@@ -10,4 +10,4 @@
 
 [long pause] Wat levert het op voor uw organisatie? [short pause] Sneller het juiste antwoord, nieuwe collega's sneller ingewerkt, en kennis die blijft als iemand vertrekt.
 
-[long pause] [warm, inviting] Benieuwd wat dit voor uw bedrijf kan betekenen? Plan een kennismaking via verstappe punt com.
+[long pause] [matter-of-fact] Benieuwd wat dit voor uw bedrijf kan betekenen? Plan een kennismaking via verstappe punt com.

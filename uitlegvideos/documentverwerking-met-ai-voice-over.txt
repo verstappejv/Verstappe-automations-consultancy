@@ -1,8 +1,8 @@
-[calm, professional voice] Herkent u dit? [short pause] Elke dag komen er facturen, orders en formulieren binnen. En iemand typt ze over. Dat kost uren, en een tikfout ziet u pas als het misgaat.
+[businesslike, neutral tone, steady pace] Herkent u dit? [short pause] Elke dag komen er facturen, orders en formulieren binnen. En iemand typt ze over. Dat kost uren, en een tikfout ziet u pas als het misgaat.
 
 [short pause] Het werk is niet moeilijk, maar wel veel. Een pdf of scan komt binnen, een medewerker leest hem, en zet alles met de hand in het boekhoud- of ordersysteem.
 
-[long pause] [confident] Mijn oplossing: [short pause] een AI-stap die het document leest. Tekstherkenning haalt de tekst uit de pdf of scan. Een taalmodel zet die om in vaste velden: leverancier, factuurnummer, datum, bedrag en btw. Altijd in hetzelfde formaat, zodat uw systeem het kan inlezen.
+[long pause] [matter-of-fact] Mijn oplossing: [short pause] een AI-stap die het document leest. Tekstherkenning haalt de tekst uit de pdf of scan. Een taalmodel zet die om in vaste velden: leverancier, factuurnummer, datum, bedrag en btw. Altijd in hetzelfde formaat, zodat uw systeem het kan inlezen.
 
 [short pause] Daarna volgen controles. Tellen de bedragen op? Is de leverancier bekend? Twijfelt de AI over een veld, dan gaat het document naar een medewerker. Die ziet direct wat er gecontroleerd moet worden, en beslist.
 
@@ -10,4 +10,4 @@
 
 [long pause] Wat levert het op voor uw organisatie? [short pause] Minder typwerk, minder fouten, en de mens houdt de regie. [short pause] Eerst het proces, dan AI.
 
-[long pause] [warm, inviting] Benieuwd wat dit voor uw bedrijf kan betekenen? Plan een kennismaking via verstappe punt com.
+[long pause] [matter-of-fact] Benieuwd wat dit voor uw bedrijf kan betekenen? Plan een kennismaking via verstappe punt com.
