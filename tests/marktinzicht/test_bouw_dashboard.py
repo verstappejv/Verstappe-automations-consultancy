@@ -234,3 +234,11 @@ def test_elke_rij_heeft_evenveel_cellen_als_koppen():
         rijen = tabel.split('<tr>')[1:]
         koppen = rijen[0].count('<th')
         assert all(r.count('<td>') == koppen for r in rijen[1:])
+
+
+def test_verbeterpunten_op_de_pagina():
+    pagina = b.bouw_pagina(b.nepdata(VANDAAG), VANDAAG, True)
+    deel = pagina.split('id="verbeterpunten"')[1].split('</section>')[0]
+    assert 'die net niet bovenaan staan naar de top 3' in deel
+    assert 'Inspelen op stijgende vraag' in deel
+    assert pagina.index('id="verbeterpunten"') < pagina.index('id="eigen"')

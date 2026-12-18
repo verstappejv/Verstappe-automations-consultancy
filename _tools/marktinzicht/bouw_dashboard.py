@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 
 from gemeenschappelijk import DATA, lees_data, versleutel_pagina
+from verbeterpunten import bouw as bouw_verbeterpunten
 
 PAGINA = DATA.parent / 'index.html'
 SJABLOON = Path(__file__).resolve().parent / 'dashboard_sjabloon.html'
@@ -549,6 +550,7 @@ def bouw_pagina(data, vandaag, proef=False):
         'proef': '<div class="let"><b>Proefpagina:</b> alle gegevens zijn verzonnen.</div>' if proef else '',
         'samenvatting': bouw_samenvatting(data, vandaag),
         'eigen': bouw_eigen(data.get('eigen_site', {}), trends),
+        'verbeterpunten': bouw_verbeterpunten(data, vandaag),
         'anker': E(trends.get('anker', 'lean six sigma')),
         'trends_datum': datum(trends.get('laatst')),
         'trends': bouw_trends(trends),
@@ -597,8 +599,8 @@ def nep_eigen_site(vandaag):
             'paginas': [z('https://proef.example/trainingen/', 120, 3000, 6.1, c(100, 2900, 6.5))],
             'apparaten': [z('DESKTOP', 200, 5000, 9.0), z('MOBILE', 110, 4100, 14.2)],
             'merk': [
-                z('BRANDED', 150, 400, 1.4, c(140, 380, 1.5)),
-                z('NON_BRANDED', 160, 8700, 12.1, c(120, 8400, 13.0)),
+                z('BRANDED', 190, 400, 1.4, c(140, 380, 1.5)),
+                z('NON_BRANDED', 120, 8700, 12.1, c(120, 8400, 13.0)),
             ],
             'ai': {
                 'totaal': c(4, 300),

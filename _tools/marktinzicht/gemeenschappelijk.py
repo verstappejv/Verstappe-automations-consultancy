@@ -30,7 +30,7 @@ from ai_zichtbaarheid import b64, domein, herken, ontsleutel, versleutel, versle
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / 'TPI' / 'marktinzicht' / 'dashboard' / 'data.enc'
-USER_AGENT = 'TPI-marktinzicht/1.0 (+https://verstappe.com)'
+USER_AGENT = 'Verstappe-marktinzicht/1.0 (+https://verstappe.com)'
 WACHTTIJD = 5.0
 MAX_BYTES = 6_000_000
 CONTROLEPAGINA = re.compile(r'(?i)<title>\s*(just a moment|attention required|access denied|een ogenblik)|cf-chl-')
