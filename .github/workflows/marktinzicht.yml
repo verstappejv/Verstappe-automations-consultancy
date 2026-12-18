@@ -7,6 +7,10 @@ on:
       groepen:
         description: 'Aantal Trends-vergelijkingen, hoogstens 45 (leeg = 20)'
         default: ''
+      alleen_pagina:
+        description: 'Alleen de pagina opnieuw bouwen, zonder te meten (kost geen tegoed)'
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -26,6 +30,7 @@ jobs:
       - name: Benodigdheden
         run: pip install cryptography==51.0.1
       - name: Google Trends
+        if: ${{ !inputs.alleen_pagina }}
         id: trends
         continue-on-error: true
         env:
@@ -34,18 +39,21 @@ jobs:
           TRENDS_GROEPEN: ${{ inputs.groepen }}
         run: python _tools/marktinzicht/trends.py
       - name: AI-antwoorden van Google
+        if: ${{ !inputs.alleen_pagina }}
         id: ai
         continue-on-error: true
         env:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
         run: python _tools/marktinzicht/ai_antwoorden.py
       - name: Concurrenten
+        if: ${{ !inputs.alleen_pagina }}
         id: concurrenten
         continue-on-error: true
         env:
           CONCURRENTEN_JSON: ${{ secrets.CONCURRENTEN_JSON }}
         run: python _tools/marktinzicht/concurrenten.py
       - name: Eigen site (Search Console en Bing)
+        if: ${{ !inputs.alleen_pagina }}
         id: eigen
         continue-on-error: true
         env:
