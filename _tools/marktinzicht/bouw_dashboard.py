@@ -11,7 +11,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from gemeenschappelijk import DATA, lees_data, versleutel_pagina
 
@@ -60,15 +60,17 @@ def trendtekst(t):
     return f'{pijl} {t["trend"].capitalize()} ({t["verschil"]:+d}%)'
 
 
-def lijn(term, t):
+def lijn(term, t, hoogste=100, eenheid=' van 100'):
     r = t['reeks']
     if len(r) < 2 or not any(r):
         return ''
-    # Vaste schaal van 0 tot 100, zodat een klein verschil niet groot lijkt.
-    punten = ' '.join(f'{"L" if i else "M"}{i / (len(r) - 1) * 100:.1f} {54 - x * 0.52:.1f}' for i, x in enumerate(r))
+    # Vaste schaal vanaf 0, zodat een klein verschil niet groot lijkt.
+    stap = 52 / (hoogste or 1)
+    punten = ' '.join(f'{"L" if i else "M"}{i / (len(r) - 1) * 100:.1f} {54 - x * stap:.1f}' for i, x in enumerate(r))
+    schaal = ' op een schaal van 100' if eenheid == ' van 100' else ''
     return (
         f'<svg class="lijn" viewBox="0 0 100 56" preserveAspectRatio="none" role="img" tabindex="0" '
-        f'aria-label="Verloop van {E(term)} per week, van {r[0]} naar {r[-1]} op een schaal van 100" '
+        f'aria-label="Verloop van {E(term)} per week, van {r[0]} naar {r[-1]}{schaal}" data-eenheid="{E(eenheid)}" '
         f'data-weken="{E(",".join(datum(w) for w in t["weken"]))}" data-waarden="{E(",".join(map(str, r)))}">'
         f'<path d="{punten}"/><line y1="0" y2="56" visibility="hidden"/></svg>'
     )
@@ -276,6 +278,232 @@ def ai_nieuws(deel, vers):
     return [f'<li><b>AI van Google</b>: {tekst} {AFGELEID}</li>']
 
 
+# ---------- eigen site (Search Console en Bing) ----------
+def heel(n):
+    return f'{int(n):,}'.replace(',', '.')
+
+
+def procent(deel, geheel):
+    return (f'{deel / geheel * 100:.1f}'.replace('.', ',') + '%') if geheel else '–'
+
+
+def plek(p):
+    return f'{p:.1f}'.replace('.', ',') if p else '–'
+
+
+def verschil(nu, oud):
+    if not oud:
+        return 'nieuw' if nu else '–'
+    p = round((nu - oud) / oud * 100)
+    return f'{"▲" if p > 0 else "▼" if p < 0 else "▬"} {p:+d}%'
+
+
+def tegel(titel, nu, oud, opmaak=heel, label=GEZIEN, lager_beter=False):
+    if oud:
+        voor = f'28 dagen ervoor: {opmaak(oud)}' + ('' if lager_beter else f' ({verschil(nu, oud)})')
+    else:
+        voor = '28 dagen ervoor: geen gegevens'
+    return (
+        f'<div class="tegel"><p>{titel} {label}</p><b>{opmaak(nu) if nu else "0"}</b><p class="klein">{voor}</p></div>'
+    )
+
+
+def per_week(dagen):
+    """Hele weken (maandag tot en met zondag) uit de dagtotalen; een dag zonder cijfers telt als 0."""
+    if not dagen:
+        return [], [], []
+    eerste = dt.date.fromisoformat(min(dagen))
+    laatste = dt.date.fromisoformat(max(dagen))
+    maandag = eerste - dt.timedelta(days=eerste.weekday())
+    weken, kliks, vert = [], [], []
+    while maandag + dt.timedelta(days=6) <= laatste:
+        week = [dagen.get((maandag + dt.timedelta(days=i)).isoformat(), [0, 0]) for i in range(7)]
+        weken.append(maandag.isoformat())
+        kliks.append(sum(w[0] for w in week))
+        vert.append(sum(w[1] for w in week))
+        maandag += dt.timedelta(days=7)
+    return weken, kliks, vert
+
+
+def weekgrafieken(dagen):
+    weken, kliks, vert = per_week(dagen)
+    if len(weken) < 2:
+        return ''
+    blokken = ''
+    for titel, reeks, eenheid in (('Kliks per week', kliks, ' kliks'), ('Vertoningen per week', vert, ' vertoningen')):
+        t = {'reeks': reeks, 'weken': weken}
+        blokken += (
+            f'<div class="term"><h4>{titel}</h4><p class="klein">Hoogste week: {heel(max(reeks))}</p>'
+            f'{lijn(titel.lower(), t, max(reeks), eenheid)}'
+            f'<p class="uitlezing">{datum(weken[0])} tot {datum(weken[-1])}</p></div>'
+        )
+    return f'<div class="rooster twee-g">{blokken}</div>'
+
+
+def pad(url):
+    deel = urlsplit(url)
+    return (deel.path or '/') + (f'?{deel.query}' if deel.query else '')
+
+
+def zoekrijen(lijst, met_positie=True, pagina=False, met_verschil=True):
+    rijen = []
+    for z in lijst:
+        naam = link(z['naam'], pad(z['naam'])) if pagina else E(z['naam'])
+        oud = (z.get('vorig') or {}).get('vertoningen')
+        rij = [naam, heel(z['kliks']), heel(z['vertoningen']), procent(z['kliks'], z['vertoningen'])]
+        rij += [plek(z['positie'])] if met_positie else []
+        rij += [verschil(z['vertoningen'], oud)] if met_verschil else []
+        rijen.append(rij)
+    return rijen
+
+
+def zoekkop(eerste, met_positie=True, met_verschil=True):
+    kop = [eerste, f'Kliks {GEZIEN}', f'Vertoningen {GEZIEN}', f'Klikpercentage {AFGELEID}']
+    kop += [f'Positie {GEZIEN}'] if met_positie else []
+    kop += [f'Verschil vertoningen {AFGELEID}'] if met_verschil else []
+    return kop
+
+
+def trends_koppeling(trends, zoekwoorden):
+    """Per gemeten zoekterm: wordt torpstra.nl gevonden op zoekwoorden waar alle woorden van de term in staan?"""
+    meetbaar = [(n, t) for n, t in trends.get('termen', {}).items() if t.get('verschil') is not None]
+    rijen = []
+    for n, t in sorted(meetbaar, key=lambda p: -p[1]['score'])[:40]:
+        woorden = set(n.lower().split())
+        passend = [z for z in zoekwoorden if woorden <= set(z['naam'].lower().split())]
+        vert = sum(z['vertoningen'] for z in passend)
+        beste = min((z['positie'] for z in passend if z['positie']), default=None)
+        gevonden = heel(vert) if vert else '<b>niet gevonden</b>'
+        rijen.append(
+            [E(n), getal(t['score']), trendtekst(t), gevonden, heel(sum(z['kliks'] for z in passend)), plek(beste)]
+        )
+    kop = ['Zoekterm', f'Score Trends {AFGELEID}', f'Trend {AFGELEID}', f'Vertoningen TPI {AFGELEID}']
+    return tabel(kop + [f'Kliks TPI {AFGELEID}', f'Beste positie {GEZIEN}'], rijen)
+
+
+MERK = {'BRANDED': 'Met de naam (TPI, Torpstra)', 'NON_BRANDED': 'Zonder de naam (via een onderwerp)'}
+APPARAAT = {'DESKTOP': 'Computer', 'MOBILE': 'Telefoon', 'TABLET': 'Tablet'}
+
+
+def bouw_google(g, trends):
+    zoek = g.get('zoekwoorden', [])
+    nu, oud = g['totaal'], g['vorig']
+    bron = link('https://search.google.com/search-console', 'Google Search Console')
+    uit = (
+        f'<h3>Google</h3><p>Periode: {datum(g["periode"][0])} tot en met {datum(g["periode"][1])}, vergeleken met de '
+        f'28 dagen ervoor. Alleen zoekers in Nederland. Bron: {bron}, opgehaald op {datum(g["laatst"])}.</p>'
+        '<div class="tegels">'
+        + tegel('Kliks', nu['kliks'], oud['kliks'])
+        + tegel('Vertoningen', nu['vertoningen'], oud['vertoningen'])
+        + tegel(
+            'Klikpercentage',
+            nu['kliks'] / nu['vertoningen'] if nu['vertoningen'] else 0,
+            oud['kliks'] / oud['vertoningen'] if oud['vertoningen'] else 0,
+            lambda x: procent(x, 1),
+            AFGELEID,
+        )
+        + tegel('Gemiddelde positie', nu.get('positie') or 0, oud.get('positie') or 0, plek, lager_beter=True)
+        + '</div>'
+        + weekgrafieken(g.get('dagen', {}))
+    )
+    if g.get('merk'):
+        rijen = [[E(MERK.get(z['naam'], z['naam'])), *zoekrijen([z])[0][1:]] for z in g['merk']]
+        uit += f'<h3>Op de naam of via een onderwerp?</h3>{tabel(zoekkop("Soort zoekopdracht"), rijen)}'
+        uit += '<p class="klein">Google bepaalt zelf welke zoekopdrachten de naam bevatten.</p>'
+    ai = g.get('ai')
+    if ai:
+        uit += (
+            '<h3>In de AI-functies van Google Zoeken</h3>'
+            '<p>Hoe vaak torpstra.nl verscheen of werd aangeklikt in de AI-functies van Google Zoeken. '
+            'Google meet dit apart sinds 18-05-2026; een positie geeft Google hier niet.</p><div class="tegels">'
+            + tegel('Kliks vanuit AI', ai['totaal']['kliks'], ai['vorig']['kliks'])
+            + tegel('Vertoningen in AI', ai['totaal']['vertoningen'], ai['vorig']['vertoningen'])
+            + '</div>'
+        )
+        if ai.get('zoekwoorden'):
+            rijen = zoekrijen(ai['zoekwoorden'][:25], met_positie=False, met_verschil=False)
+            uit += f'<h4>Zoekwoorden</h4>{tabel(zoekkop("Zoekwoord", False, False), rijen)}'
+        rijen = zoekrijen(ai.get('paginas', [])[:15], met_positie=False, pagina=True, met_verschil=False)
+        uit += f"<h4>Pagina's</h4>{tabel(zoekkop('Pagina', False, False), rijen)}"
+    kansen = sorted(
+        (z for z in zoek if z['positie'] and 4 <= z['positie'] <= 20 and z['vertoningen'] >= 10),
+        key=lambda z: -z['vertoningen'],
+    )[:20]
+    uit += (
+        f'<h3>Kansen: vaak gezien, maar niet bovenaan {AFGELEID}</h3>'
+        '<p>Zoekwoorden waarop torpstra.nl op plek 4 tot 20 staat. Wie bovenaan staat, krijgt veel meer kliks. '
+        'Een betere pagina over dit onderwerp kan hier het meeste opleveren.</p>'
+        + tabel(zoekkop('Zoekwoord'), zoekrijen(kansen))
+    )
+    nieuw = sorted((z for z in zoek if not (z.get('vorig') or {}).get('vertoningen')), key=lambda z: -z['vertoningen'])
+    uit += f'<h3>Nieuwe zoekwoorden</h3>{tabel(zoekkop("Zoekwoord"), zoekrijen(nieuw[:15]))}'
+    uit += f'<h3>Vaakst gezien</h3>{tabel(zoekkop("Zoekwoord"), zoekrijen(zoek[:30]))}'
+    if len(zoek) > 30:
+        uit += (
+            f'<details><summary>Alle zoekwoorden ({min(len(zoek), 300)} van {len(zoek)} getoond)</summary>'
+            f'{tabel(zoekkop("Zoekwoord"), zoekrijen(zoek[:300]))}</details>'
+        )
+    uit += f"<h3>Pagina's</h3>{tabel(zoekkop('Pagina'), zoekrijen(g.get('paginas', [])[:30], pagina=True))}"
+    uit += (
+        '<h3>Zoektrends naast de eigen site</h3><p>De meest gezochte termen uit Zoektrends. "Niet gevonden" betekent: '
+        'torpstra.nl verscheen niet op zoekwoorden met al deze woorden. Dat is een mogelijke kans, geen zekerheid.</p>'
+        + trends_koppeling(trends, zoek)
+    )
+    if g.get('apparaten'):
+        rijen = [
+            [E(APPARAAT.get(z['naam'].upper(), z['naam'])), *zoekrijen([z], met_verschil=False)[0][1:]]
+            for z in g['apparaten']
+        ]
+        uit += f'<h3>Computer of telefoon</h3>{tabel(zoekkop("Apparaat", True, False), rijen)}'
+    return uit
+
+
+def bouw_bing(b):
+    nu, oud = b['totaal'], b['vorig']
+    bron = link('https://www.bing.com/webmasters', 'Bing Webmaster Tools')
+    uit = (
+        f'<h3>Bing</h3><p>Periode: {datum(b["periode"][0])} tot en met {datum(b["periode"][1])}. '
+        'De totalen tellen alle onderdelen van Bing mee, ook de chatfunctie. '
+        f'Bron: {bron}, opgehaald op {datum(b["laatst"])}.</p>'
+        '<div class="tegels">'
+        + tegel('Kliks', nu['kliks'], oud['kliks'])
+        + tegel('Vertoningen', nu['vertoningen'], oud['vertoningen'])
+        + '</div>'
+        + weekgrafieken(b.get('dagen', {}))
+        + f'<h4>Zoekwoorden</h4>{tabel(zoekkop("Zoekwoord"), zoekrijen(b.get("zoekwoorden", [])[:30]))}'
+    )
+    if b.get('paginas'):
+        uit += f"<h4>Pagina's</h4>{tabel(zoekkop('Pagina'), zoekrijen(b['paginas'][:20], pagina=True))}"
+    return uit
+
+
+def bouw_eigen(deel, trends):
+    if not deel.get('google') and not deel.get('bing'):
+        return (
+            '<p>Geen gegevens. De robot staat klaar, maar heeft nog geen toegang tot de cijfers van torpstra.nl. '
+            'Zie "Status bronnen" bij Bronnen en methode.</p>'
+        )
+    google = bouw_google(deel['google'], trends) if deel.get('google') else f'<h3>Google</h3>{LEEG}'
+    bing = bouw_bing(deel['bing']) if deel.get('bing') else f'<h3>Bing</h3>{LEEG}'
+    return google + bing
+
+
+def eigen_nieuws(deel, vers):
+    g = deel.get('google')
+    if not g or g.get('laatst', '') <= vers:
+        return []
+    nu, oud = g['totaal'], g['vorig']
+    if len(g.get('weken', {})) == 1:
+        tekst = f'eerste meting: {heel(nu["kliks"])} kliks en {heel(nu["vertoningen"])} vertoningen in 28 dagen'
+    elif oud['kliks'] >= 10 and abs(nu['kliks'] - oud['kliks']) >= 0.2 * oud['kliks']:
+        tekst = (
+            f'{heel(nu["kliks"])} kliks in 28 dagen ({verschil(nu["kliks"], oud["kliks"])} ten opzichte van daarvoor)'
+        )
+    else:
+        return []
+    return [f'<li><b>torpstra.nl in Google</b>: {tekst} {GEZIEN}</li>']
+
+
 # ---------- samenvatting en geheel ----------
 def bouw_samenvatting(data, vandaag):
     """Hoogstens 5 punten: eerst prijzen, dan AI, dan de sterkste trends, dan ander aanbod."""
@@ -304,7 +532,8 @@ def bouw_samenvatting(data, vandaag):
     ]
     overig = [punt(w) for w in wijzigingen if w['soort'] != 'prijswijziging']
     ai = ai_nieuws(data.get('ai_antwoorden', {}), vers)
-    punten = (prijs + ai + zoek + overig)[:5]
+    eigen = eigen_nieuws(data.get('eigen_site', {}), vers)
+    punten = (prijs + eigen + ai + zoek + overig)[:5]
     if punten:
         return f'<ul>{"".join(punten)}</ul>'
     if not data.get('bronnen'):
@@ -319,6 +548,7 @@ def bouw_pagina(data, vandaag, proef=False):
         'vandaag': datum(vandaag),
         'proef': '<div class="let"><b>Proefpagina:</b> alle gegevens zijn verzonnen.</div>' if proef else '',
         'samenvatting': bouw_samenvatting(data, vandaag),
+        'eigen': bouw_eigen(data.get('eigen_site', {}), trends),
         'anker': E(trends.get('anker', 'lean six sigma')),
         'trends_datum': datum(trends.get('laatst')),
         'trends': bouw_trends(trends),
@@ -334,6 +564,60 @@ def bouw_pagina(data, vandaag, proef=False):
     }
     # In één keer invullen: een marker in tekst van een andere site wordt zo nooit vervangen.
     return re.sub(r'\[\[(\w+)\]\]', lambda m: waarden[m[1]], SJABLOON.read_text(encoding='utf-8'))
+
+
+def nep_eigen_site(vandaag):
+    eind = dt.date.fromisoformat(vandaag) - dt.timedelta(days=3)
+    dagen = {(eind - dt.timedelta(days=i)).isoformat(): [3 + i % 4, 120 + (i * 7) % 60] for i in range(120)}
+
+    def z(naam, kliks, vert, pos, vorig=None):
+        return {'naam': naam, 'kliks': kliks, 'vertoningen': vert, 'positie': pos, 'vorig': vorig}
+
+    def c(kliks, vert, pos=None):
+        return {'kliks': kliks, 'vertoningen': vert, 'positie': pos}
+
+    zoek = [
+        z('proef merknaam', 40, 90, 1.2, c(35, 80, 1.3)),
+        z('proef training kans', 6, 400, 7.4, c(2, 250, 9.1)),
+        z('proefanker cursus', 1, 60, 14.0, None),
+        z('<b>proef</b> & code', 0, 12, 33.0, c(0, 20, 30.0)),
+    ]
+    periode = [(eind - dt.timedelta(days=27)).isoformat(), eind.isoformat()]
+    return {
+        'google': {
+            'site': 'sc-domain:proef.example',
+            'laatst': vandaag,
+            'periode': periode,
+            'vorige_periode': periode,
+            'totaal': c(310, 9100, 11.4),
+            'vorig': c(260, 8800, 12.0),
+            'dagen': dagen,
+            'weken': {vandaag: c(310, 9100, 11.4)},
+            'zoekwoorden': zoek,
+            'paginas': [z('https://proef.example/trainingen/', 120, 3000, 6.1, c(100, 2900, 6.5))],
+            'apparaten': [z('DESKTOP', 200, 5000, 9.0), z('MOBILE', 110, 4100, 14.2)],
+            'merk': [
+                z('BRANDED', 150, 400, 1.4, c(140, 380, 1.5)),
+                z('NON_BRANDED', 160, 8700, 12.1, c(120, 8400, 13.0)),
+            ],
+            'ai': {
+                'totaal': c(4, 300),
+                'vorig': c(1, 120),
+                'paginas': [z('https://proef.example/blog/', 4, 300, None)],
+                'zoekwoorden': [z('proef ai vraag', 2, 80, None)],
+            },
+        },
+        'bing': {
+            'site': 'https://proef.example/',
+            'laatst': vandaag,
+            'periode': periode,
+            'totaal': c(25, 900),
+            'vorig': c(20, 950),
+            'dagen': dagen,
+            'zoekwoorden': [z('proef bing woord', 3, 60, 4.2, c(1, 40, 5.0))],
+            'paginas': None,
+        },
+    }
 
 
 def nepdata(vandaag):
@@ -408,6 +692,7 @@ def nepdata(vandaag):
                 'm1': {**ai_vraag('Proefvraag over TPI?', ['TPI (Torpstra)'], []), 'soort': 'merk'},
             },
         },
+        'eigen_site': nep_eigen_site(vandaag),
         'bronnen': {
             'AI-antwoorden van Google': {'datum': vandaag, 'status': '3 vragen beantwoord, 0 zonder antwoord'},
             'Google Trends': {'datum': vandaag, 'status': '1 vergelijkingen gelukt, 0 mislukt'},

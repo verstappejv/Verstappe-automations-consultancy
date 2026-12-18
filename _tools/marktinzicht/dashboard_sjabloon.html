@@ -48,6 +48,9 @@ code{background:#eef2f7;padding:1px 5px;border-radius:4px;font-size:14px}
 .term p{margin:2px 0}.uitlezing{font-size:14px;min-height:1.5em}
 .rooster{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:10px 0}
 .antwoord{white-space:pre-line;overflow-wrap:anywhere}.schuif{overflow-x:auto}.schuif table{min-width:680px}#ai .schuif table{min-width:0}td{overflow-wrap:break-word}td b,.z,.heel{white-space:nowrap}
+.tegels{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
+.tegel{border:1px solid var(--l);border-top:5px solid var(--b);border-radius:10px;padding:10px 14px}.tegel p{margin:0}.tegel b{display:block;font-size:26px;color:var(--b);margin:2px 0}
+.twee-g{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 footer{max-width:1180px;margin:0 auto 30px;padding:0 24px}
 </style></head><body>
 <div class="top"><div class="in"><img src="/TPI/assets/tpi-logo.png" alt="Torpstra Performance Improvement"><a href="/TPI/">← alle TPI-documenten</a></div></div>
@@ -58,6 +61,12 @@ footer{max-width:1180px;margin:0 auto 30px;padding:0 24px}
 <section id="samenvatting" data-titel="Samenvatting">
 <h2>Wat is er deze week veranderd</h2>
 [[samenvatting]]
+</section>
+
+<section id="eigen" data-titel="Eigen site">
+<h2>Hoe wordt torpstra.nl gevonden?</h2>
+<div class="note"><b>Let op:</b> dit zijn de eigen cijfers van torpstra.nl. Een <b>vertoning</b> betekent dat torpstra.nl in de zoekresultaten stond; een <b>klik</b> dat iemand erop klikte. Zeldzame zoekwoorden laat Google weg om de privacy van zoekers te beschermen, dus de zoekwoorden tellen samen op tot minder dan het totaal.</div>
+[[eigen]]
 </section>
 
 <section id="zoektrends" data-titel="Zoektrends">
@@ -97,7 +106,8 @@ footer{max-width:1180px;margin:0 auto 30px;padding:0 24px}
 <li>AI-antwoorden: elke week dezelfde vragen. Een bureau dat al in de vraag staat, telt niet mee als genoemd. Alleen bureaus uit een vaste namenlijst worden herkend; andere aanbieders zijn te vinden via de bronnen en de antwoorden.</li>
 <li>Bij een storing blijft de vorige meting staan, met de datum van die meting.</li>
 <li>Verandert meer dan de helft van een pagina, dan staat er alleen dat de pagina gecontroleerd moet worden.</li>
-<li>Nog niet aangesloten: Search Console, Analytics, klantgegevens, LinkedIn, advertenties en reviews.</li>
+<li>Eigen site: Google Search Console en Bing Webmaster Tools, alleen lezen, één keer per week. Google: alleen zoekers in Nederland, de laatste 28 dagen met cijfers (Google loopt een paar dagen achter).</li>
+<li>Nog niet aangesloten: Analytics, klantgegevens, LinkedIn, advertenties en reviews.</li>
 </ul>
 </section>
 </main>
@@ -109,7 +119,7 @@ footer{max-width:1180px;margin:0 auto 30px;padding:0 24px}
  toon(s[0].id);
  [].forEach.call(document.querySelectorAll(".lijn"),function(g){
   var w=g.dataset.weken.split(","),v=g.dataset.waarden.split(","),n=v.length,l=g.querySelector("line"),u=g.parentNode.querySelector(".uitlezing"),rust=u.textContent,i=n-1;
-  function wijs(k){i=Math.max(0,Math.min(n-1,k));var x=i/(n-1)*100;l.setAttribute("x1",x);l.setAttribute("x2",x);l.setAttribute("visibility","visible");u.textContent=v[i]+" van 100, week van "+w[i]}
+  function wijs(k){i=Math.max(0,Math.min(n-1,k));var x=i/(n-1)*100;l.setAttribute("x1",x);l.setAttribute("x2",x);l.setAttribute("visibility","visible");u.textContent=v[i]+(g.dataset.eenheid||" van 100")+", week van "+w[i]}
   function weg(){l.setAttribute("visibility","hidden");u.textContent=rust}
   g.addEventListener("pointermove",function(e){var r=g.getBoundingClientRect();wijs(Math.round((e.clientX-r.left)/r.width*(n-1)))});
   g.addEventListener("pointerleave",weg);g.addEventListener("focus",function(){wijs(i)});g.addEventListener("blur",weg);

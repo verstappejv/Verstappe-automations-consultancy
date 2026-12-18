@@ -56,7 +56,7 @@ def test_samenvatting_heeft_hoogstens_vijf_punten_en_alleen_deze_week():
 def test_oude_trend_is_geen_nieuws():
     data = b.nepdata(VANDAAG)
     data['concurrenten']['wijzigingen'] = []
-    del data['ai_antwoorden']
+    del data['ai_antwoorden'], data['eigen_site']
     for t in data['trends']['termen'].values():
         t['gemeten'] = '2025-12-01'
     assert 'Geen opvallende veranderingen' in b.bouw_samenvatting(data, VANDAAG)
@@ -160,3 +160,77 @@ def test_overzicht_toont_alleen_meetbare_termen():
     assert 'proef populair' in boven
     assert 'proef stil' not in boven
     assert '3 van 3 zoektermen gemeten' in boven
+
+
+# ---------- eigen site ----------
+def test_eigen_site_toont_cijfers_kansen_en_ai():
+    data = b.nepdata(VANDAAG)
+    uit = b.bouw_eigen(data['eigen_site'], data['trends'])
+    assert '9.100' in uit and '310' in uit
+    assert 'Kansen' in uit and 'proef training kans' in uit
+    assert 'In de AI-functies van Google Zoeken' in uit and 'proef ai vraag' in uit
+    assert 'Zonder de naam (via een onderwerp)' in uit
+    assert 'Telefoon' in uit
+    assert 'proef bing woord' in uit
+    assert '/trainingen/' in uit
+    assert 'kliks per week' in uit
+    # Zoekwoorden komen van buiten: nooit als code op de pagina.
+    assert '<b>proef</b> & code' not in uit
+    assert '&lt;b&gt;proef&lt;/b&gt; &amp; code' in uit
+
+
+def test_eigen_site_zonder_toegang():
+    assert 'nog geen toegang' in b.bouw_eigen({}, {})
+    assert '<h3>Bing</h3><p>Geen gegevens.</p>' in b.bouw_eigen(
+        {'bing': None, 'google': b.nep_eigen_site(VANDAAG)['google']}, {}
+    )
+
+
+def test_kansen_alleen_plek_4_tot_20():
+    g = b.nep_eigen_site(VANDAAG)['google']
+    kansen = b.bouw_google(g, {}).split('Kansen')[1].split('<h3>')[0]
+    assert 'proef training kans' in kansen and 'proefanker cursus' in kansen
+    assert 'proef merknaam' not in kansen
+
+
+def test_koppeling_met_zoektrends():
+    trends = {
+        'termen': {
+            'lean training': {'score': 2.0, 'verschil': 30, 'trend': 'stijgend'},
+            'copilot cursus': {'score': 1.0, 'verschil': 0, 'trend': 'stabiel'},
+            'stil': {'score': 0.0, 'verschil': None, 'trend': 'te weinig gegevens'},
+        }
+    }
+    zoek = [{'naam': 'lean six sigma training', 'kliks': 2, 'vertoningen': 50, 'positie': 7.0}]
+    uit = b.trends_koppeling(trends, zoek)
+    rijen = uit.split('<tr>')[2:]
+    assert 'lean training' in rijen[0] and '<td>50</td>' in rijen[0] and '7,0' in rijen[0]
+    assert 'niet gevonden' in rijen[1]
+    assert 'stil' not in uit
+
+
+def test_weken_alleen_hele_weken():
+    dagen = {f'2030-06-{d:02d}': [1, 10] for d in range(3, 17)}  # maandag 3 t/m zondag 16, plus niets meer
+    dagen['2030-06-17'] = [5, 5]
+    weken, kliks, vert = b.per_week(dagen)
+    assert weken == ['2030-06-03', '2030-06-10']
+    assert kliks == [7, 7] and vert == [70, 70]
+
+
+def test_eigen_nieuws_bij_grote_verandering():
+    g = b.nep_eigen_site(VANDAAG)['google']
+    vers = '2000-01-01'
+    assert 'eerste meting' in b.eigen_nieuws({'google': g}, vers)[0]
+    g['weken']['2000-02-01'] = {}
+    assert b.eigen_nieuws({'google': g}, vers) == []  # 310 tegen 260 is minder dan 20%
+    g['vorig']['kliks'] = 200
+    assert '▲ +55%' in b.eigen_nieuws({'google': g}, vers)[0]
+
+
+def test_elke_rij_heeft_evenveel_cellen_als_koppen():
+    data = b.nepdata(VANDAAG)
+    uit = b.bouw_eigen(data['eigen_site'], data['trends'])
+    for tabel in re.findall(r'<table>(.*?)</table>', uit):
+        rijen = tabel.split('<tr>')[1:]
+        koppen = rijen[0].count('<th')
+        assert all(r.count('<td>') == koppen for r in rijen[1:])

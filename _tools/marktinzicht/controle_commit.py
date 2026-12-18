@@ -20,7 +20,7 @@ GEHEIMEN = {
     'token van Meta': r'\bEAA[0-9A-Za-z]{60,}',
     'token van GitHub': r'\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})',
     'ingevuld geheim': (
-        r'(?:SERPAPI_KEY|TPI_PW|META_AD_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY)'
+        r'(?:SERPAPI_KEY|BING_API_KEY|GOOGLE_SA_JSON|TPI_PW|META_AD_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY)'
         r'["\']?\s*[=:]\s*["\']?(?!\.\.\.)[A-Za-z0-9!@#%^&*_+-]{8,}'
     ),
 }

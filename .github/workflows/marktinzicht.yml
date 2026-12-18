@@ -45,6 +45,13 @@ jobs:
         env:
           CONCURRENTEN_JSON: ${{ secrets.CONCURRENTEN_JSON }}
         run: python _tools/marktinzicht/concurrenten.py
+      - name: Eigen site (Search Console en Bing)
+        id: eigen
+        continue-on-error: true
+        env:
+          GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+          BING_API_KEY: ${{ secrets.BING_API_KEY }}
+        run: python _tools/marktinzicht/eigen_site.py
       - name: Beveiligde pagina bouwen
         run: python _tools/marktinzicht/bouw_dashboard.py
       - name: Opslaan als er iets veranderd is
@@ -58,7 +65,7 @@ jobs:
             exit 1
           fi
       - name: Geen groen vinkje als een bron mislukte
-        if: steps.trends.outcome == 'failure' || steps.ai.outcome == 'failure' || steps.concurrenten.outcome == 'failure'
+        if: steps.trends.outcome == 'failure' || steps.ai.outcome == 'failure' || steps.concurrenten.outcome == 'failure' || steps.eigen.outcome == 'failure'
         run: |
           echo "Een bron is mislukt. Zie 'Status bronnen' op de beveiligde pagina."
           exit 1
