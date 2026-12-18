@@ -1,13 +1,13 @@
-[0:00] Herkent u dit? Elke dag komen er facturen, orders en formulieren binnen. En iemand typt ze over. Dat kost uren, en een tikfout ziet u pas als het misgaat.
+[0:04] Herkent u dit? Elke dag komen er facturen, orders en formulieren binnen. En iemand typt ze over. Dat kost uren, en een tikfout ziet u pas als het misgaat.
 
-[0:12] Het werk is niet moeilijk, maar wel veel. Een pdf of scan komt binnen, een medewerker leest hem, en zet alles met de hand in het boekhoud- of ordersysteem.
+[0:16] Het werk is niet moeilijk, maar wel veel. Een pdf of scan komt binnen, een medewerker leest hem, en zet alles met de hand in het boekhoud- of ordersysteem.
 
-[0:24] Mijn oplossing: een AI-stap die het document leest. Tekstherkenning haalt de tekst uit de pdf of scan. Een taalmodel zet die om in vaste velden: leverancier, factuurnummer, datum, bedrag en btw. Altijd in hetzelfde formaat, zodat uw systeem het kan inlezen.
+[0:28] Mijn oplossing: een AI-stap die het document leest. Tekstherkenning haalt de tekst uit de pdf of scan. Een taalmodel zet die om in vaste velden: leverancier, factuurnummer, datum, bedrag en btw. Altijd in hetzelfde formaat, zodat uw systeem het kan inlezen.
 
-[0:41] Daarna volgen controles. Tellen de bedragen op? Is de leverancier bekend? Twijfelt de AI over een veld, dan gaat het document naar een medewerker. Die ziet direct wat er gecontroleerd moet worden, en beslist.
+[0:45] Daarna volgen controles. Tellen de bedragen op? Is de leverancier bekend? Twijfelt de AI over een veld, dan gaat het document naar een medewerker. Die ziet direct wat er gecontroleerd moet worden, en beslist.
 
-[0:55] Goedgekeurde gegevens gaan via een koppeling uw systeem in. Elke stap komt in een logboek: wat de AI las, wat er gecontroleerd is, en wie het goedkeurde.
+[0:59] Goedgekeurde gegevens gaan via een koppeling uw systeem in. Elke stap komt in een logboek: wat de AI las, wat er gecontroleerd is, en wie het goedkeurde.
 
-[1:07] Voor u als directie: minder typwerk, minder fouten, en de mens houdt de regie. Eerst het proces, dan AI.
+[1:11] Wat levert het op voor uw organisatie? Minder typwerk, minder fouten, en de mens houdt de regie. Eerst het proces, dan AI.
 
-[1:15] Benieuwd wat dit voor uw bedrijf kan betekenen? Plan een kennismaking via verstappe punt com.
+[1:19] Benieuwd wat dit voor uw bedrijf kan betekenen? Plan een kennismaking via verstappe punt com.
