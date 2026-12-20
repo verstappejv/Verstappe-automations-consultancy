@@ -2,7 +2,7 @@
 
 [short pause] Het gevolg: [short pause] klantgegevens in gratis chatbots, tools door elkaar, en niemand met overzicht. Een risico voor de privacy, en voor de kwaliteit van het werk.
 
-[long pause] [matter-of-fact] Mijn oplossing begint met spelregels. [short pause] Samen bepalen we welke gegevens in welke AI-dienst mogen. Groen: dat mag. [short pause] Oranje: alleen in de goedgekeurde omgeving. [short pause] Rood: nooit. [short pause] Op één A4, in gewone taal.
+[long pause] [matter-of-fact] Mijn oplossing begint met spelregels. [short pause] Samen bepalen we welke gegevens in welke AI-dienst mogen. Groen: dat mag. [short pause] Oranje: alleen in de goedgekeurde omgeving. [short pause] Rood: nooit. [short pause] Vastgelegd in een helder raamwerk dat iedereen kan volgen.
 
 [short pause] Daarna richten we één goedgekeurde AI-werkplek in. Met zakelijke accounts die aan uw organisatie hangen, inloggen met het bestaande account, en afspraken met de leverancier over waar de gegevens blijven.
 
