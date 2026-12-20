@@ -52,6 +52,8 @@ header.hide{transform:translateY(-100%)}
 .nav ul a.l:after{content:"";position:absolute;left:0;bottom:-6px;height:1.5px;width:100%;background:var(--navy);transform:scaleX(0);transform-origin:right;transition:transform .45s var(--ease)}
 .nav ul a.l:hover{color:var(--ink)}
 .nav ul a.l:hover:after{transform:scaleX(1);transform-origin:left}
+.nav ul a.l[aria-current]{color:var(--ink);font-weight:500}
+.nav ul a.l[aria-current]:after{transform:scaleX(1)}
 .nav ul a.lang{font-weight:600;font-size:13px;letter-spacing:.06em;color:var(--navy);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
 .nav ul a.lang:after{display:none}
 .nav ul a.lang:hover{border-color:var(--navy)}
