@@ -33,7 +33,7 @@ T=[
 ('<h3>AI &amp; procesanalyse</h3>','<h3>AI &amp; process analysis</h3>'),
 ('<h3>Privacylagen voor AI</h3>','<h3>Privacy layers for AI</h3>'),
 ('Een laag tussen uw mensen en de AI vervangt herkende persoonsgegevens voordat een vraag weggaat en zet namen in het antwoord weer terug. Zo gebruikt uw team AI met minder privacyrisico.','A layer between your people and the AI replaces recognised personal data before a question is sent and puts names back in the answer. Your team can use AI with less privacy risk.'),
-('Tijdelijk aan het roer of als rechterhand van de directie bij groei, transitie of een leiderschapsvacuüm. Ik bepaal met u de koers, neem verantwoordelijkheid en draag een sterkere organisatie over.','Temporarily at the helm or as the right hand of management during growth, transition or a leadership gap. I set the direction with you, take ownership and hand over a stronger organisation.'),
+('Tijdelijk aan het roer bij groei, transitie of een leiderschapsvacuüm. Ik bepaal met u de koers, neem verantwoordelijkheid en draag een sterkere organisatie over.','Temporarily at the helm during growth, transition or a leadership gap. I set the direction with you, take ownership and hand over a stronger organisation.'),
 ('Ik breng in kaart waar handwerk, dubbel werk en wachttijd zitten. Daarna kies ik wat past: AI, een koppeling tussen systemen of een stap die u kunt schrappen.','I map out where manual work, duplicate work and waiting time occur. Then I choose what fits: AI, a link between systems or a step you can drop.'),
 ('</svg>Werkwijze</p>','</svg>Approach</p>'),
 ('>Van eerste gesprek tot blijvend resultaat<','>From first conversation to lasting results<'),

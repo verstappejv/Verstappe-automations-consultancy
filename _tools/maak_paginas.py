@@ -154,10 +154,7 @@ html[data-theme=dark] .priv{background:linear-gradient(140deg,#0f1b2e,#12233d);b
 .pshield svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @keyframes psh{0%,18%{box-shadow:0 0 0 0 rgba(56,189,248,.55)}45%,100%{box-shadow:0 0 0 20px rgba(56,189,248,0)}}
 .tiles.t3 .tile{padding:24px}
-.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);border:1px solid rgba(2,132,199,.3);border-radius:999px;padding:4px 11px}
-.hero .tag{position:relative;margin:18px 0 14px}
 .hero.sub p.crumb{font-size:13.5px;line-height:1.4}
-.pblock .tag{margin-bottom:12px}
 .priv .go{display:inline-flex;align-items:center;gap:8px;margin-top:30px;color:#fff;font-weight:500;font-size:15.5px;border-bottom:1px solid rgba(255,255,255,.4);padding-bottom:3px}
 .priv .go svg{width:18px;height:18px}
 .fqs{padding:64px 0 84px;text-align:center;scroll-margin-top:90px}
@@ -178,9 +175,7 @@ html[data-theme=dark] .priv{background:linear-gradient(140deg,#0f1b2e,#12233d);b
 .mom .mb{padding:24px 26px 26px;display:flex;flex-direction:column;flex:1}
 .mom .nr{font-size:12px;font-weight:600;letter-spacing:.14em;color:var(--blue)}
 .mom h3{font-size:22px;font-weight:600;letter-spacing:-.01em;margin-top:6px;color:var(--ink)}
-.mom .mb>p{color:var(--muted);font-size:15.5px;line-height:1.55;margin:10px 0 20px}
-.mom .do{margin-top:auto;border-radius:14px;padding:14px 16px 16px;background:rgba(2,132,199,.06);border:1px solid rgba(2,132,199,.18)}
-.mom .do p{color:var(--ink);font-size:15px;line-height:1.5;margin-top:6px}
+.mom .mb>p{color:var(--muted);font-size:15.5px;line-height:1.55;margin-top:10px}
 .v-g rect{transform-box:fill-box;transform-origin:bottom;animation:vg 5s var(--ease) infinite}
 .v-g rect:nth-of-type(2){animation-delay:.14s}.v-g rect:nth-of-type(3){animation-delay:.28s}.v-g rect:nth-of-type(4){animation-delay:.42s}
 @keyframes vg{0%,8%{transform:scaleY(.28)}42%,86%{transform:scaleY(1)}100%{transform:scaleY(.28)}}
@@ -282,6 +277,7 @@ I = {
  'scan': '<path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M3 12h18"/>',
  'print': '<path d="M7 8V3h10v5M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/>',
  'pen': '<path d="m4 20 1-4L16 5l3 3L8 19z"/>',
+ 'slot': '<rect x="5" y="11" width="14" height="10" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2.2"/>',
  'wagen': '<path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>',
 }
 EYE = '<svg class="em" viewBox="0 0 150 140"><use href="#mark"/></svg>'
@@ -373,7 +369,7 @@ def pdemo(terug=False):
     lijn = '<div class="pline%s"><i></i></div>'
     h = ('<div class="pdemo rv"><span class="vb">Voorbeeld</span>'
          '<div class="pm"><small>Medewerker typt</small>Vat de brief van <mark class="nm">Johanna de Vries</mark> samen.</div>'
-         + lijn % '' + '<div class="pshield"><svg viewBox="0 0 24 24" aria-hidden="true">%s</svg></div>' % I['schild'] + lijn % ' l2'
+         + lijn % '' + '<div class="pshield"><svg viewBox="0 0 24 24" aria-hidden="true">%s</svg></div>' % I['slot'] + lijn % ' l2'
          + '<div class="pm"><small>AI ontvangt</small>Vat de brief van <mark class="ph">[PERSOON]</mark> samen.</div>')
     if terug:
         h += lijn % ' l2' + '<div class="pm"><small>Medewerker leest</small><mark class="nm">Johanna de Vries</mark> vraagt om uitstel van betaling.</div>'
@@ -401,16 +397,12 @@ def momenten():
     pers = lambda x, extra: ('<g %s><circle cx="%d" cy="42" r="10"/><path d="M%d 84c0-14 8-20 18-20s18 6 18 20"/></g>' % (extra, x, x - 18))
     v_vac = ('<svg class="v-v" viewBox="0 0 210 116" aria-hidden="true">' + pers(48, 'stroke="var(--muted)" stroke-width="2.5" opacity=".55"') + pers(162, 'stroke="var(--muted)" stroke-width="2.5" opacity=".55"')
              + pers(105, 'class="off" stroke="#d97706" stroke-width="2.5" stroke-dasharray="4 5"') + pers(105, 'class="on" stroke="#0284C7" stroke-width="3.2"') + '</svg>')
-    rows = [(v_groei, 'Groei', 'De organisatie groeit sneller dan de structuur. Werk leunt op mensen en losse lijstjes.',
-             'Structuur aanbrengen: heldere workflows en duidelijke verantwoordelijkheden.'),
-            (v_trans, 'Transitie', 'Een verandering die tijdelijk extra leiding vraagt.',
-             'Samen met de directie de koers bepalen en sturen op concrete doelen.'),
-            (v_vac, 'Leiderschapsvacuüm', 'Een stoel die tijdelijk leeg is.',
-             'Tijdelijk aan het roer of als rechterhand van de directie. Daarna overdracht aan een vaste opvolger of het team.')]
+    rows = [(v_groei, 'Groei', 'De organisatie groeit sneller dan de structuur. Werk leunt op mensen en losse lijstjes.'),
+            (v_trans, 'Transitie', 'Een verandering die tijdelijk extra leiding vraagt.'),
+            (v_vac, 'Leiderschapsvacuüm', 'Een stoel die tijdelijk leeg is.')]
     return '<div class="moms">' + ''.join(
-        '<article class="mom rv"><div class="vis">%s</div><div class="mb"><span class="nr">0%d</span><h3>%s</h3><p>%s</p>'
-        '<div class="do"><span class="lab">Aanpak</span><p>%s</p></div></div></article>' % (v, i + 1, t, speelt, aanpak)
-        for i, (v, t, speelt, aanpak) in enumerate(rows)) + '</div>'
+        '<article class="mom rv"><div class="vis">%s</div><div class="mb"><span class="nr">0%d</span><h3>%s</h3><p>%s</p></div></article>' % (v, i + 1, t, speelt)
+        for i, (v, t, speelt) in enumerate(rows)) + '</div>'
 
 
 def sturing():
@@ -441,7 +433,8 @@ LICHT = ('<div class="licht rv"><div style="--c:#16a34a"><i></i><div><b>Groen</b
          '<div style="--c:#d97706"><i></i><div><b>Oranje</b><span>Alleen in de goedgekeurde omgeving</span></div></div>'
          '<div style="--c:#dc2626"><i></i><div><b>Rood</b><span>Nooit</span></div></div></div>')
 
-# Een project toevoegen: kopieer een blok. Verplicht: slug, naam, soort, title, desc, h1, intro, kaart, stations, faq.
+# Een project toevoegen: kopieer een blok. 'soort' komt niet in beeld (Joep wil geen label en overal "Eerst en nu").
+# Verplicht: slug, naam, soort, title, desc, h1, intro, kaart, stations, faq.
 # Naar keuze: eerst + nu (twee rijen), tech (regel met techniek), extra (lijst van (label, html)), na (html onder het blok).
 PROJECTEN = [
  dict(
@@ -527,11 +520,12 @@ PROJECTEN = [
   h1='<em>Privacylaag</em> voor AI',
   intro='Een laag tussen medewerkers en de AI. Herkende persoonsgegevens worden vervangen voordat een vraag weggaat.',
   kaart='Herkende persoonsgegevens vervangen voordat een vraag weggaat.',
-  stations=[('pen', 'Vraag', 'Een medewerker typt een vraag'), ('zoek', 'Herkennen', 'De laag zoekt persoonsgegevens'),
-            ('schild', 'Vervangen', 'Herkende gegevens worden een label'), ('ai', 'AI', 'Ontvangt de vraag met labels'),
+  icoon='slot',
+  stations=[('gesprek', 'Vraag', 'Een medewerker typt een vraag'), ('zoek', 'Herkennen', 'De laag zoekt persoonsgegevens'),
+            ('slot', 'Vervangen', 'Herkende gegevens worden een label'), ('ai', 'AI', 'Ontvangt de vraag met labels'),
             ('terug', 'Terugzetten', 'Namen komen terug in het antwoord')],
-  eerst=[('pen', 'Vraag met naam'), ('ai', 'AI ontvangt de naam')],
-  nu=[('pen', 'Vraag met naam'), ('schild', 'Naam vervangen'), ('ai', 'AI ontvangt een label')],
+  eerst=[('gesprek', 'Vraag met naam'), ('ai', 'AI ontvangt de naam')],
+  nu=[('gesprek', 'Vraag met naam'), ('slot', 'Naam vervangen'), ('ai', 'AI ontvangt een label')],
   na=lambda: priv('Wat de AI wel en niet ziet', ['Herkende persoonsgegevens worden vervangen door een label', 'Namen komen terug in het antwoord',
                                                  'Bij gevoelige dossiers kijkt een medewerker mee'], link=False, terug=True),
   faq=[
@@ -551,8 +545,7 @@ def project_body(p):
     for lab, html in p.get('extra', []):
         h += '<span class="lab gap rv">%s</span>%s' % (lab, html)
     if p.get('eerst'):
-        # een project uit de praktijk heeft een 'eerst' en een 'nu'; een oplossing een 'zonder' en een 'met'
-        a, b = ('Eerst', 'Nu') if p['soort'] == 'Uit de praktijk' else ('Zonder', 'Met')
+        a, b = 'Eerst', 'Nu'
         h += ('<span class="lab gap rv">%s en %s</span><div class="ba rv"><div class="old"><span class="lab" style="color:var(--muted)">%s</span>%s</div>'
               '<div class="new"><span class="lab">%s</span>%s</div></div>' % (a, b.lower(), a, row(p['eerst']), b, row(p['nu'])))
     if p.get('tech'):
@@ -580,7 +573,7 @@ PAGES = [
    + sec('Fundament', 'De drie fundaties', fund())
    + priv()
    + sec('Projecten', 'De werking in beeld', '<div class="tiles t3">' + ''.join(
-         '<a class="tile rv" href="/projecten/%s/">%s<b>%s</b><span>%s</span><span class="go">Bekijk de werking %s</span></a>' % (p['slug'], ic(p['stations'][0][0], True), p['naam'], p['kaart'], ARROW)
+         '<a class="tile rv" href="/projecten/%s/">%s<b>%s</b><span>%s</span><span class="go">Bekijk de werking %s</span></a>' % (p['slug'], ic(p.get('icoon', p['stations'][0][0]), True), p['naam'], p['kaart'], ARROW)
          for p in PROJECTEN) + '</div>')
    + sec('Werkwijze', 'Van eerste gesprek tot overdracht', WERKWIJZE, alt=True)
   ),
@@ -588,11 +581,11 @@ PAGES = [
  dict(
   path='interim-management/', crumb=['Interim-management'],
   title='Interim-management voor het MKB', service='Interim-management',
-  desc='Interim-management voor het MKB: tijdelijk aan het roer of als rechterhand van de directie bij groei, transitie of een leiderschapsvacuüm.',
+  desc='Interim-management voor het MKB: tijdelijke leiding bij groei, transitie of een leiderschapsvacuüm. Koers bepalen, verantwoordelijkheid nemen en een sterkere organisatie overdragen.',
   h1='<em>Interim-management</em> voor het MKB',
-  intro='Tijdelijk aan het roer of als rechterhand van de directie.',
+  intro='Tijdelijke leiding wanneer de organisatie die nodig heeft. Koers bepalen, verantwoordelijkheid nemen en een sterkere organisatie overdragen.',
   faq=[
-   ('In welke rol?', 'Als interim operationeel directeur, procesmanager of projectmanager. Aan het roer of als rechterhand van de directie.'),
+   ('Wat gebeurt er tijdens een opdracht?', 'Samen met de directie de koers bepalen, verantwoordelijkheid nemen voor de uitvoering en sturen op concrete doelen. Aan het eind wordt een sterkere organisatie overgedragen.'),
    ('Wanneer past interim-management?', 'Bij groei, een transitie of een leiderschapsvacuüm: momenten waarop de organisatie tijdelijk extra leiding nodig heeft.'),
    ('Wat gebeurt er als de opdracht afloopt?', 'De resultaten worden geborgd en overgedragen aan een vaste opvolger of het team. Na afronding volgt een gezamenlijke terugblik.'),
   ],
@@ -608,12 +601,12 @@ PAGES = [
   desc='Projecten en oplossingen van Verstappe Interim &amp; Consultancy, elk met een visuele uitleg van de werking.',
   h1='<em>Projecten</em>', intro='Elk project met de werking in beeld.', faq=[], pj=True,
   body=lambda: '<section class="sec alt tight"><div class="wrap">' + ''.join(
-      '<article class="pblock rv"><span class="tag">%s</span><h2>%s</h2><p>%s</p>%s<a class="go" href="/projecten/%s/">Bekijk het hele project %s</a></article>'
-      % (p['soort'], p['naam'], p['intro'], flow(p['stations'], 10), p['slug'], ARROW)
+      '<article class="pblock rv"><h2>%s</h2><p>%s</p>%s<a class="go" href="/projecten/%s/">Bekijk het hele project %s</a></article>'
+      % (p['naam'], p['intro'], flow(p['stations'], 10), p['slug'], ARROW)
       for p in PROJECTEN) + '</div></section>\n',
  ),
 ] + [dict(path='projecten/%s/' % p['slug'], crumb=['<a href="/projecten/">Projecten</a>', p['naam']], title=p['title'], service=None,
-          desc=p['desc'], h1=p['h1'], intro=p['intro'], faq=p['faq'], pj=True, tag=p['soort'], body=(lambda p=p: project_body(p))) for p in PROJECTEN]
+          desc=p['desc'], h1=p['h1'], intro=p['intro'], faq=p['faq'], pj=True, body=(lambda p=p: project_body(p))) for p in PROJECTEN]
 
 
 def plain(t):
