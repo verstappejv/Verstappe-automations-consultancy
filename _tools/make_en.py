@@ -57,7 +57,7 @@ T=[
 ('Lees het artikel (VRT NWS)','Read the article (VRT NWS, Dutch)'),
 ('RFID-bekers gekoppeld aan de betaalkaart in het stadion: kortere rijen aan de bar en geen wegwerpbekers meer.','RFID cups linked to the stadium payment card: shorter queues at the bar and no more disposable cups.'),
 ('Lees het artikel (RFID Journal)','Read the article (RFID Journal)'),
-('Bekijk mijn LinkedIn-profiel','View my LinkedIn profile'),
+('Volg Verstappe op LinkedIn','Follow Verstappe on LinkedIn'),
 ('Workflows en scripts die systemen aan elkaar koppelen en terugkerende taken automatisch afhandelen, in Microsoft 365 én Google Workspace.','Workflows and scripts that connect systems and handle recurring tasks automatically, in both Microsoft 365 and Google Workspace.'),
 ('Het hele traject van order en levering tot factuur en betaling: sneller, foutlozer en met minder openstaande posten.','The full journey from order and delivery to invoice and payment: faster, error-free and with fewer outstanding receivables.'),
 ('<h3>Financiële analyse</h3>','<h3>Financial analysis</h3>'),
