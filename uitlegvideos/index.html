@@ -29,18 +29,23 @@ summary{cursor:pointer;font-weight:700;color:#1E3A5F}
 .vo li{display:flex;gap:16px;padding:10px 0;border-bottom:1px solid #F0F3F7}
 .vo .tc{font-variant-numeric:tabular-nums;color:#0284C7;font-weight:700;min-width:44px}
 .vo b{color:#1E3A5F} .vo p{margin:4px 0 0;line-height:1.55}
+.seg{display:inline-flex;gap:4px;padding:4px;border:1px solid #E4E8EE;border-radius:999px;margin:0 0 14px;background:#F6F8FB}
+.seg button{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:999px;padding:8px 18px;background:transparent;color:#5D6876;cursor:pointer}
+.seg button.on{background:#1E3A5F;color:#fff}
 footer{color:#5D6876;font-size:15px;margin-top:40px} footer a{color:#0284C7}
 </style></head><body><div class="wrap">
 <header><a href="/nl/"><img src="/img/logo.svg" alt="Verstappe Interim &amp; Consultancy"></a></header>
 <h1>Drie AI-problemen, drie oplossingen</h1>
-<p class="lead">Korte uitlegvideo's voor directie en specialisten: wat is het probleem, hoe werkt de oplossing technisch, en wat levert het op. Met voice-over, rustige achtergrondmuziek en geluidseffecten. De voice-overtekst staat erbij.</p>
+<p class="lead">Korte uitlegvideo's voor directie en specialisten: wat is het probleem, hoe werkt de oplossing technisch, en wat levert het op. Met voice-over, rustige achtergrondmuziek en geluidseffecten, in een donkere en een lichte versie. De voice-overtekst staat erbij.</p>
 <section class="card">
   <div class="num">1</div>
   <h2>Documentverwerking met AI</h2>
   <p class="prob">Facturen, orders en formulieren worden met de hand overgetypt.</p>
-  <video controls preload="metadata" playsinline poster="documentverwerking-met-ai.jpg"><source src="documentverwerking-met-ai.mp4" type="video/mp4"></video>
+  <div class="seg" role="group" aria-label="Thema"><button class="on" data-s="documentverwerking-met-ai">Donker</button><button data-s="documentverwerking-met-ai-licht">Licht</button></div>
+  <video controls preload="metadata" playsinline poster="documentverwerking-met-ai.jpg" src="documentverwerking-met-ai.mp4"></video>
   <div class="btns">
-    <a class="btn" href="documentverwerking-met-ai.mp4" download>Download video (mp4)</a>
+    <a class="btn" href="documentverwerking-met-ai.mp4" download>Download donker (mp4)</a>
+    <a class="btn" href="documentverwerking-met-ai-licht.mp4" download>Download licht (mp4)</a>
     <a class="btn ghost" href="documentverwerking-met-ai-voice-over.txt" download>Download voice-overtekst</a>
     <button class="btn ghost copy" data-t="[businesslike, neutral tone, steady pace] Herkent u dit? [short pause] Elke dag komen er facturen, orders en formulieren binnen. En iemand typt ze over. Dat kost uren, en een tikfout ziet u pas als het misgaat. [short pause] Het werk is niet moeilijk, maar wel veel. Een pdf of scan komt binnen, een medewerker leest hem, en zet alles met de hand in het boekhoud- of ordersysteem. [long pause] [matter-of-fact] Mijn oplossing: [short pause] een AI-stap die het document leest. Tekstherkenning haalt de tekst uit de pdf of scan. Een taalmodel zet die om in vaste velden: leverancier, factuurnummer, datum, bedrag en btw. Altijd in hetzelfde formaat, zodat uw systeem het kan inlezen. [short pause] Daarna volgen controles. Tellen de bedragen op? Is de leverancier bekend? Twijfelt de AI over een veld, dan gaat het document naar een medewerker. Die ziet direct wat er gecontroleerd moet worden, en beslist. [short pause] Goedgekeurde gegevens gaan via een koppeling uw systeem in. Elke stap komt in een logboek: wat de AI las, wat er gecontroleerd is, en wie het goedkeurde. [long pause] Wat levert het op voor uw organisatie? [short pause] Minder typwerk, minder fouten, en de mens houdt de regie. [short pause] Eerst het proces, dan AI. [long pause] [matter-of-fact] Benieuwd wat dit voor uw bedrijf kan betekenen? Plan een kennismaking via verstappe punt com.">Kopieer tekst</button>
   </div>
@@ -49,9 +54,11 @@ footer{color:#5D6876;font-size:15px;margin-top:40px} footer a{color:#0284C7}
   <div class="num">2</div>
   <h2>Kennisassistent</h2>
   <p class="prob">Kennis zit verspreid over mappen, mail en hoofden van collega&#x27;s.</p>
-  <video controls preload="metadata" playsinline poster="kennisassistent.jpg"><source src="kennisassistent.mp4" type="video/mp4"></video>
+  <div class="seg" role="group" aria-label="Thema"><button class="on" data-s="kennisassistent">Donker</button><button data-s="kennisassistent-licht">Licht</button></div>
+  <video controls preload="metadata" playsinline poster="kennisassistent.jpg" src="kennisassistent.mp4"></video>
   <div class="btns">
-    <a class="btn" href="kennisassistent.mp4" download>Download video (mp4)</a>
+    <a class="btn" href="kennisassistent.mp4" download>Download donker (mp4)</a>
+    <a class="btn" href="kennisassistent-licht.mp4" download>Download licht (mp4)</a>
     <a class="btn ghost" href="kennisassistent-voice-over.txt" download>Download voice-overtekst</a>
     <button class="btn ghost copy" data-t="[businesslike, neutral tone, steady pace] Herkent u dit? [short pause] De informatie bestaat wel, maar niemand weet waar. In een map, een handboek, een oude mail. Of in het hoofd van die ene collega die net op vakantie is. [short pause] Een medewerker heeft een vraag en gaat zoeken. In de gedeelde schijf, op het intranet, in de mail. Dat kost tijd, en het antwoord is niet altijd het nieuwste. [long pause] [matter-of-fact] Mijn oplossing: [short pause] een kennisassistent op uw eigen documenten. Eerst worden alle documenten opgeknipt in kleine stukken. Van elk stuk legt het systeem de betekenis vast in een zoekindex: een soort vingerafdruk van de inhoud. [short pause] Stelt iemand een vraag, dan zoekt het systeem eerst de stukken die over die vraag gaan. Alleen die stukken krijgt het taalmodel te zien. Zo komt het antwoord uit uw eigen documenten, met de bron erbij. [short pause] De rechten blijven gelden: wat iemand niet mag openen, komt ook niet in het antwoord. En ik kies voor diensten met servers in de EU, die uw gegevens niet gebruiken om te trainen. [long pause] Wat levert het op voor uw organisatie? [short pause] Sneller het juiste antwoord, nieuwe collega&#x27;s sneller ingewerkt, en kennis die blijft als iemand vertrekt. [long pause] [matter-of-fact] Benieuwd wat dit voor uw bedrijf kan betekenen? Plan een kennismaking via verstappe punt com.">Kopieer tekst</button>
   </div>
@@ -60,9 +67,11 @@ footer{color:#5D6876;font-size:15px;margin-top:40px} footer a{color:#0284C7}
   <div class="num">3</div>
   <h2>AI-spelregels</h2>
   <p class="prob">Medewerkers gebruiken AI op eigen houtje, zonder afspraken.</p>
-  <video controls preload="metadata" playsinline poster="ai-spelregels.jpg"><source src="ai-spelregels.mp4" type="video/mp4"></video>
+  <div class="seg" role="group" aria-label="Thema"><button class="on" data-s="ai-spelregels">Donker</button><button data-s="ai-spelregels-licht">Licht</button></div>
+  <video controls preload="metadata" playsinline poster="ai-spelregels.jpg" src="ai-spelregels.mp4"></video>
   <div class="btns">
-    <a class="btn" href="ai-spelregels.mp4" download>Download video (mp4)</a>
+    <a class="btn" href="ai-spelregels.mp4" download>Download donker (mp4)</a>
+    <a class="btn" href="ai-spelregels-licht.mp4" download>Download licht (mp4)</a>
     <a class="btn ghost" href="ai-spelregels-voice-over.txt" download>Download voice-overtekst</a>
     <button class="btn ghost copy" data-t="[businesslike, neutral tone, steady pace] Herkent u dit? [short pause] Uw medewerkers gebruiken AI al. Ieder op een eigen manier, met een eigen account. Maar wat mag wel en wat niet? Vaak is daar niets over afgesproken. [short pause] Het gevolg: [short pause] klantgegevens in gratis chatbots, tools door elkaar, en niemand met overzicht. Een risico voor de privacy, en voor de kwaliteit van het werk. [long pause] [matter-of-fact] Mijn oplossing begint met spelregels. [short pause] Samen bepalen we welke gegevens in welke AI-dienst mogen. Groen: dat mag. [short pause] Oranje: alleen in de goedgekeurde omgeving. [short pause] Rood: nooit. [short pause] Vastgelegd in een helder raamwerk dat iedereen kan volgen. [short pause] Daarna richten we één goedgekeurde AI-werkplek in. Met zakelijke accounts die aan uw organisatie hangen, inloggen met het bestaande account, en afspraken met de leverancier over waar de gegevens blijven. [short pause] Tot slot leren medewerkers hoe ze AI goed en veilig gebruiken. Dat vraagt de Europese AI-verordening ook van werkgevers: maatregelen voor AI-geletterdheid. [long pause] Wat levert het op voor uw organisatie? [short pause] Duidelijke afspraken, minder risico op datalekken, en grip op AI in uw bedrijf. [short pause] Zonder dat het vernieuwen stopt. [long pause] [matter-of-fact] Benieuwd wat dit voor uw bedrijf kan betekenen? Plan een kennismaking via verstappe punt com.">Kopieer tekst</button>
   </div>
@@ -72,4 +81,5 @@ footer{color:#5D6876;font-size:15px;margin-top:40px} footer a{color:#0284C7}
 </div>
 <script>
 document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{navigator.clipboard.writeText(b.dataset.t).then(()=>{const o=b.textContent;b.textContent='Gekopieerd';setTimeout(()=>b.textContent=o,1500)})}));
+document.querySelectorAll('.seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));const v=g.nextElementSibling;v.poster=b.dataset.s+'.jpg';v.src=b.dataset.s+'.mp4';v.load()})));
 </script></body></html>
