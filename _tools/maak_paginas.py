@@ -1,17 +1,49 @@
-# Bouwt de losse dienst- en projectpagina's uit de opmaak van nl/index.html.
-# Draaien: py -X utf8 _tools/maak_paginas.py
-# Een nieuw project toevoegen: zet een blok bij PROJECTEN en draai het script opnieuw.
-import json, os, re
+# Bouwt de losse dienst- en projectpagina's, in het Nederlands en in het Engels.
+# Draaien (in deze volgorde):
+#   py -X utf8 _tools/make_en.py        (maakt en/index.html, de bron voor de Engelse opmaak)
+#   py -X utf8 _tools/maak_paginas.py
+# Een nieuw project toevoegen: zet een blok bij PROJECTEN, zet de Engelse teksten in paginas_en.py en draai opnieuw.
+import json, os, re, sys
+
+from paginas_en import EN
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..') + '/'
-src = open(root + 'nl/index.html', encoding='utf-8').read()
+TAAL = 'nl'      # wordt onderaan per taal gezet
+ONTBREEKT = []   # Nederlandse teksten zonder Engelse vertaling
 
-head, rest = src.split('</head>', 1)
-top = rest[:rest.index('<section class="hero"')]
-contact = rest[rest.index('<section class="alt pad contact"'):rest.index('</footer>') + len('</footer>')]
-menu_js = rest[rest.index('</footer>') + len('</footer>'):rest.index('<script src="https://cdn.jsdelivr.net/npm/lenis')]
-consent = rest[rest.index('<div class="consent"'):rest.index('<!-- Cloudflare Web Analytics -->')]
-touch_js = rest[rest.index('<!-- End Cloudflare Web Analytics -->') + len('<!-- End Cloudflare Web Analytics -->'):]
+
+def lees(taal):
+    src = open(root + taal + '/index.html', encoding='utf-8').read()
+    head, rest = src.split('</head>', 1)
+    return dict(
+        head=head,
+        top=rest[:rest.index('<section class="hero"')],
+        contact=rest[rest.index('<section class="alt pad contact"'):rest.index('</footer>') + len('</footer>')],
+        menu_js=rest[rest.index('</footer>') + len('</footer>'):rest.index('<script src="https://cdn.jsdelivr.net/npm/lenis')],
+        consent=rest[rest.index('<div class="consent"'):rest.index('<!-- Cloudflare Web Analytics -->')],
+        touch_js=rest[rest.index('<!-- End Cloudflare Web Analytics -->') + len('<!-- End Cloudflare Web Analytics -->'):])
+
+
+BRON = {'nl': lees('nl'), 'en': lees('en')}
+
+
+def _(s):
+    """Geeft de tekst in de taal van de pagina die nu gebouwd wordt."""
+    if TAAL == 'nl':
+        return s
+    if s not in EN:
+        if s not in ONTBREEKT:
+            ONTBREEKT.append(s)
+        return s
+    return EN[s]
+
+
+def href(pad):
+    """Adres van een pagina in de huidige taal. pad = het Nederlandse pad, '' = de homepage."""
+    if pad == '':
+        return '/nl/' if TAAL == 'nl' else '/en/'
+    return '/' + (pad if TAAL == 'nl' else PAD_EN[pad])
+
 
 CSS = """
 .hero.sub{min-height:0;display:block;padding:150px 0 64px}
@@ -226,9 +258,9 @@ var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.querySelector('.hero').classList.add('in');
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
 document.querySelectorAll('.rv').forEach(function(el){io.observe(el)});
-var fq=document.getElementById('vragen');
-if(fq&&location.hash==='#vragen'){fq.open=true;setTimeout(function(){fq.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})},200)}
-if(fq)fq.addEventListener('toggle',function(){history.replaceState(null,'',fq.open?'#vragen':location.pathname)});
+var fq=document.querySelector('details.fq');
+if(fq&&location.hash==='#'+fq.id){fq.open=true;setTimeout(function(){fq.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})},200)}
+if(fq)fq.addEventListener('toggle',function(){history.replaceState(null,'',fq.open?'#'+fq.id:location.pathname)});
 (function(){var box=document.getElementById('bpbox');if(!box)return;
 var svg=box.querySelector('.bp'),sc=box.querySelector('.bpscroll'),tx=box.querySelector('.tx'),num=box.querySelector('.num'),bar=box.querySelector('.bpbar'),ph=[].slice.call(document.querySelectorAll('.phs button'));
 var S=JSON.parse(box.getAttribute('data-steps')),cur=-1,timer=null,seen=false;
@@ -290,76 +322,77 @@ def ic(k, sm=False):
 
 def sec(eyebrow, h2, body, alt=False, sub=''):
     return ('<section class="sec%s"><div class="wrap"><p class="eyebrow rv">%s%s</p><h2 class="rv">%s</h2>%s%s</div></section>\n'
-            % (' alt' if alt else '', EYE, eyebrow, h2, ('<p class="sub2 rv">%s</p>' % sub) if sub else '', body))
+            % (' alt' if alt else '', EYE, _(eyebrow), _(h2), ('<p class="sub2 rv">%s</p>' % _(sub)) if sub else '', body))
 
 
 def flow(items, t=7):
     n = len(items)
     return ('<div class="flow rv" style="--n:%d;--t:%ds"><div class="rail"><i></i></div>' % (n, t)
-            + ''.join('<div class="node" style="--i:%d">%s<div><b>%s</b>%s</div></div>' % (i, ic(k), b, ('<span>%s</span>' % s) if s else '')
+            + ''.join('<div class="node" style="--i:%d">%s<div><b>%s</b>%s</div></div>' % (i, ic(k), _(b), ('<span>%s</span>' % _(s)) if s else '')
                       for i, (k, b, s) in enumerate(items)) + '</div>')
 
 
-def tiles(items, cls=''):
-    return '<div class="tiles %s">' % cls + ''.join('<div class="tile rv">%s<b>%s</b><span>%s</span></div>' % (ic(k), b, s) for k, b, s in items) + '</div>'
-
-
 def chips(items):
-    return '<div class="chips rv">' + ''.join('<span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true">%s</svg>%s</span>' % (I[k], t) for k, t in items) + '</div>'
+    return '<div class="chips rv">' + ''.join('<span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true">%s</svg>%s</span>' % (I[k], _(t)) for k, t in items) + '</div>'
 
 
 def faq(items):
-    return '<div class="faq">' + ''.join('<details%s><summary>%s</summary><p>%s</p></details>' % (' open' if i == 0 else '', q, a) for i, (q, a) in enumerate(items)) + '</div>'
+    return '<div class="faq">' + ''.join('<details%s><summary>%s</summary><p>%s</p></details>' % (' open' if i == 0 else '', _(q), _(a)) for i, (q, a) in enumerate(items)) + '</div>'
 
 
 def bpmn():
-    steps = [
-        dict(p=0, x=160, h='In kaart brengen', t='Elke stap krijgt een plek: wie doet wat en waar?'),
-        dict(p=0, x=440, h='In kaart brengen', t='Ook de stappen die nooit zijn opgeschreven.'),
-        dict(p=0, x=780, h='In kaart brengen', t='Beslismomenten en lussen worden zichtbaar.'),
-        dict(p=1, x=390, h='Kiezen wat past', t='Handwerk: hier wordt overgetypt.'),
-        dict(p=1, x=550, h='Kiezen wat past', t='Dubbel werk: dezelfde stap, nog een keer.'),
-        dict(p=1, x=570, h='Kiezen wat past', t='Wachttijd: werk ligt stil tot iemand tijd heeft.'),
-        dict(p=2, x=480, h='Bouwen en overdragen', t='Per knelpunt de eenvoudigste oplossing die werkt.'),
-        dict(p=2, x=700, h='Bouwen en overdragen', t='Het proces loopt door. Het team neemt het over.'),
-    ]
+    fasen = ['In kaart brengen', 'Kiezen wat past', 'Bouwen en overdragen']
+    steps = [dict(p=f, x=x, h=_(fasen[f]), t=_(t)) for f, x, t in [
+        (0, 160, 'Elke stap krijgt een plek: wie doet wat en waar?'),
+        (0, 440, 'Ook de stappen die nooit zijn opgeschreven.'),
+        (0, 780, 'Beslismomenten en lussen worden zichtbaar.'),
+        (1, 390, 'Handwerk: hier wordt overgetypt.'),
+        (1, 550, 'Dubbel werk: dezelfde stap, nog een keer.'),
+        (1, 570, 'Wachttijd: werk ligt stil tot iemand tijd heeft.'),
+        (2, 480, 'Per knelpunt de eenvoudigste oplossing die werkt.'),
+        (2, 700, 'Het proces loopt door. Het team neemt het over.'),
+    ]]
     ah = lambda x, y, c='ah': '<path class="%s" d="M%d %d l-9 -4.5 v9z"/>' % (c, x, y)
-    task = lambda cls, x, y, w, label: '<g class="task %s"><rect x="%d" y="%d" width="%d" height="60" rx="10"/><text x="%d" y="%d">%s</text></g>' % (cls, x, y, w, x + w / 2, y + 40, label)
-    badge = lambda cls, x, y, w, label: '<g class="bd %s"><rect x="%d" y="%d" width="%d" height="22" rx="11"/><text x="%d" y="%d">%s</text></g>' % (cls, x - w / 2, y, w, x, y + 15, label)
+    task = lambda cls, x, y, w, label: '<g class="task %s"><rect x="%d" y="%d" width="%d" height="60" rx="10"/><text x="%d" y="%d">%s</text></g>' % (cls, x, y, w, x + w / 2, y + 40, _(label))
+
+    def badge(cls, x, y, w, label):
+        label = _(label)
+        w = max(w, round(26 + 6.9 * len(label)))  # het label past ook in een langere vertaling
+        return '<g class="bd %s"><rect x="%d" y="%d" width="%d" height="22" rx="11"/><text x="%d" y="%d">%s</text></g>' % (cls, x - w / 2, y, w, x, y + 15, label)
     person = '<g class="mk m0"><circle cx="166" cy="87" r="2.8"/><path d="M161 96c0-3.4 2.2-4.8 5-4.8s5 1.4 5 4.8"/></g>'
     gear = lambda x, y: '<g class="m7"><circle cx="%d" cy="%d" r="3"/><path d="M%d %dv-3M%d %dv3M%d %dh-3M%d %dh3M%d %dl-2-2M%d %dl2 2M%d %dl-2 2M%d %dl2-2"/></g>' % (
         x, y, x, y - 5, x, y + 5, x - 5, y, x + 5, y, x - 3.6, y - 3.6, x + 3.6, y + 3.6, x - 3.6, y + 3.6, x + 3.6, y - 3.6)
-    svg = ('<svg class="bp" viewBox="0 0 1000 370" role="img" aria-label="Voorbeeld van een proces in BPMN: formulier invullen, overtypen, controleren, akkoord en verwerken">'
-           '<rect class="pool" x="10" y="24" width="980" height="326" rx="12"/><path class="pool" d="M46 24v326M10 187h980"/>'
-           '<text class="lane" transform="translate(33 106) rotate(-90)" text-anchor="middle">Werkvloer</text>'
-           '<text class="lane" transform="translate(33 268) rotate(-90)" text-anchor="middle">Kantoor</text>'
-           '<text class="vb" x="988" y="15" text-anchor="end">Voorbeeld</text>'
-           '<g class="g g1"><circle class="ev" cx="90" cy="105" r="15"/><path class="fl" d="M105 105H140"/>' + ah(149, 105)
+    svg = ('<svg class="bp" viewBox="0 0 1000 370" role="img" aria-label="%s">' % _('Voorbeeld van een proces in BPMN: formulier invullen, overtypen, controleren, akkoord en verwerken')
+           + '<rect class="pool" x="10" y="24" width="980" height="326" rx="12"/><path class="pool" d="M46 24v326M10 187h980"/>'
+           + '<text class="lane" transform="translate(33 106) rotate(-90)" text-anchor="middle">%s</text>' % _('Werkvloer')
+           + '<text class="lane" transform="translate(33 268) rotate(-90)" text-anchor="middle">%s</text>' % _('Kantoor')
+           + '<text class="vb" x="988" y="15" text-anchor="end">%s</text>' % _('Voorbeeld')
+           + '<g class="g g1"><circle class="ev" cx="90" cy="105" r="15"/><path class="fl" d="M105 105H140"/>' + ah(149, 105)
            + task('tA', 150, 75, 140, 'Formulier invullen') + person + '</g>'
-           '<g class="g g2"><path class="fl" d="M220 135V265H310"/>' + ah(319, 265) + task('tB', 320, 235, 140, 'Overtypen') + gear(337, 249)
+           + '<g class="g g2"><path class="fl" d="M220 135V265H310"/>' + ah(319, 265) + task('tB', 320, 235, 140, 'Overtypen') + gear(337, 249)
            + '<path class="fl" d="M460 265H490"/>' + ah(499, 265) + task('tC', 500, 235, 140, 'Controleren') + gear(517, 249) + '</g>'
-           '<g class="g g3"><path class="fl" d="M640 265H674"/>' + ah(683, 265)
-           + '<path class="gw" d="M710 238l27 27-27 27-27-27z"/><path class="mk" d="M702 257l16 16M718 257l-16 16"/><text class="sm" x="710" y="312">Akkoord?</text>'
-           '<path class="fl loop" d="M710 238V207H390V226"/><path class="ah loopa" d="M390 235l-4.5-9h9z"/><text class="sm nee" x="726" y="224">nee</text>'
-           '<path class="fl" d="M737 265H770"/>' + ah(779, 265) + '<text class="sm" x="756" y="257">ja</text>'
+           + '<g class="g g3"><path class="fl" d="M640 265H674"/>' + ah(683, 265)
+           + '<path class="gw" d="M710 238l27 27-27 27-27-27z"/><path class="mk" d="M702 257l16 16M718 257l-16 16"/><text class="sm" x="710" y="312">%s</text>' % _('Akkoord?')
+           + '<path class="fl loop" d="M710 238V207H390V226"/><path class="ah loopa" d="M390 235l-4.5-9h9z"/><text class="sm nee" x="726" y="224">%s</text>' % _('nee')
+           + '<path class="fl" d="M737 265H770"/>' + ah(779, 265) + '<text class="sm" x="756" y="257">%s</text>' % _('ja')
            + task('tD', 780, 235, 130, 'Verwerken') + '<path class="fl" d="M910 265H932"/>' + ah(941, 265) + '<circle class="ev end" cx="956" cy="265" r="13"/></g>'
            + badge('b4', 390, 304, 82, 'handwerk') + badge('b5', 550, 196, 96, 'dubbel werk') + badge('b6', 570, 304, 82, 'wachttijd')
            + '<circle class="tok" r="7"/></svg>')
-    phs = '<div class="phs rv" role="group" aria-label="Fasen">' + ''.join(
-        '<button type="button" aria-pressed="false"><i>%d</i>%s</button>' % (i + 1, n) for i, n in enumerate(['In kaart brengen', 'Kiezen wat past', 'Bouwen en overdragen'])) + '</div>'
+    phs = '<div class="phs rv" role="group" aria-label="%s">' % _('Fasen') + ''.join(
+        '<button type="button" aria-pressed="false"><i>%d</i>%s</button>' % (i + 1, _(n)) for i, n in enumerate(fasen)) + '</div>'
     return (phs + '<div class="bpbox rv" id="bpbox" data-steps=\'%s\'><div class="bpscroll">%s</div>'
-            '<div class="bpcap" aria-live="polite"><div class="num">1</div><div class="tx"><b>In kaart brengen</b><span>Elke stap krijgt een plek: wie doet wat en waar?</span></div></div>'
-            '<div class="bpbar"></div></div>' % (json.dumps(steps, ensure_ascii=False).replace("'", '&#39;'), svg))
+            '<div class="bpcap" aria-live="polite"><div class="num">1</div><div class="tx"><b>%s</b><span>%s</span></div></div>'
+            '<div class="bpbar"></div></div>' % (json.dumps(steps, ensure_ascii=False).replace("'", '&#39;'), svg, steps[0]['h'], steps[0]['t']))
 
 
 def fund():
     rows = [('c1', 'lamp', 'Slimmer', 'Systemen die met elkaar praten'), ('c2', 'meter', 'Efficiënter', 'Werk dat niet ligt te wachten'),
             ('c3', 'schild', 'Veiliger', 'Privacy en gegevens beschermd')]
-    return ('<div class="fnd rv"><div class="fl">' + ''.join('<div class="fc %s">%s<div><b>%s</b><span>%s</span></div></div>' % (c, ic(k, True), b, s) for c, k, b, s in rows)
+    return ('<div class="fnd rv"><div class="fl">' + ''.join('<div class="fc %s">%s<div><b>%s</b><span>%s</span></div></div>' % (c, ic(k, True), _(b), _(s)) for c, k, b, s in rows)
             + '</div><svg class="fs" viewBox="0 0 200 300" aria-hidden="true"><path pathLength="100" d="M4 44C100 44 90 150 150 150" stroke="#38BDF8"/>'
             '<path pathLength="100" d="M4 256C100 256 90 150 150 150" style="stroke:var(--mk)"/><path pathLength="100" d="M4 150H176" stroke="#0284C7"/>'
             '<polygon points="172,136 198,150 172,164" style="fill:var(--mk)"/></svg>'
-            '<div class="fr"><small>Uw bedrijfsproces</small><b>Eén proces dat op alle drie klopt</b></div></div>')
+            + '<div class="fr"><small>%s</small><b>%s</b></div></div>' % (_('Uw bedrijfsproces'), _('Eén proces dat op alle drie klopt')))
 
 
 CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.2 12.2 2.6 2.6 5-5.2"/></svg>'
@@ -367,22 +400,24 @@ CHK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"
 
 def pdemo(terug=False):
     lijn = '<div class="pline%s"><i></i></div>'
-    h = ('<div class="pdemo rv"><span class="vb">Voorbeeld</span>'
-         '<div class="pm"><small>Medewerker typt</small>Vat de brief van <mark class="nm">Johanna de Vries</mark> samen.</div>'
+    naam = '<mark class="nm">Johanna de Vries</mark>'   # verzonnen naam
+    bericht = lambda wie, tekst: '<div class="pm"><small>%s</small>%s</div>' % (_(wie), tekst)
+    h = ('<div class="pdemo rv"><span class="vb">%s</span>' % _('Voorbeeld')
+         + bericht('Medewerker typt', _('Vat de brief van %s samen.') % naam)
          + lijn % '' + '<div class="pshield"><svg viewBox="0 0 24 24" aria-hidden="true">%s</svg></div>' % I['slot'] + lijn % ' l2'
-         + '<div class="pm"><small>AI ontvangt</small>Vat de brief van <mark class="ph">[PERSOON]</mark> samen.</div>')
+         + bericht('AI ontvangt', _('Vat de brief van %s samen.') % ('<mark class="ph">%s</mark>' % _('[PERSOON]'))))
     if terug:
-        h += lijn % ' l2' + '<div class="pm"><small>Medewerker leest</small><mark class="nm">Johanna de Vries</mark> vraagt om uitstel van betaling.</div>'
+        h += lijn % ' l2' + bericht('Medewerker leest', _('%s vraagt om uitstel van betaling.') % naam)
     return h + '</div>'
 
 
 def priv(titel='AI gebruiken met minder privacyrisico', punten=None, link=True, terug=False):
     punten = punten or ['Welke gegevens gaan in welke AI-tool?', 'Wie ziet welke gegevens en is dat nodig?',
                         'Herkende persoonsgegevens vervangen voordat een vraag weggaat']
-    go = '<a class="go rv" href="/projecten/privacylaag/">Bekijk de privacylaag %s</a>' % ARROW if link else ''
-    return ('<section class="sec priv"><div class="wrap pgrid"><div><p class="eyebrow rv">%sPrivacy &amp; dataveiligheid</p>'
+    go = '<a class="go rv" href="%s">%s %s</a>' % (href('projecten/privacylaag/'), _('Bekijk de privacylaag'), ARROW) if link else ''
+    return ('<section class="sec priv"><div class="wrap pgrid"><div><p class="eyebrow rv">%s%s</p>'
             '<h2 class="rv">%s</h2><ul class="plist rv">%s</ul>%s</div>%s</div></section>\n'
-            % (EYE, titel, ''.join('<li>%s<span>%s</span></li>' % (CHK, t) for t in punten), go, pdemo(terug)))
+            % (EYE, _('Privacy &amp; dataveiligheid'), _(titel), ''.join('<li>%s<span>%s</span></li>' % (CHK, _(t)) for t in punten), go, pdemo(terug)))
 
 
 def momenten():
@@ -401,7 +436,7 @@ def momenten():
             (v_trans, 'Transitie', 'Een verandering die tijdelijk extra leiding vraagt.'),
             (v_vac, 'Leiderschapsvacuüm', 'Een stoel die tijdelijk leeg is.')]
     return '<div class="moms">' + ''.join(
-        '<article class="mom rv"><div class="vis">%s</div><div class="mb"><span class="nr">0%d</span><h3>%s</h3><p>%s</p></div></article>' % (v, i + 1, t, speelt)
+        '<article class="mom rv"><div class="vis">%s</div><div class="mb"><span class="nr">0%d</span><h3>%s</h3><p>%s</p></div></article>' % (v, i + 1, _(t), _(speelt))
         for i, (v, t, speelt) in enumerate(rows)) + '</div>'
 
 
@@ -409,7 +444,7 @@ def sturing():
     box = lambda x: '<rect x="%d" y="18" width="46" height="30" rx="8" style="stroke:var(--mk);fill:var(--bg)" stroke-width="2"/>' % x
     v_ops = ('<svg class="stv s-o" viewBox="0 0 250 66" aria-hidden="true"><path d="M30 33h190" stroke="var(--line)" stroke-width="2"/>'
              + box(6) + box(102) + box(198) + '<circle class="dot" cx="42" cy="33" r="5.5" fill="#38BDF8"/></svg>')
-    pil = lambda x, t: ('<rect x="%d" y="18" width="70" height="30" rx="15" stroke="#0284C7" stroke-width="2" fill="rgba(2,132,199,0)"/><text x="%d" y="37">%s</text>' % (x, x + 35, t))
+    pil = lambda x, t: ('<rect x="%d" y="18" width="70" height="30" rx="15" stroke="#0284C7" stroke-width="2" fill="rgba(2,132,199,0)"/><text x="%d" y="37">%s</text>' % (x, x + 35, _(t)))
     v_fin = ('<svg class="stv s-f" viewBox="0 0 250 66" aria-hidden="true"><path d="M70 33h30M160 33h30" stroke="var(--line)" stroke-width="2"/>'
              + pil(4, 'Order') + pil(90, 'Factuur') + pil(176, 'Betaling') + '</svg>')
     v_dat = ('<svg class="stv s-d" viewBox="0 0 250 66" aria-hidden="true"><path d="M10 6v52h232" stroke="var(--line)" stroke-width="2"/>'
@@ -420,25 +455,30 @@ def sturing():
             ('bon', 'Finance &amp; Order-to-Cash', v_fin, ['Snellere facturatie', 'Minder openstaande posten', 'Gezondere cashflow']),
             ('staven', 'Data &amp; sturing', v_dat, ['Financiële analyses', 'Heldere dashboards', 'Sturen op feiten'])]
     return ('<div class="st rv">' + ''.join(
-        '<div class="stc"><div class="sth">%s<b>%s</b></div>%s<ul>%s</ul></div>' % (ic(k, True), t, vis, ''.join('<li>%s%s</li>' % (v, x) for x in pts))
+        '<div class="stc"><div class="sth">%s<b>%s</b></div>%s<ul>%s</ul></div>' % (ic(k, True), _(t), vis, ''.join('<li>%s%s</li>' % (v, _(x)) for x in pts))
         for k, t, vis, pts in cols)
-        + '<a class="stf" href="/ai-consultancy/"><span><svg viewBox="0 0 24 24" aria-hidden="true">%s</svg>Automatiseren waar het loont</span><span class="go">AI-consultancy %s</span></a></div>' % (I['bliksem'], ARROW))
+        + '<a class="stf" href="%s"><span><svg viewBox="0 0 24 24" aria-hidden="true">%s</svg>%s</span><span class="go">%s %s</span></a></div>'
+        % (href('ai-consultancy/'), I['bliksem'], _('Automatiseren waar het loont'), _('AI-consultancy'), ARROW))
 
 
-WERKWIJZE = flow([('gesprek', 'Kennismaking', '30 minuten, vrijblijvend'), ('zoek', 'Analyse', 'Organisatie, processen, knelpunten'),
-                  ('bliksem', 'Uitvoering', 'Sturen op concrete doelen'), ('wissel', 'Overdracht', 'Aan opvolger of team'),
-                  ('terug', 'Reflectie', 'Samen terugblikken')], 10)
+def werkwijze():
+    return flow([('gesprek', 'Kennismaking', '30 minuten, vrijblijvend'), ('zoek', 'Analyse', 'Organisatie, processen, knelpunten'),
+                 ('bliksem', 'Uitvoering', 'Sturen op concrete doelen'), ('wissel', 'Overdracht', 'Aan opvolger of team'),
+                 ('terug', 'Reflectie', 'Samen terugblikken')], 10)
 
-LICHT = ('<div class="licht rv"><div style="--c:#16a34a"><i></i><div><b>Groen</b><span>Mag</span></div></div>'
-         '<div style="--c:#d97706"><i></i><div><b>Oranje</b><span>Alleen in de goedgekeurde omgeving</span></div></div>'
-         '<div style="--c:#dc2626"><i></i><div><b>Rood</b><span>Nooit</span></div></div></div>')
+
+def licht():
+    rij = lambda kleur, naam, regel: '<div style="--c:%s"><i></i><div><b>%s</b><span>%s</span></div></div>' % (kleur, _(naam), _(regel))
+    return ('<div class="licht rv">' + rij('#16a34a', 'Groen', 'Mag') + rij('#d97706', 'Oranje', 'Alleen in de goedgekeurde omgeving')
+            + rij('#dc2626', 'Rood', 'Nooit') + '</div>')
+
 
 # Een project toevoegen: kopieer een blok. 'soort' komt niet in beeld (Joep wil geen label en overal "Eerst en nu").
-# Verplicht: slug, naam, soort, title, desc, h1, intro, kaart, stations, faq.
-# Naar keuze: eerst + nu (twee rijen), tech (regel met techniek), extra (lijst van (label, html)), na (html onder het blok).
+# Verplicht: slug, slug_en (Engels adres), naam, soort, title, desc, h1, intro, kaart, stations, faq.
+# Naar keuze: eerst + nu (twee rijen), tech (regel met techniek), extra (lijst van (label, functie die html geeft)), na (html onder het blok).
 PROJECTEN = [
  dict(
-  slug='opleverrapport-naar-bestelling', naam='Opleverrapport naar bestelling', soort='Uit de praktijk',
+  slug='opleverrapport-naar-bestelling', slug_en='completion-report-to-order', naam='Opleverrapport naar bestelling', soort='Uit de praktijk',
   title='Opleverrapport automatisch verwerken tot bestelling',
   desc='Projectvoorbeeld: opleverrapporten van monteurs worden automatisch uitgelezen, waarna de bestelling klaarstaat voor de leverancier. Zonder overtypen.',
   h1='Van <em>opleverrapport</em> naar automatische bestelling',
@@ -457,7 +497,7 @@ PROJECTEN = [
   ],
  ),
  dict(
-  slug='documentverwerking-met-ai', naam='Documentverwerking met AI', soort='Oplossing',
+  slug='documentverwerking-met-ai', slug_en='document-processing-with-ai', naam='Documentverwerking met AI', soort='Oplossing',
   title='Documentverwerking met AI: facturen, orders en formulieren zonder overtypen',
   desc='Documentverwerking met AI: facturen, orders en formulieren worden uitgelezen, gecontroleerd en verwerkt. Bij twijfel beslist een medewerker.',
   h1='<em>Documenten</em> verwerken met AI',
@@ -476,7 +516,7 @@ PROJECTEN = [
   ],
  ),
  dict(
-  slug='kennisassistent', naam='Kennisassistent', soort='Oplossing',
+  slug='kennisassistent', slug_en='knowledge-assistant', naam='Kennisassistent', soort='Oplossing',
   title='Kennisassistent: antwoord uit eigen documenten, met bron',
   desc='Een kennisassistent geeft antwoord uit de eigen documenten van de organisatie en noemt de bron. Bestaande rechten blijven gelden.',
   h1='<em>Kennisassistent</em>: antwoord uit eigen documenten',
@@ -495,7 +535,7 @@ PROJECTEN = [
   ],
  ),
  dict(
-  slug='ai-spelregels', naam='AI-spelregels', soort='Oplossing',
+  slug='ai-spelregels', slug_en='ai-ground-rules', naam='AI-spelregels', soort='Oplossing',
   title='AI-spelregels: grip op AI op de werkvloer',
   desc='AI-spelregels voor het MKB: duidelijke afspraken, één goedgekeurde AI-werkplek en medewerkers die AI goed en veilig leren gebruiken.',
   h1='<em>AI-spelregels</em>: grip op AI op de werkvloer',
@@ -503,7 +543,7 @@ PROJECTEN = [
   kaart='Afspraken, één goedgekeurde werkplek en training.',
   stations=[('rapport', 'Spelregels', 'Wat mag en wat niet, in een helder raamwerk'), ('schild', 'AI-werkplek', 'Eén goedgekeurde omgeving met zakelijke accounts'),
             ('link', 'Leverancier', 'Afspraken over waar gegevens blijven'), ('lamp', 'Training', 'AI goed en veilig leren gebruiken')],
-  extra=[('De spelregels', LICHT)],
+  extra=[('De spelregels', licht)],
   eerst=[('ai', 'AI al in gebruik'), ('leeg', 'Geen afspraken')],
   nu=[('rapport', 'Spelregels'), ('schild', 'Eén werkplek'), ('lamp', 'Training')],
   tech=[('schild', 'Zakelijke accounts'), ('link', 'Inloggen met het bestaande account'), ('rapport', 'Afspraken met de leverancier')],
@@ -514,7 +554,7 @@ PROJECTEN = [
   ],
  ),
  dict(
-  slug='privacylaag', naam='Privacylaag voor AI', soort='Oplossing',
+  slug='privacylaag', slug_en='privacy-layer', naam='Privacylaag voor AI', soort='Oplossing',
   title='Privacylaag voor AI: herkende persoonsgegevens vervangen',
   desc='Een privacylaag tussen medewerkers en de AI vervangt herkende persoonsgegevens voordat een vraag weggaat en zet namen in het antwoord weer terug.',
   h1='<em>Privacylaag</em> voor AI',
@@ -540,25 +580,25 @@ PROJECTEN = [
 def project_body(p):
     def row(items):
         ar = '<span class="ar"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>'
-        return '<div class="row">' + ar.join('<div class="it">%s%s</div>' % (ic(k, True), t) for k, t in items) + '</div>'
-    h = '<section class="sec alt tight"><div class="wrap"><span class="lab rv">Zo werkt het</span>' + flow(p['stations'], 10)
-    for lab, html in p.get('extra', []):
-        h += '<span class="lab gap rv">%s</span>%s' % (lab, html)
+        return '<div class="row">' + ar.join('<div class="it">%s%s</div>' % (ic(k, True), _(t)) for k, t in items) + '</div>'
+    h = '<section class="sec alt tight"><div class="wrap"><span class="lab rv">%s</span>' % _('Zo werkt het') + flow(p['stations'], 10)
+    for lab, maak in p.get('extra', []):
+        h += '<span class="lab gap rv">%s</span>%s' % (_(lab), maak())
     if p.get('eerst'):
-        a, b = 'Eerst', 'Nu'
-        h += ('<span class="lab gap rv">%s en %s</span><div class="ba rv"><div class="old"><span class="lab" style="color:var(--muted)">%s</span>%s</div>'
-              '<div class="new"><span class="lab">%s</span>%s</div></div>' % (a, b.lower(), a, row(p['eerst']), b, row(p['nu'])))
+        h += ('<span class="lab gap rv">%s</span><div class="ba rv"><div class="old"><span class="lab" style="color:var(--muted)">%s</span>%s</div>'
+              '<div class="new"><span class="lab">%s</span>%s</div></div>' % (_('Eerst en nu'), _('Eerst'), row(p['eerst']), _('Nu'), row(p['nu'])))
     if p.get('tech'):
-        h += '<span class="lab gap rv">Techniek</span>' + chips(p['tech'])
+        h += '<span class="lab gap rv">%s</span>' % _('Techniek') + chips(p['tech'])
     h += '</div></section>\n'
     if p.get('na'):
         h += p['na']()
     return h
 
 
+# path = het Nederlandse adres, path_en = het Engelse. crumb = (naam, Nederlands pad of None voor de pagina zelf).
 PAGES = [
  dict(
-  path='ai-consultancy/', crumb=['AI-consultancy'],
+  path='ai-consultancy/', path_en='en/ai-consultancy/', crumb=[('AI-consultancy', None)],
   title='AI-consultancy voor het MKB', service='AI-consultancy',
   desc='AI-consultancy voor het MKB: eerst in kaart waar handwerk, dubbel werk en wachttijd zitten. Dan kiezen wat past: AI, een koppeling of een stap schrappen.',
   h1='<em>AI-consultancy</em> voor het MKB',
@@ -573,13 +613,14 @@ PAGES = [
    + sec('Fundament', 'De drie fundaties', fund())
    + priv()
    + sec('Projecten', 'De werking in beeld', '<div class="tiles t3">' + ''.join(
-         '<a class="tile rv" href="/projecten/%s/">%s<b>%s</b><span>%s</span><span class="go">Bekijk de werking %s</span></a>' % (p['slug'], ic(p.get('icoon', p['stations'][0][0]), True), p['naam'], p['kaart'], ARROW)
+         '<a class="tile rv" href="%s">%s<b>%s</b><span>%s</span><span class="go">%s %s</span></a>'
+         % (href('projecten/%s/' % p['slug']), ic(p.get('icoon', p['stations'][0][0]), True), _(p['naam']), _(p['kaart']), _('Bekijk de werking'), ARROW)
          for p in PROJECTEN) + '</div>')
-   + sec('Werkwijze', 'Van eerste gesprek tot overdracht', WERKWIJZE, alt=True)
+   + sec('Werkwijze', 'Van eerste gesprek tot overdracht', werkwijze(), alt=True)
   ),
  ),
  dict(
-  path='interim-management/', crumb=['Interim-management'],
+  path='interim-management/', path_en='en/interim-management/', crumb=[('Interim-management', None)],
   title='Interim-management voor het MKB', service='Interim-management',
   desc='Interim-management voor het MKB: tijdelijke leiding bij groei, transitie of een leiderschapsvacuüm. Koers bepalen, verantwoordelijkheid nemen en een sterkere organisatie overdragen.',
   h1='<em>Interim-management</em> voor het MKB',
@@ -592,83 +633,103 @@ PAGES = [
   body=lambda: (
    sec('Wanneer', 'Drie momenten', momenten(), alt=True)
    + sec('Sturing', 'Waar op gestuurd wordt', sturing())
-   + sec('Werkwijze', 'Van eerste gesprek tot overdracht', WERKWIJZE, alt=True)
+   + sec('Werkwijze', 'Van eerste gesprek tot overdracht', werkwijze(), alt=True)
   ),
  ),
  dict(
-  path='projecten/', crumb=['Projecten'],
+  path='projecten/', path_en='en/projects/', crumb=[('Projecten', None)],
   title='Projecten', service=None,
   desc='Projecten en oplossingen van Verstappe Interim &amp; Consultancy, elk met een visuele uitleg van de werking.',
   h1='<em>Projecten</em>', intro='Elk project met de werking in beeld.', faq=[], pj=True,
   body=lambda: '<section class="sec alt tight"><div class="wrap">' + ''.join(
-      '<article class="pblock rv"><h2>%s</h2><p>%s</p>%s<a class="go" href="/projecten/%s/">Bekijk het hele project %s</a></article>'
-      % (p['naam'], p['intro'], flow(p['stations'], 10), p['slug'], ARROW)
+      '<article class="pblock rv"><h2>%s</h2><p>%s</p>%s<a class="go" href="%s">%s %s</a></article>'
+      % (_(p['naam']), _(p['intro']), flow(p['stations'], 10), href('projecten/%s/' % p['slug']), _('Bekijk het hele project'), ARROW)
       for p in PROJECTEN) + '</div></section>\n',
  ),
-] + [dict(path='projecten/%s/' % p['slug'], crumb=['<a href="/projecten/">Projecten</a>', p['naam']], title=p['title'], service=None,
-          desc=p['desc'], h1=p['h1'], intro=p['intro'], faq=p['faq'], pj=True, body=(lambda p=p: project_body(p))) for p in PROJECTEN]
+] + [dict(path='projecten/%s/' % p['slug'], path_en='en/projects/%s/' % p['slug_en'], crumb=[('Projecten', 'projecten/'), (p['naam'], None)],
+          title=p['title'], service=None, desc=p['desc'], h1=p['h1'], intro=p['intro'], faq=p['faq'], pj=True,
+          body=(lambda p=p: project_body(p))) for p in PROJECTEN]
+
+PAD_EN = {p['path']: p['path_en'] for p in PAGES}
+SITE = 'https://verstappe.com'
 
 
 def plain(t):
-    return re.sub(r'<[^>]+>', '', t).replace('&amp;', '&')
+    return re.sub(r'<[^>]+>', '', t).replace('&amp;', '&').replace('&#39;', "'")
 
 
 def build(p):
-    url = 'https://verstappe.com/' + p['path']
-    full = p['title'] + ' | Verstappe Interim &amp; Consultancy'
-    h = head
-    h = re.sub(r'<title>.*?</title>', '<title>%s</title>' % full, h, flags=re.S)
-    h = re.sub(r'<meta name="description" content="[^"]*">', '<meta name="description" content="%s">' % p['desc'], h)
-    h = re.sub(r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="%s">' % p['title'], h)
-    h = re.sub(r'<meta property="og:description" content="[^"]*">', '<meta property="og:description" content="%s">' % p['desc'], h)
-    h = h.replace('<meta property="og:url" content="https://verstappe.com/nl/">', '<meta property="og:url" content="%s">' % url)
-    h = h.replace('<link rel="canonical" href="https://verstappe.com/nl/">', '<link rel="canonical" href="%s">' % url)
+    b = BRON[TAAL]
+    pad = p['path'] if TAAL == 'nl' else p['path_en']
+    url, url_nl, url_en = SITE + '/' + pad, SITE + '/' + p['path'], SITE + '/' + p['path_en']
+    title, desc = _(p['title']), _(p['desc'])
+    h = b['head']
+    h = re.sub(r'<title>.*?</title>', lambda m: '<title>%s | Verstappe Interim &amp; Consultancy</title>' % title, h, flags=re.S)
+    h = re.sub(r'<meta name="description" content="[^"]*">', lambda m: '<meta name="description" content="%s">' % desc, h)
+    h = re.sub(r'<meta property="og:title" content="[^"]*">', lambda m: '<meta property="og:title" content="%s">' % title, h)
+    h = re.sub(r'<meta property="og:description" content="[^"]*">', lambda m: '<meta property="og:description" content="%s">' % desc, h)
+    h = re.sub(r'<meta property="og:url" content="[^"]*">', '<meta property="og:url" content="%s">' % url, h)
     h = re.sub(r'<link rel="alternate" hreflang="[^"]*" href="[^"]*">\n', '', h)
+    # elke pagina wijst naar zichzelf en naar dezelfde pagina in de andere taal
+    assert len(re.findall(r'<link rel="canonical" href="[^"]*">', h)) == 1, 'canonical niet gevonden'
+    h = re.sub(r'<link rel="canonical" href="[^"]*">',
+               '<link rel="canonical" href="%s">\n<link rel="alternate" hreflang="nl" href="%s">\n<link rel="alternate" hreflang="en" href="%s">\n'
+               '<link rel="alternate" hreflang="x-default" href="%s">' % (url, url_nl, url_en, url_nl), h)
     h = re.sub(r'<script type="application/ld\+json">.*?</script>\n?', '', h, flags=re.S)
     k = h.rindex('</style>')
     h = h[:k] + CSS + h[k:]
 
-    crumbs = [{'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://verstappe.com/'}]
-    for i, n in enumerate(p['crumb']):
-        it = {'@type': 'ListItem', 'position': i + 2, 'name': plain(n)}
-        m = re.search(r'href="([^"]+)"', n)
-        if m:
-            it['item'] = 'https://verstappe.com' + m.group(1)
-        if i == len(p['crumb']) - 1:
-            it['item'] = url
-        crumbs.append(it)
-    graph = [{'@type': 'WebPage', '@id': url + '#pagina', 'url': url, 'name': plain(p['title']), 'description': plain(p['desc']), 'inLanguage': 'nl',
-              'author': {'@id': 'https://verstappe.com/#joep'}, 'publisher': {'@id': 'https://verstappe.com/#bedrijf'}},
+    home = href('')
+    crumbs = [{'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': SITE + ('/' if TAAL == 'nl' else home)}]
+    for i, (naam, cpad) in enumerate(p['crumb']):
+        crumbs.append({'@type': 'ListItem', 'position': i + 2, 'name': plain(_(naam)), 'item': (SITE + href(cpad)) if cpad else url})
+    graph = [{'@type': 'WebPage', '@id': url + '#pagina', 'url': url, 'name': plain(title), 'description': plain(desc), 'inLanguage': TAAL,
+              'author': {'@id': SITE + '/#joep'}, 'publisher': {'@id': SITE + '/#bedrijf'}},
              {'@type': 'BreadcrumbList', 'itemListElement': crumbs}]
     if p['service']:
-        graph.append({'@type': 'Service', 'name': p['service'], 'serviceType': p['service'], 'description': plain(p['desc']),
-                      'provider': {'@id': 'https://verstappe.com/#bedrijf'}, 'areaServed': {'@type': 'Country', 'name': 'Nederland'}, 'url': url})
+        graph.append({'@type': 'Service', 'name': _(p['service']), 'serviceType': _(p['service']), 'description': plain(desc),
+                      'provider': {'@id': SITE + '/#bedrijf'}, 'areaServed': {'@type': 'Country', 'name': _('Nederland')}, 'url': url})
     h += '<script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': graph}, ensure_ascii=False) + '</script>\n'
+
+    deel = '/' + '/'.join(pad.split('/')[:1 if TAAL == 'nl' else 2]) + '/'
+    assert b['top'].count('<a class="l" href="%s">' % deel) == 1, 'menu-item niet gevonden: ' + deel
 
     def fix(t):
         t = t.replace('../img/', '/img/')
-        t = t.replace('href="#top" class="brand"', 'href="/nl/" class="brand"')
+        t = t.replace('href="privacy.html"', 'href="/en/privacy.html"')  # de Engelse homepage linkt relatief
+        t = t.replace('href="#top" class="brand"', 'href="%s" class="brand"' % home)
         for a in ('expertise', 'werkwijze', 'over-mij', 'samenwerkingen'):
-            t = t.replace('href="#%s"' % a, 'href="/nl/#%s"' % a)
+            t = t.replace('href="#%s"' % a, 'href="%s#%s"' % (home, a))
         # hoofdmenu: de huidige pagina markeren
-        t = t.replace('<a class="l" href="/nl/" aria-current="page">', '<a class="l" href="/nl/">')
-        deel = '/' + p['path'].split('/')[0] + '/'
+        t = t.replace('<a class="l" href="%s" aria-current="page">' % home, '<a class="l" href="%s">' % home)
         t = t.replace('<a class="l" href="%s">' % deel, '<a class="l" href="%s" aria-current="%s">' % (deel, 'page' if len(p['crumb']) == 1 else 'true'))
+        # taalknop: naar dezelfde pagina in de andere taal
+        t = t.replace('<a class="l lang" href="%s"' % ('/en/' if TAAL == 'nl' else '/nl/'), '<a class="l lang" href="/%s"' % (p['path_en'] if TAAL == 'nl' else p['path']))
         return t
-    crumb = ('<p class="crumb rv"><a href="/nl/">Home</a>' + ''.join(' › ' + n for n in p['crumb']) + '</p>') if len(p['crumb']) > 1 else ''
-    tag = ('<span class="tag rv">%s</span>' % p['tag']) if p.get('tag') else ''
-    hero = ('<section class="hero sub%s" id="top"><div class="grid"></div><div class="wrap">%s%s<h1 id="h1">%s</h1><p class="rv">%s</p>'
-            '<div class="ctas rv"><a class="btn btn-primary mag" href="#agenda">Plan een kennismaking %s</a></div></div></section>\n'
-            % (' pj' if p.get('pj') else '', crumb, ('<div>%s</div>' % tag) if tag else '', p['h1'], p['intro'], ARROW))
+    crumb = ''
+    if len(p['crumb']) > 1:
+        crumb = ('<p class="crumb rv"><a href="%s">Home</a>' % home
+                 + ''.join(' › ' + (('<a href="%s">%s</a>' % (href(cpad), _(naam))) if cpad else _(naam)) for naam, cpad in p['crumb']) + '</p>')
+    hero = ('<section class="hero sub%s" id="top"><div class="grid"></div><div class="wrap">%s<h1 id="h1">%s</h1><p class="rv">%s</p>'
+            '<div class="ctas rv"><a class="btn btn-primary mag" href="#agenda">%s %s</a></div></div></section>\n'
+            % (' pj' if p.get('pj') else '', crumb, _(p['h1']), _(p['intro']), _('Plan een kennismaking'), ARROW))
     main = p['body']()
     if p['faq']:
-        main += ('<section class="fqs"><div class="wrap"><details class="fq" id="vragen"><summary>Veelgestelde vragen<i>%d</i>'
-                 '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>%s</details></div></section>\n' % (len(p['faq']), faq(p['faq'])))
-    out = h + '</head>' + fix(top) + '<main>\n' + hero + main + '</main>\n' + fix(contact) + menu_js + PAGE_JS + consent + touch_js
-    os.makedirs(root + p['path'], exist_ok=True)
-    open(root + p['path'] + 'index.html', 'w', encoding='utf-8', newline='\n').write(out)
-    print('gemaakt:', p['path'])
+        main += ('<section class="fqs"><div class="wrap"><details class="fq" id="%s"><summary>%s<i>%d</i>'
+                 '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>%s</details></div></section>\n'
+                 % ('vragen' if TAAL == 'nl' else 'questions', _('Veelgestelde vragen'), len(p['faq']), faq(p['faq'])))
+    out = h + '</head>' + fix(b['top']) + '<main>\n' + hero + main + '</main>\n' + fix(b['contact']) + b['menu_js'] + PAGE_JS + b['consent'] + b['touch_js']
+    os.makedirs(root + pad, exist_ok=True)
+    open(root + pad + 'index.html', 'w', encoding='utf-8', newline='\n').write(out)
+    print('gemaakt:', pad)
 
 
-for p in PAGES:
-    build(p)
+for TAAL in ('nl', 'en'):
+    for p in PAGES:
+        build(p)
+
+if ONTBREEKT:
+    print('\nGEEN ENGELSE TEKST VOOR (zet ze in _tools/paginas_en.py):')
+    for t in ONTBREEKT:
+        print('  ' + t)
+    sys.exit(1)

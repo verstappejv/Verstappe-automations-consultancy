@@ -12,11 +12,11 @@ T=[
 ('<meta property="og:url" content="https://verstappe.com/nl/">','<meta property="og:url" content="https://verstappe.com/en/">'),
 ('<link rel="canonical" href="https://verstappe.com/nl/">','<link rel="canonical" href="https://verstappe.com/en/">'),
 ('aria-label="Naar boven"','aria-label="Back to top"'),
-# Menu: de Engelse homepage houdt de ankerlinks tot de losse pagina's ook in het Engels bestaan.
-('<a class="l" href="/nl/" aria-current="page">Home</a>','<a class="l" href="#expertise">Expertise</a>'),
-('<a class="l" href="/ai-consultancy/">AI-consultancy</a>','<a class="l" href="#werkwijze">Approach</a>'),
-('<a class="l" href="/interim-management/">Interim-management</a>','<a class="l" href="#over-mij">About</a>'),
-('<a class="l" href="/projecten/">Projecten</a>','<a class="l" href="#samenwerkingen">Partners</a>'),
+# Menu: de Engelse homepage wijst naar de Engelse pagina's (gebouwd door maak_paginas.py).
+('<a class="l" href="/nl/" aria-current="page">Home</a>','<a class="l" href="/en/" aria-current="page">Home</a>'),
+('<a class="l" href="/ai-consultancy/">AI-consultancy</a>','<a class="l" href="/en/ai-consultancy/">AI consultancy</a>'),
+('<a class="l" href="/interim-management/">Interim-management</a>','<a class="l" href="/en/interim-management/">Interim management</a>'),
+('<a class="l" href="/projecten/">Projecten</a>','<a class="l" href="/en/projects/">Projects</a>'),
 ('</svg></span>Kijk verder</a>','</svg></span>Explore</a>'),
 ('>Plan een kennismaking<','>Book an intro call<'),
 ('>Plan een kennismaking <svg','>Book an intro call <svg'),
