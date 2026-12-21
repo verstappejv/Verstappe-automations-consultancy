@@ -704,7 +704,9 @@ def build(p):
         t = t.replace('<a class="l" href="%s" aria-current="page">' % home, '<a class="l" href="%s">' % home)
         t = t.replace('<a class="l" href="%s">' % deel, '<a class="l" href="%s" aria-current="%s">' % (deel, 'page' if len(p['crumb']) == 1 else 'true'))
         # taalknop: naar dezelfde pagina in de andere taal
-        t = t.replace('<a class="l lang" href="%s"' % ('/en/' if TAAL == 'nl' else '/nl/'), '<a class="l lang" href="/%s"' % (p['path_en'] if TAAL == 'nl' else p['path']))
+        assert t.count('href="/nl/" hreflang="nl"') == t.count('href="/en/" hreflang="en"'), 'taalvlaggetjes niet gevonden'
+        t = t.replace('href="/nl/" hreflang="nl"', 'href="/%s" hreflang="nl"' % p['path'])
+        t = t.replace('href="/en/" hreflang="en"', 'href="/%s" hreflang="en"' % p['path_en'])
         return t
     crumb = ''
     if len(p['crumb']) > 1:

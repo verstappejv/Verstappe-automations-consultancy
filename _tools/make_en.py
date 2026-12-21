@@ -91,7 +91,9 @@ T=[
 ("'Toch hier laden'","'Load here anyway'"),
 ("'Toestaan en hier laden'","'Allow and load here'"),
 ('De agenda laadt pas nadat u toestemming geeft voor de cookies van Cal.com.','The calendar only loads after you consent to cookies from Cal.com.'),
-('<a class="l lang" href="/en/" hreflang="en" lang="en" title="English">EN</a>','<a class="l lang" href="/nl/" hreflang="nl" lang="nl" title="Nederlands">NL</a>'),
+# Taalvlaggetjes: op de Engelse pagina is de Britse vlag de actieve.
+('<a class="fl on" href="/nl/" hreflang="nl" lang="nl" title="Nederlands" aria-label="Nederlands" aria-current="true">','<a class="fl" href="/nl/" hreflang="nl" lang="nl" title="Nederlands" aria-label="Nederlands">'),
+('<a class="fl" href="/en/" hreflang="en" lang="en" title="English" aria-label="English">','<a class="fl on" href="/en/" hreflang="en" lang="en" title="English" aria-label="English" aria-current="true">'),
 ('aria-label="Donkere modus" title="Donkere modus"','aria-label="Dark mode" title="Dark mode"'),
 ('<link rel="alternate" hreflang="x-default" href="https://verstappe.com/nl/">','<link rel="alternate" hreflang="x-default" href="https://verstappe.com/nl/">'),
 ]
