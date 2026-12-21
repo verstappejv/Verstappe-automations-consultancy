@@ -6,34 +6,35 @@ s=open(root+'nl/index.html').read()  # bron: Nederlandse homepage op /nl/
 s=re.sub(r'<script type="application/ld\+json">.*?</script>\n','',s,flags=re.S)
 T=[
 ('<html lang="nl">','<html lang="en">'),
-('<title>Verstappe Interim &amp; Consultancy | Interim leiderschap voor het MKB</title>','<title>Verstappe Interim &amp; Consultancy | Interim leadership for SMEs</title>'),
-('content="Interim leiderschap voor het MKB, versterkt met slimme automatisering: strategie, operations, finance en data."','content="Interim leadership for SMEs, strengthened by smart automation: strategy, operations, finance and data."'),
-('content="Interim leiderschap voor het MKB: strategie, operations, finance &amp; automatisering."','content="Interim leadership for SMEs: strategy, operations, finance &amp; automation."'),
+('<title>Verstappe Interim &amp; Consultancy | AI-consultancy &amp; interim-management voor het MKB</title>','<title>Verstappe Interim &amp; Consultancy | AI consultancy &amp; interim management for SMEs</title>'),
+('content="AI-consultancy en interim-management voor het MKB: bedrijfsprocessen slimmer, efficiënter en veiliger."','content="AI consultancy and interim management for SMEs: smarter, more efficient and safer business processes."'),
+('content="Bedrijfsprocessen slimmer, efficiënter en veiliger. AI-consultancy en interim-management voor het MKB."','content="Smarter, more efficient and safer business processes. AI consultancy and interim management for SMEs."'),
 ('<meta property="og:url" content="https://verstappe.com/nl/">','<meta property="og:url" content="https://verstappe.com/en/">'),
 ('<link rel="canonical" href="https://verstappe.com/nl/">','<link rel="canonical" href="https://verstappe.com/en/">'),
 ('aria-label="Naar boven"','aria-label="Back to top"'),
-('<a class="l" href="#werkwijze">Werkwijze</a>','<a class="l" href="#werkwijze">Approach</a>'),
-('<a class="l" href="#samenwerkingen">Samenwerkingen</a>','<a class="l" href="#samenwerkingen">Partners</a>'),
-('<a class="l" href="#over-mij">Over mij</a>','<a class="l" href="#over-mij">About</a>'),
+# Menu: de Engelse homepage wijst naar de Engelse pagina's (gebouwd door maak_paginas.py).
+('<a class="l" href="/nl/" aria-current="page">Home</a>','<a class="l" href="/en/" aria-current="page">Home</a>'),
+('<a class="l" href="/ai-consultancy/">AI-consultancy</a>','<a class="l" href="/en/ai-consultancy/">AI consultancy</a>'),
+('<a class="l" href="/interim-management/">Interim-management</a>','<a class="l" href="/en/interim-management/">Interim management</a>'),
+('<a class="l" href="/projecten/">Projecten</a>','<a class="l" href="/en/projects/">Projects</a>'),
 ('</svg></span>Kijk verder</a>','</svg></span>Explore</a>'),
 ('>Plan een kennismaking<','>Book an intro call<'),
 ('>Plan een kennismaking <svg','>Book an intro call <svg'),
-('Interim leiderschap, versterkt met','Interim leadership, strengthened by'),
-('>slimme automatisering<','>smart automation<'),
-('Van strategie tot uitvoering: ik geef MKB-bedrijven grip op hun koers, operatie, financiën en data. Ik breng structuur in processen, maak resultaten zichtbaar en automatiseer wat sneller en slimmer kan.','From strategy to execution: I help small and mid-sized businesses get a grip on their direction, operations, finances and data. I bring structure to processes, make results visible and automate what can be done faster and smarter.'),
+('<em>AI-consultancy</em> &amp; interim-management','<em>AI consultancy</em> &amp; interim management'),
+('Ik maak bedrijfsprocessen in het MKB slimmer, efficiënter en veiliger. Met AI waar dat loont en als interim-manager wanneer u tijdelijk iemand aan het roer nodig heeft.','I make business processes in small and mid-sized companies smarter, more efficient and safer. With AI where it pays off and as an interim manager when you temporarily need someone at the helm.'),
 ('</svg> Stuur een e-mail</a>','</svg> Send an email</a>'),
 ('>Waar ik het verschil maak<','>Where I make the difference<'),
-('>Strategie &amp; koers<','>Strategy &amp; direction<'),
-('Een heldere koers bepalen en die vertalen naar concrete doelen, prioriteiten en een plan dat de organisatie ook echt uitvoert.','Setting a clear direction and translating it into concrete goals, priorities and a plan the organisation actually executes.'),
 ('>Operations &amp; procesinrichting<','>Operations &amp; process design<'),
 ('Heldere workflows, duidelijke verantwoordelijkheden en een operatie die voorspelbaar draait. Ik breng structuur waar het nu op mensen en losse lijstjes leunt.','Clear workflows, clear responsibilities and operations that run predictably. I bring structure where things now rely on individuals and loose lists.'),
 ('Van order tot betaling zonder ruis: snellere facturatie, minder openstaande posten en een gezondere cashflow. Ik stroomlijn en automatiseer het hele Order-to-Cash-proces.','From order to payment without friction: faster invoicing, fewer outstanding receivables and healthier cash flow. I streamline and automate the entire Order-to-Cash process.'),
 ('>Data &amp; sturing<','>Data &amp; steering<'),
 ('Financiële analyses en heldere dashboards die laten zien waar het geld verdiend en verloren wordt, zodat de directie stuurt op feiten in plaats van onderbuikgevoel.','Financial analyses and clear dashboards that show where money is made and lost, so management steers on facts instead of gut feeling.'),
-('>Leiderschap in verandering<','>Leadership through change<'),
-('<h3>Automatisering &amp; efficiency</h3>','<h3>Automation &amp; efficiency</h3>'),
-('Tijdelijk aan het roer of als rechterhand van de directie bij groei, transitie of een leiderschapsvacuüm. Ik neem verantwoordelijkheid en draag een sterkere organisatie over.','Temporarily at the helm or as the right hand of management during growth, transition or a leadership gap. I take ownership and hand over a stronger organisation.'),
-('Elke opdracht kijk ik waar handwerk, dubbel werk en wachttijd zitten. Met slimme automatisering en AI-integraties houden teams tijd over voor het werk dat er echt toe doet.','In every assignment I look for manual work, duplicate work and waiting time. With smart automation and AI integrations, teams free up time for the work that really matters.'),
+('<h3>Interim-management</h3>','<h3>Interim management</h3>'),
+('<h3>AI &amp; procesanalyse</h3>','<h3>AI &amp; process analysis</h3>'),
+('<h3>Privacylagen voor AI</h3>','<h3>Privacy layers for AI</h3>'),
+('Een laag tussen uw mensen en de AI vervangt herkende persoonsgegevens voordat een vraag weggaat en zet namen in het antwoord weer terug. Zo gebruikt uw team AI met minder privacyrisico.','A layer between your people and the AI replaces recognised personal data before a question is sent and puts names back in the answer. Your team can use AI with less privacy risk.'),
+('Tijdelijk aan het roer bij groei, transitie of een leiderschapsvacuüm. Ik bepaal met u de koers, neem verantwoordelijkheid en draag een sterkere organisatie over.','Temporarily at the helm during growth, transition or a leadership gap. I set the direction with you, take ownership and hand over a stronger organisation.'),
+('Ik breng in kaart waar handwerk, dubbel werk en wachttijd zitten. Daarna kies ik wat past: AI, een koppeling tussen systemen of een stap die u kunt schrappen.','I map out where manual work, duplicate work and waiting time occur. Then I choose what fits: AI, a link between systems or a step you can drop.'),
 ('</svg>Werkwijze</p>','</svg>Approach</p>'),
 ('>Van eerste gesprek tot blijvend resultaat<','>From first conversation to lasting results<'),
 ('<h3>Kennismaking</h3><p>In een vrijblijvend gesprek bespreken we de situatie en de opgave.</p>','<h3>Introduction</h3><p>In a no-obligation conversation we discuss the situation and the challenge.</p>'),
@@ -98,7 +99,7 @@ miss=[a for a,b in T if a not in s]
 if miss:
     print('MISSING:'); [print(' ',m[:90]) for m in miss]
 for a,b in T: s=s.replace(a,b)
-s=s.replace('https://verstappe.com/img/og.png?v=2','https://verstappe.com/img/og-en.png?v=2')
+s=s.replace('https://verstappe.com/img/og.png?v=4','https://verstappe.com/img/og-en.png?v=4')
 # relative paths (nl/ gebruikt al ../img/; dit vangt eventuele oude img/-paden af)
 s=s.replace('src="img/','src="../img/').replace('href="img/','href="../img/')
 open(root+'en/index.html','w').write(s)
