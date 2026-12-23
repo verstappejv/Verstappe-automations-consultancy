@@ -1,0 +1,82 @@
+WEBVTT
+
+00:00:06.200 --> 00:00:07.410
+Does this sound familiar?
+
+00:00:07.860 --> 00:00:11.050
+Invoices, orders and forms come in every day.
+
+00:00:11.260 --> 00:00:13.430
+Someone types them all over by hand.
+
+00:00:13.500 --> 00:00:14.630
+It takes hours.
+
+00:00:14.920 --> 00:00:17.950
+A typing error only shows up when something goes wrong.
+
+00:00:18.200 --> 00:00:21.210
+The work is not difficult. There is just a lot of it.
+
+00:00:21.340 --> 00:00:23.070
+A PDF or scan arrives.
+
+00:00:23.260 --> 00:00:28.030
+An employee reads it and enters everything into the accounting or order system by hand.
+
+00:00:28.780 --> 00:00:31.870
+My solution is an AI step that reads the document.
+
+00:00:32.080 --> 00:00:34.950
+The model runs locally, within your own organisation.
+
+00:00:35.519 --> 00:00:38.530
+Text recognition takes the text from the PDF or scan.
+
+00:00:38.740 --> 00:00:41.350
+A language model then puts it into fixed fields:
+
+00:00:41.560 --> 00:00:44.930
+supplier, invoice number, date, amount and VAT.
+
+00:00:45.360 --> 00:00:48.670
+Always in the same format, so your system can read it.
+
+00:00:49.120 --> 00:00:50.230
+Then come the checks.
+
+00:00:50.540 --> 00:00:52.970
+Do the amounts add up? Is the supplier known?
+
+00:00:53.180 --> 00:00:56.970
+If the AI is unsure about a field, the document goes to an employee.
+
+00:00:57.140 --> 00:01:00.290
+They see straight away what needs checking. They decide.
+
+00:01:01.100 --> 00:01:03.810
+Approved data goes into your system through an integration.
+
+00:01:04.120 --> 00:01:08.870
+Every step is logged: what the AI read, what was checked and who approved it.
+
+00:01:09.320 --> 00:01:10.930
+What does it bring your organisation?
+
+00:01:11.560 --> 00:01:12.310
+Less typing.
+
+00:01:12.380 --> 00:01:13.450
+Fewer errors.
+
+00:01:13.600 --> 00:01:15.010
+People stay in charge.
+
+00:01:15.260 --> 00:01:17.430
+First the process, then AI.
+
+00:01:18.100 --> 00:01:19.950
+Curious what this could mean for your company?
+
+00:01:20.240 --> 00:01:21.890
+Book an intro call on our website.

@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:06.200 --> 00:00:07.290
+Does this sound familiar?
+
+00:00:07.780 --> 00:00:10.090
+What do employees type into AI chats?
+
+00:00:10.420 --> 00:00:11.870
+Where does that data end up?
+
+00:00:12.020 --> 00:00:13.510
+Can you show what happens to it?
+
+00:00:14.440 --> 00:00:16.869
+This is how the privacy layer works.
+
+00:00:17.160 --> 00:00:20.950
+An employee uploads a file with personal data to an AI chat.
+
+00:00:21.080 --> 00:00:28.170
+Without protection, everything goes along. The name, the citizen service number and the address are then readable at the AI service.
+
+00:00:28.460 --> 00:00:32.269
+With the privacy layer it works differently. It reads along first.
+
+00:00:32.519 --> 00:00:33.949
+The name becomes a code.
+
+00:00:34.060 --> 00:00:36.050
+The citizen service number is removed.
+
+00:00:36.220 --> 00:00:38.190
+The address becomes a code as well.
+
+00:00:38.800 --> 00:00:45.530
+Which code belongs to which name is kept in an encrypted table. Only in working memory. Only for this conversation.
+
+00:00:45.900 --> 00:00:50.690
+The AI, with servers in the EU, sees codes in place of the recognised data.
+
+00:00:50.760 --> 00:00:53.370
+It writes the letter without knowing who it is about.
+
+00:00:53.560 --> 00:00:59.139
+On the way back, the privacy layer puts the names back in. The employee gets a letter that is ready to use.
+
+00:00:59.160 --> 00:01:02.250
+The log only shows numbers and types.
+
+00:01:02.520 --> 00:01:04.110
+No sensitive texts are stored.
+
+00:01:04.660 --> 00:01:09.450
+There is more. Upload documents, transcribe speech and search your own documents.
+
+00:01:09.700 --> 00:01:12.370
+It connects to the AI service you already use.
+
+00:01:12.560 --> 00:01:15.050
+So you use AI and stay in control.
+
+00:01:15.340 --> 00:01:16.910
+Book an intro call on our website.
