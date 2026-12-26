@@ -1,0 +1,28 @@
+# Verstappe Interim & Consultancy
+
+> AI-consultancy en interim-management voor het MKB in Nederland, door Joep Verstappe. Eerst het proces in kaart, dan kiezen wat past: AI, een koppeling tussen systemen of een stap schrappen.
+
+Taal: Nederlands, met een Engelse versie op https://verstappe.com/en/. Contact: joep@verstappe.com. Kennismaken kan via de agenda op elke pagina: 30 minuten, vrijblijvend.
+
+## Diensten
+
+- [AI-consultancy](https://verstappe.com/ai-consultancy/): waar handwerk, dubbel werk en wachttijd zitten en welke oplossing daarbij past
+- [Interim-management](https://verstappe.com/interim-management/): tijdelijke leiding bij groei, transitie of een leiderschapsvacuüm
+
+## Projecten en oplossingen
+
+- [Documentverwerking met AI](https://verstappe.com/projecten/documentverwerking-met-ai/): facturen, orders en formulieren uitlezen, controleren en verwerken; bij twijfel beslist een medewerker
+- [Kennisassistent](https://verstappe.com/projecten/kennisassistent/): antwoord uit de eigen documenten van de organisatie, met bron en met behoud van bestaande rechten
+- [Privacylaag voor AI](https://verstappe.com/projecten/privacylaag/): versleutelt herkende persoonsgegevens voordat een vraag naar een AI-dienst gaat en zet namen in het antwoord terug
+- [AI-spelregels](https://verstappe.com/projecten/ai-spelregels/): afspraken over AI op het werk, één goedgekeurde AI-werkplek en training
+- [Opleverrapport naar bestelling](https://verstappe.com/projecten/opleverrapport-naar-bestelling/): rapporten van monteurs automatisch uitlezen tot een bestelling voor de leverancier
+
+## Kennisbank
+
+- [Artikelen over AI, werk en gegevens](https://verstappe.com/kennis/): korte artikelen met bronvermelding
+
+## English
+
+- [AI consultancy](https://verstappe.com/en/ai-consultancy/)
+- [Interim management](https://verstappe.com/en/interim-management/)
+- [Projects](https://verstappe.com/en/projects/)
