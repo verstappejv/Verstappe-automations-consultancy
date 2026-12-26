@@ -1,0 +1,27 @@
+/* 3D-kaart "Zo werkt het" op de projectpagina's */
+.sec.k3-sec{padding:0}
+.k3{position:relative;max-width:1360px;margin:0 auto;overflow:hidden;padding:56px 28px}
+.k3 canvas,.k3-knoppen,.k3-pauze{display:none}
+.k3 .lab{color:var(--blue)}
+.k3-lijst{margin:22px 0 0;padding-left:22px;display:grid;gap:12px;color:var(--ink);font-size:17px;line-height:1.5}
+.k3-lijst b{display:block}
+.k3.aan{height:600px;padding:0}
+.k3.aan canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.k3.aan .k3-top{position:absolute;left:64px;top:44px;z-index:2;pointer-events:none}
+.k3.aan .k3-lijst{position:absolute;width:1px;height:1px;margin:0;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.k3.aan .k3-knoppen{display:block}
+.k3-stap{margin-top:12px;color:var(--ink)}
+.k3-stap b{display:block;font-size:34px;letter-spacing:-.03em;font-weight:680;line-height:1.15}
+.k3-stap span{display:block;font-size:17px;margin-top:6px;max-width:330px;line-height:1.45}
+.k3-knoppen button,.k3-tag{position:absolute;left:0;top:0;white-space:nowrap;font:600 14px Inter,system-ui,sans-serif}
+.k3-knoppen button{border:0;border-radius:999px;padding:7px 13px;background:#fff;color:#1E3A5F;box-shadow:0 2px 10px rgba(30,58,95,.16);cursor:pointer;transition:background .3s,color .3s}
+.k3.donker .k3-knoppen button{background:rgba(9,22,42,.72);color:#fff;box-shadow:none}
+.k3 .k3-knoppen button.aan,.k3.donker .k3-knoppen button.aan{background:#38BDF8;color:#0A1B30}
+.k3 button:focus-visible{outline:3px solid #38BDF8;outline-offset:3px}
+.k3-tag{pointer-events:none;z-index:3;border-radius:8px;padding:7px 12px;background:#fff;color:#1E3A5F;box-shadow:0 8px 24px rgba(5,15,30,.3)}
+.k3-tag.goud{background:#FFE2AE;color:#5B3A00}
+.k3-tag.groen{background:#B9F0D3;color:#0B4A2C}
+.k3.aan .k3-pauze{position:absolute;left:64px;bottom:40px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid rgba(30,58,95,.22);background:none;color:#1E3A5F;display:grid;place-items:center;cursor:pointer;padding:0}
+.k3.donker .k3-pauze{border-color:rgba(255,255,255,.32);color:#fff}
+.k3-pauze svg{width:16px;height:16px;fill:currentColor}
+@media(max-width:760px){.k3{padding:48px 24px}.k3.aan{height:460px}.k3.aan .k3-top{left:24px;top:36px;right:24px}.k3-stap b{font-size:27px}.k3-stap span{font-size:16px}.k3-knoppen button:not(.aan){display:none}.k3-knoppen button.aan{font-size:12px;padding:5px 10px}.k3-tag{font-size:12px;padding:5px 9px}.k3.aan .k3-pauze{left:20px;bottom:18px}}
