@@ -2,7 +2,12 @@
 
 > AI-consultancy en interim-management voor het MKB in Nederland, door Joep Verstappe. Eerst het proces in kaart, dan kiezen wat past: AI, een koppeling tussen systemen of een stap schrappen.
 
-Taal: Nederlands, met een Engelse versie op https://verstappe.com/en/. Contact: joep@verstappe.com. Kennismaken kan via de agenda op elke pagina: 30 minuten, vrijblijvend.
+Taal: Nederlands, met een Engelse versie op https://verstappe.com/en/. Contact: joep@verstappe.com. Kennismaken kan via de agenda op de homepage of via de contactpagina: 30 minuten, vrijblijvend.
+
+## Over Verstappe
+
+- [Over ons](https://verstappe.com/over-ons/): de missie, het ontstaan uit een vraag uit de markt en wat er kan
+- [Contact](https://verstappe.com/contact/): kennismaking plannen, bellen, WhatsApp, e-mail en LinkedIn
 
 ## Diensten
 
@@ -26,3 +31,5 @@ Taal: Nederlands, met een Engelse versie op https://verstappe.com/en/. Contact: 
 - [AI consultancy](https://verstappe.com/en/ai-consultancy/)
 - [Interim management](https://verstappe.com/en/interim-management/)
 - [Projects](https://verstappe.com/en/projects/)
+- [About us](https://verstappe.com/en/about/)
+- [Contact](https://verstappe.com/en/contact/)
