@@ -24,4 +24,5 @@
 .k3.aan .k3-pauze{position:absolute;left:64px;bottom:40px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid rgba(30,58,95,.22);background:none;color:#1E3A5F;display:grid;place-items:center;cursor:pointer;padding:0}
 .k3.donker .k3-pauze{border-color:rgba(255,255,255,.32);color:#fff}
 .k3-pauze svg{width:16px;height:16px;fill:currentColor}
+.k3-uitleg{padding-bottom:48px}.k3-uitleg .lokt{margin-top:0}
 @media(max-width:760px){.k3{padding:48px 24px}.k3.aan{height:460px}.k3.aan .k3-top{left:24px;top:36px;right:24px}.k3-stap b{font-size:27px}.k3-stap span{font-size:16px}.k3-knoppen button:not(.aan){display:none}.k3-knoppen button.aan{font-size:12px;padding:5px 10px}.k3-tag{font-size:12px;padding:5px 9px}.k3.aan .k3-pauze{left:20px;bottom:18px}}
