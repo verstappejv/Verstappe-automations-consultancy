@@ -616,7 +616,6 @@ PAGES = [
          '<a class="tile rv" href="%s">%s<b>%s</b><span>%s</span><span class="go">%s %s</span></a>'
          % (href('projecten/%s/' % p['slug']), ic(p.get('icoon', p['stations'][0][0]), True), _(p['naam']), _(p['kaart']), _('Bekijk de werking'), ARROW)
          for p in PROJECTEN) + '</div>')
-   + sec('Werkwijze', 'Van eerste gesprek tot overdracht', werkwijze(), alt=True)
   ),
  ),
  dict(
@@ -633,7 +632,6 @@ PAGES = [
   body=lambda: (
    sec('Wanneer', 'Drie momenten', momenten(), alt=True)
    + sec('Sturing', 'Waar op gestuurd wordt', sturing())
-   + sec('Werkwijze', 'Van eerste gesprek tot overdracht', werkwijze(), alt=True)
   ),
  ),
  dict(
