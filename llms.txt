@@ -31,5 +31,6 @@ Taal: Nederlands, met een Engelse versie op https://verstappe.com/en/. Contact: 
 - [AI consultancy](https://verstappe.com/en/ai-consultancy/)
 - [Interim management](https://verstappe.com/en/interim-management/)
 - [Projects](https://verstappe.com/en/projects/)
+- [Knowledge base](https://verstappe.com/en/knowledge/): short articles on AI, work and data, with sources
 - [About us](https://verstappe.com/en/about/)
 - [Contact](https://verstappe.com/en/contact/)
