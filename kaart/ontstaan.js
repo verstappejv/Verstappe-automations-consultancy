@@ -4,7 +4,7 @@ const BL='#0284C7',SK='#38BDF8',LS='#7FD3FA',GR='#22A06B',AM='#F1A93B',N='#1E3A5
 const boog=(a,b,k,h)=>[mix(a[0],b[0],k),mix(a[1],b[1],k),mix(a[2],b[2],k)+Math.sin(k*Math.PI)*h];
 const tus=(t,a,b,f=.4)=>Z(t,a,a+f)*(1-Z(t,b-f,b));
 const donker=k=>k.k.grond==='#2C5480',derde=k=>donker(k)?'#E7ECF3':N,streep=k=>donker(k)?'rgba(255,255,255,.38)':'rgba(30,58,95,.3)';
-const ST=(t,bij)=>[['De vraag','Organisaties willen met AI aan de slag, maar weten niet waar te beginnen en of het veilig kan.'],['Het antwoord','Eerst het proces, dan het gereedschap: AI, een koppeling tussen systemen of een stap schrappen.'],['Vandaag','Analyse, bouw en tijdelijke leiding bij één aanspreekpunt.']].map(([naam,zin],i)=>({naam,zin,t:t[i],bij:bij[i]}));
+const ST=(t,bij)=>[['De vraag','Organisaties willen met AI aan de slag, maar weten niet waar te beginnen en of het veilig kan.'],['Het antwoord','Eerst het proces, dan het gereedschap: AI, een koppeling tussen systemen of een stap schrappen.'],['Vandaag','Analyse, bouw en tijdelijk management bij één aanspreekpunt.']].map(([naam,zin],i)=>({naam,zin,t:t[i],bij:bij[i]}));
 // rond plaatje met een vraagteken of een vinkje, altijd naar de kijker gericht
 const badge=(k,p,r,teken,vul,ink,al=1,voor=1.2)=>{if(al<=.02)return;k.zet(3,k.P(...p)[2]+voor,()=>{const g=k.g,q=k.P(...p),R=r*k.S*Math.min(1,.6+.4*al);g.save();g.globalAlpha=Math.min(1,al);g.shadowColor='rgba(5,15,30,.3)';g.shadowBlur=R*.7;g.shadowOffsetY=R*.2;g.fillStyle=vul;g.beginPath();g.arc(q[0],q[1],R,0,7);g.fill();g.shadowColor='transparent';
  if(teken==='v'){g.strokeStyle=ink;g.lineWidth=R*.26;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(q[0]-R*.42,q[1]+R*.04);g.lineTo(q[0]-R*.1,q[1]+R*.36);g.lineTo(q[0]+R*.44,q[1]-R*.3);g.stroke()}
@@ -21,7 +21,7 @@ const POPK=[AM,LS,'#F2F7FC',AM];
 
 // ---------- B: de drie lijnen ----------
 {const L=[pad([[-5,-2.2],[-3.1,-2.2],[-1.3,0],[.8,0]],1.5),pad([[-5,0],[.8,0]]),pad([[-5,2.2],[-3.1,2.2],[-1.3,0],[.8,0]],1.5)],PIJL=[[3.7,-1.2],[5.9,0],[3.7,1.2]],OY=[-2.2,0,2.2],OH=[1,1.3,.9];
-S['ontstaan-b']={titel:'De drie lijnen',duur:13,maat:[14,6.4],stil:10.8,stappen:[{naam:'De vraag',zin:ST([0],[0])[0].zin,t:0,bij:[-6.05,-2.2,2.4]},{naam:'De missie',zin:'Organisaties verder helpen met AI waar dat loont en met tijdelijke leiding waar dat nodig is.',t:4.2,bij:[4.6,0,2.2]}],
+S['ontstaan-b']={titel:'De drie lijnen',duur:13,maat:[14,6.4],stil:10.8,stappen:[{naam:'De vraag',zin:ST([0],[0])[0].zin,t:0,bij:[-6.05,-2.2,2.4]},{naam:'De missie',zin:'Organisaties verder helpen met AI waar dat loont en met tijdelijk management waar dat nodig is.',t:4.2,bij:[4.6,0,2.2]}],
 teken(k,t){k.eiland(0,0,14.4,6.8);const uit=1-Z(t,12.4,12.95),K=[SK,BL,derde(k)],g=Z(t,4.4,6.9),st=Z(t,7,7.8),pj=Z(t,7.6,8.4);
  // het spoor ligt er al, nog zonder kleur
  L.forEach(p=>k.weg(p,.62,k.k.weg));k.weg([[.8,0],[3.8,0]],.62,k.k.weg);k.zet(1,0,()=>k.poly(PIJL.map(q=>[q[0],q[1],.012]),k.k.weg));
