@@ -18,14 +18,15 @@ Taal: Nederlands, met een Engelse versie op https://verstappe.com/en/. Contact: 
 ## Projecten en oplossingen
 
 - [AI & procesinventarisatie](https://verstappe.com/projecten/ai-procesinventarisatie/): in één dag in beeld waar AI wordt gebruikt, waar werk blijft liggen en welke stap als eerste komt. Vanaf € 495 exclusief btw
-- [Documentverwerking met AI](https://verstappe.com/projecten/documentverwerking-met-ai/): facturen, orders en formulieren uitlezen, controleren en verwerken; bij twijfel beslist een medewerker. Vanaf € 2.750 exclusief btw
-- [Kennisassistent](https://verstappe.com/projecten/kennisassistent/): antwoord uit de eigen documenten van de organisatie, binnen de eigen omgeving, met bron en met behoud van bestaande rechten. Vanaf € 2.950 exclusief btw
-- [Privacylaag voor AI](https://verstappe.com/projecten/privacylaag/): versleutelt herkende persoonsgegevens voordat een vraag naar een AI-dienst gaat en zet namen in het antwoord terug. Vanaf € 2.250 exclusief btw
-- [AI-beleid in de praktijk](https://verstappe.com/projecten/ai-spelregels/): afspraken over AI op het werk, één goedgekeurde AI-werkplek en training. Vanaf € 1.750 exclusief btw
-- [Slimme mailbox](https://verstappe.com/projecten/slimme-mailbox/): een lokaal AI-model zonder internet sorteert de mail op info@ en zet een conceptantwoord klaar; een medewerker verstuurt. Vanaf € 2.750 exclusief btw
-- [Opleverrapport naar bestelling](https://verstappe.com/projecten/opleverrapport-naar-bestelling/): rapporten van monteurs automatisch uitlezen tot een bestelling voor de leverancier. Vanaf € 2.000 exclusief btw
+- [Documentverwerking met AI](https://verstappe.com/projecten/documentverwerking-met-ai/): facturen, orders en formulieren uitlezen, controleren en verwerken; bij twijfel beslist een medewerker. Vanaf € 2.250 exclusief btw
+- [Kennisassistent](https://verstappe.com/projecten/kennisassistent/): antwoord uit de eigen documenten van de organisatie, binnen de eigen omgeving, met bron en met behoud van bestaande rechten. Vanaf € 2.550 exclusief btw
+- [Privacylaag voor AI](https://verstappe.com/projecten/privacylaag/): versleutelt herkende persoonsgegevens voordat een vraag naar een AI-dienst gaat en zet namen in het antwoord terug. Vanaf € 1.750 exclusief btw
+- [AI-beleid in de praktijk](https://verstappe.com/projecten/ai-spelregels/): afspraken over AI op het werk, één goedgekeurde AI-werkplek en training. Vanaf € 950 exclusief btw
+- [Slimme mailbox](https://verstappe.com/projecten/slimme-mailbox/): een lokaal AI-model zonder internet sorteert de mail op info@ en zet een conceptantwoord klaar; een medewerker verstuurt. Vanaf € 1.450 exclusief btw
+- [Contracten bewaken](https://verstappe.com/projecten/contracten-bewaken/): leest contracten met een lokaal AI-model en rekent met vaste regels de laatste opzegdag uit; een medewerker kijkt elke datum en prijs na. Vanaf € 600 exclusief btw
+- [Opleverrapport naar bestelling](https://verstappe.com/projecten/opleverrapport-naar-bestelling/): rapporten van monteurs automatisch uitlezen tot een bestelling voor de leverancier. Vanaf € 1.450 exclusief btw
 
-Een procesanalyse van één proces kost vanaf € 1.750. Beheer na de oplevering kan vanaf € 195 per maand. Alle bedragen zijn exclusief btw en de vaste prijs staat vooraf in de offerte.
+Een procesanalyse van één proces kost vanaf € 1.750. Alle bedragen zijn exclusief btw en de vaste prijs staat vooraf in de offerte.
 
 ## Kennisbank
 
@@ -38,6 +39,7 @@ Een procesanalyse van één proces kost vanaf € 1.750. Beheer na de oplevering
 - [Interim management](https://verstappe.com/en/interim-management/)
 - [Projects](https://verstappe.com/en/projects/)
 - [AI & process assessment](https://verstappe.com/en/projects/ai-process-assessment/): one day on site to map AI use, bottlenecks and the best first step
+- [Contract monitoring](https://verstappe.com/en/projects/contract-monitoring/): reads contracts with a local AI model and calculates the last day to give notice with fixed rules; an employee checks every date and price. From €600 excluding VAT
 - [Knowledge base](https://verstappe.com/en/knowledge/): short articles on AI, work and data, with sources
 - [About us](https://verstappe.com/en/about/)
 - [Contact](https://verstappe.com/en/contact/)
