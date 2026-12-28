@@ -12,6 +12,7 @@ Taal: Nederlands, met een Engelse versie op https://verstappe.com/en/. Contact: 
 ## Diensten
 
 - [AI-consultancy](https://verstappe.com/ai-consultancy/): waar handwerk, dubbel werk en wachttijd zitten en welke oplossing daarbij past
+- [AI-zelfcheck](https://verstappe.com/ai-consultancy/zelfcheck/): tien vragen over AI-gebruik en AI-beleid, met direct de uitslag; de antwoorden blijven in de browser
 - [Interim-management](https://verstappe.com/interim-management/): tijdelijke leiding bij groei, transitie of een leiderschapsvacuüm
 
 ## Projecten en oplossingen
@@ -30,6 +31,7 @@ Taal: Nederlands, met een Engelse versie op https://verstappe.com/en/. Contact: 
 ## English
 
 - [AI consultancy](https://verstappe.com/en/ai-consultancy/)
+- [AI self-check](https://verstappe.com/en/ai-consultancy/self-check/): ten questions about AI use and AI policy, with the result straight away
 - [Interim management](https://verstappe.com/en/interim-management/)
 - [Projects](https://verstappe.com/en/projects/)
 - [Knowledge base](https://verstappe.com/en/knowledge/): short articles on AI, work and data, with sources
