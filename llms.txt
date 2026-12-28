@@ -20,6 +20,7 @@ Taal: Nederlands, met een Engelse versie op https://verstappe.com/en/. Contact: 
 - [Kennisassistent](https://verstappe.com/projecten/kennisassistent/): antwoord uit de eigen documenten van de organisatie, met bron en met behoud van bestaande rechten
 - [Privacylaag voor AI](https://verstappe.com/projecten/privacylaag/): versleutelt herkende persoonsgegevens voordat een vraag naar een AI-dienst gaat en zet namen in het antwoord terug
 - [AI-spelregels](https://verstappe.com/projecten/ai-spelregels/): afspraken over AI op het werk, één goedgekeurde AI-werkplek en training
+- [Slimme mailbox](https://verstappe.com/projecten/slimme-mailbox/): een lokaal AI-model zonder internet sorteert de mail op info@ en zet een conceptantwoord klaar; een medewerker verstuurt
 - [Opleverrapport naar bestelling](https://verstappe.com/projecten/opleverrapport-naar-bestelling/): rapporten van monteurs automatisch uitlezen tot een bestelling voor de leverancier
 
 ## Kennisbank
