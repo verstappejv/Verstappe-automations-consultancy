@@ -17,13 +17,15 @@ Taal: Nederlands, met een Engelse versie op https://verstappe.com/en/. Contact: 
 
 ## Projecten en oplossingen
 
-- [AI & procesinventarisatie](https://verstappe.com/projecten/ai-procesinventarisatie/): in één dag in beeld waar AI wordt gebruikt, waar werk blijft liggen en welke stap als eerste komt
-- [Documentverwerking met AI](https://verstappe.com/projecten/documentverwerking-met-ai/): facturen, orders en formulieren uitlezen, controleren en verwerken; bij twijfel beslist een medewerker
-- [Kennisassistent](https://verstappe.com/projecten/kennisassistent/): antwoord uit de eigen documenten van de organisatie, binnen de eigen omgeving, met bron en met behoud van bestaande rechten
-- [Privacylaag voor AI](https://verstappe.com/projecten/privacylaag/): versleutelt herkende persoonsgegevens voordat een vraag naar een AI-dienst gaat en zet namen in het antwoord terug
-- [AI-beleid in de praktijk](https://verstappe.com/projecten/ai-spelregels/): afspraken over AI op het werk, één goedgekeurde AI-werkplek en training
-- [Slimme mailbox](https://verstappe.com/projecten/slimme-mailbox/): een lokaal AI-model zonder internet sorteert de mail op info@ en zet een conceptantwoord klaar; een medewerker verstuurt
-- [Opleverrapport naar bestelling](https://verstappe.com/projecten/opleverrapport-naar-bestelling/): rapporten van monteurs automatisch uitlezen tot een bestelling voor de leverancier
+- [AI & procesinventarisatie](https://verstappe.com/projecten/ai-procesinventarisatie/): in één dag in beeld waar AI wordt gebruikt, waar werk blijft liggen en welke stap als eerste komt. Vanaf € 495 exclusief btw
+- [Documentverwerking met AI](https://verstappe.com/projecten/documentverwerking-met-ai/): facturen, orders en formulieren uitlezen, controleren en verwerken; bij twijfel beslist een medewerker. Vanaf € 2.750 exclusief btw
+- [Kennisassistent](https://verstappe.com/projecten/kennisassistent/): antwoord uit de eigen documenten van de organisatie, binnen de eigen omgeving, met bron en met behoud van bestaande rechten. Vanaf € 2.950 exclusief btw
+- [Privacylaag voor AI](https://verstappe.com/projecten/privacylaag/): versleutelt herkende persoonsgegevens voordat een vraag naar een AI-dienst gaat en zet namen in het antwoord terug. Vanaf € 2.250 exclusief btw
+- [AI-beleid in de praktijk](https://verstappe.com/projecten/ai-spelregels/): afspraken over AI op het werk, één goedgekeurde AI-werkplek en training. Vanaf € 1.750 exclusief btw
+- [Slimme mailbox](https://verstappe.com/projecten/slimme-mailbox/): een lokaal AI-model zonder internet sorteert de mail op info@ en zet een conceptantwoord klaar; een medewerker verstuurt. Vanaf € 2.750 exclusief btw
+- [Opleverrapport naar bestelling](https://verstappe.com/projecten/opleverrapport-naar-bestelling/): rapporten van monteurs automatisch uitlezen tot een bestelling voor de leverancier. Vanaf € 2.000 exclusief btw
+
+Een procesanalyse van één proces kost vanaf € 1.750. Beheer na de oplevering kan vanaf € 195 per maand. Alle bedragen zijn exclusief btw en de vaste prijs staat vooraf in de offerte.
 
 ## Kennisbank
 
