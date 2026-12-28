@@ -1,0 +1,76 @@
+WEBVTT
+
+00:00:06.340 --> 00:00:10.030
+Medewerkers gebruiken AI. Maar wat typen ze erin?
+
+00:00:10.340 --> 00:00:11.890
+Waar komen die gegevens terecht?
+
+00:00:12.360 --> 00:00:17.590
+En kunt u laten zien wat er gebeurt, als de AVG of de EU AI-verordening erom vraagt?
+
+00:00:18.160 --> 00:00:20.350
+Zo werkt de privacylaag.
+
+00:00:20.700 --> 00:00:24.590
+Wat gebeurt er eigenlijk als een medewerker een dossier uploadt naar een AI-chat?
+
+00:00:25.100 --> 00:00:27.530
+Zonder bescherming gaat alles mee.
+
+00:00:27.720 --> 00:00:31.670
+Gevoelige informatie, zoals de naam, het BSN en het adres,
+
+00:00:31.860 --> 00:00:34.130
+staat dan op de server van een AI-dienst.
+
+00:00:34.600 --> 00:00:38.610
+Met de privacylaag gaat het anders. Die leest eerst mee.
+
+00:00:40.180 --> 00:00:41.430
+De naam wordt een code.
+
+00:00:42.460 --> 00:00:44.770
+Het BSN gaat er helemaal uit.
+
+00:00:45.260 --> 00:00:46.790
+Het adres wordt ook een code.
+
+00:00:49.020 --> 00:00:52.870
+Welke code bij welke naam hoort, staat in een versleutelde tabel.
+
+00:00:53.000 --> 00:00:56.210
+Alleen in het werkgeheugen en alleen voor dit gesprek.
+
+00:00:57.920 --> 00:01:01.890
+De AI, met servers in de EU, ziet alleen codes.
+
+00:01:02.420 --> 00:01:05.490
+Hij schrijft de brief, zonder te weten over wie het gaat.
+
+00:01:07.720 --> 00:01:11.030
+Op de terugweg zet de privacylaag de namen terug.
+
+00:01:11.280 --> 00:01:14.190
+De medewerker krijgt een brief die direct bruikbaar is.
+
+00:01:17.800 --> 00:01:21.370
+De gevoelige informatie komt nooit bij de AI-dienst.
+
+00:01:21.780 --> 00:01:24.750
+En in het logboek staan alleen aantallen en soorten.
+
+00:01:26.300 --> 00:01:29.740
+En het kan meer. Documenten uploaden, spraak uitschrijven
+
+00:01:29.760 --> 00:01:31.670
+en uw eigen documenten doorzoeken.
+
+00:01:31.780 --> 00:01:34.630
+En het koppelt met de AI-dienst die u al gebruikt.
+
+00:01:34.920 --> 00:01:37.570
+Zo gebruikt u AI en houdt u de regie.
+
+00:01:37.780 --> 00:01:39.590
+De privacylaag van Verstappe.
