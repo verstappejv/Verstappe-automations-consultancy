@@ -58,12 +58,11 @@ teken(k,t){k.eiland(0,.1,14.6,5.7,.35,false);const uit=1-Z(t,16.2,16.8),ink=donk
    if(rk>.02&&uit>.02)k.lijn([[B[0],B[1]+.1,.05],[B[0],mix(B[1]+.1,MY-.48,rk),.05]],tw&&klaar<.5?AM:SK,.07,3.3)}});
  // vaste regels: een lichtbalk loopt over de contracten
  const sc=tus(t,4.1,6.5);if(sc>0){const x=mix(MX(2),MX(10.2),Z(t,4.2,6.3));k.blok(x,-.1,.05,.1,.12,1.7,SK,{slag:0,zweef:1,voor:2.2,al:sc*.85,gloed:.3})}
- if(t>6.9&&t<9.4)k.tekst={p:[MX(6),-.15,1.75],t:T('Laatste opzegdag','Last day to give notice'),c:''};
  // goedkeuren door een medewerker, die ook eigenaar wordt
  k.pop(MX(9)+1.3,-.2,BL,0);const h=tus(t,9.8,11.4);if(h>.02)k.lijn([[MX(9)+1.12,-.1,.6],[mix(MX(9)+1.12,MX(9)+.3,h),-.12,.8]],donker(k)?'#F6D9BF':'#D9A67E',.12,3.9);
  // vandaag schuift langs de maanden; bij de eerste opzegdag volgt een waarschuwing
- if(uit>.02){const x=MX(dag);k.cil(x,MY+.66,0,.05,.26,.05,RD,{voor:.6});k.bol(x,MY+.66,.36,.14,RD,{voor:.7});if(t>12.2&&t<14.2)k.tekst={p:[x,MY+.1,.45],t:T('Vandaag','Today'),c:''}}
- if(warn>.02){k.baken(MX(3),MY,warn,AM);badge(k,[MX(3)+.55,-.1,1.5],.32,'!',AM,INKT,warn,2.6);if(t>14.4&&t<16.2)k.tekst={p:[MX(3),MY-.3,.55],t:T('Nog 30 dagen, voorbeeld','30 days left, example'),c:'goud'}}
+ if(uit>.02){const x=MX(dag);k.cil(x,MY+.66,0,.05,.26,.05,RD,{voor:.6});k.bol(x,MY+.66,.36,.14,RD,{voor:.7});}
+ if(warn>.02){k.baken(MX(3),MY,warn,AM);badge(k,[MX(3)+.55,-.1,1.5],.32,'!',AM,INKT,warn,2.6);}
 }}}
 
 })();
